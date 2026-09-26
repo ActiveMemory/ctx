@@ -2726,16 +2726,17 @@ needed.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>ctx<span class="w"> </span>init
 </span></code></pre></div>
 <p>Open Copilot Chat and type <code>@ctx /init</code> to verify. The extension
-auto-downloads the <code>ctx</code> CLI if it isn't on PATH. See
+auto-downloads the <code>ctx</code> CLI if the first <code>ctx</code> on your PATH is missing
+or older than the extension (a dev build always runs). See
 <a href="../../home/vscode/"><code>ctx</code> for VS Code</a> for full details.</p>
 <div class="admonition tip">
 <p class="admonition-title">VS Code Is a First-Class Citizen</p>
 <p>The extension carries its own runtime. No <code>ctx setup</code> step is
-needed. It registers a <code>@ctx</code> chat participant with 45 slash
-commands, automatic hooks (file save, git commit, <code>.context/</code>
-change, dependency-file edit), and a reminder status-bar
-indicator. Unlike embedded harnesses, the extension ships
-through its own pipeline to the VS Code Marketplace.</p>
+needed. It registers a <code>@ctx</code> chat participant with 34 slash
+commands (25 CLI-backed, 9 running a canonical <code>ctx</code> skill
+through the chat model) and a reminder status-bar indicator.
+Unlike embedded harnesses, the extension ships through its own
+pipeline to the VS Code Marketplace.</p>
 </div>
 <h4 id="cursor">Cursor<a class="headerlink" href="#cursor" title="Permanent link">&para;</a></h4>
 <p>Add the system prompt snippet to <code>.cursor/settings.json</code>:</p>

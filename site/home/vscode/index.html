@@ -1214,21 +1214,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#session-lifecycle" class="md-nav__link">
+  <a href="#skill-backed-workflows" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Session Lifecycle
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#discovery-planning" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Discovery &amp; Planning
+        Skill-Backed Workflows
       </span>
     </span>
   </a>
@@ -2085,21 +2074,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#session-lifecycle" class="md-nav__link">
+  <a href="#skill-backed-workflows" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Session Lifecycle
-      </span>
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#discovery-planning" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Discovery &amp; Planning
+        Skill-Backed Workflows
       </span>
     </span>
   </a>
@@ -2386,7 +2364,7 @@ already work in.</p>
 </tr>
 <tr>
 <td><code>.github/copilot-instructions.md</code></td>
-<td>Repository instructions Copilot reads natively; regenerated automatically whenever <code>.context/</code> files change</td>
+<td>Repository instructions Copilot reads natively; written by <code>@ctx /init</code> (<code>ctx setup copilot --write</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -2396,19 +2374,18 @@ files are added beyond <code>.context/</code> and the Copilot instructions.</p>
 <p>Type <code>@ctx</code> in the Copilot Chat view to invoke the chat participant.
 Then either:</p>
 <ul>
-<li><strong>Use a slash command:</strong> <code>@ctx /status</code>, <code>@ctx /wrapup</code>, etc. There
-  are 45 commands; the most common ones live in the <a href="#slash-commands">Slash Commands</a>
+<li><strong>Use a slash command:</strong> <code>@ctx /status</code>, <code>@ctx /wrap-up</code>, etc. There
+  are 34 commands; the most common ones live in the <a href="#slash-commands">Slash Commands</a>
   table below.</li>
 <li><strong>Use natural language:</strong> <code>@ctx what should I work on?</code> routes to
-  <code>/next</code>; <code>@ctx time to wrap up</code> routes to <code>/wrapup</code>. See
+  <code>/next</code>; <code>@ctx time to wrap up</code> routes to <code>/wrap-up</code>. See
   <a href="#natural-language">Natural Language</a>.</li>
 </ul>
 <p>The extension shows context-aware follow-up suggestions after each
-command. For example, after <code>/init</code> you'll see buttons for "Show
-status" or "Generate copilot integration."</p>
+command. For example, after <code>/init</code> you'll see "Show context status"
+or "What should I work on next?"</p>
 <h2 id="what-happens-automatically">What Happens Automatically<a class="headerlink" href="#what-happens-automatically" title="Permanent link">&para;</a></h2>
-<p>The extension registers several VS Code event handlers that mirror
-Claude Code's hook system. These run in the background; no user action
+<p>The extension does a few things in the background; no user action
 needed.</p>
 <table>
 <thead>
@@ -2419,42 +2396,31 @@ needed.</p>
 </thead>
 <tbody>
 <tr>
-<td><strong>File save</strong></td>
-<td>Task-completion check on non-<code>.context/</code> files</td>
-</tr>
-<tr>
-<td><strong>Git commit</strong></td>
-<td>Notification prompting to add a Decision, Learning, run <code>/verify</code>, or Skip</td>
-</tr>
-<tr>
-<td><strong><code>.context/</code> file change</strong></td>
-<td>Refreshes pending reminders and regenerates <code>.github/copilot-instructions.md</code></td>
-</tr>
-<tr>
-<td><strong>Dependency file change</strong></td>
-<td>When <code>go.mod</code>, <code>package.json</code>, etc. change, prompts to refresh the dependency map (<code>/map</code>)</td>
-</tr>
-<tr>
-<td><strong>Every 5 minutes</strong></td>
-<td>Updates the reminder status-bar item and writes a heartbeat timestamp</td>
-</tr>
-<tr>
 <td><strong>Extension activate</strong></td>
-<td>Fires <code>ctx system session-event --type start</code></td>
+<td><code>ctx system session-event --type start</code></td>
+</tr>
+<tr>
+<td><strong><code>/init</code> succeeds</strong></td>
+<td>The same session start (activation found no <code>.context/</code> yet)</td>
+</tr>
+<tr>
+<td><strong><code>.context/</code> file change, and every 5 minutes</strong></td>
+<td>Refreshes the reminder status bar from <code>ctx remind list</code> (read-only)</td>
 </tr>
 <tr>
 <td><strong>Extension deactivate</strong></td>
-<td>Fires <code>ctx system session-event --type end</code></td>
+<td><code>ctx system session-event --type end</code> in each folder that got a session start</td>
 </tr>
 </tbody>
 </table>
 <h3 id="status-bar">Status Bar<a class="headerlink" href="#status-bar" title="Permanent link">&para;</a></h3>
-<p>A <code>$(bell) ctx</code> indicator appears in the status bar when you have
-pending reminders. It refreshes every 5 minutes and hides itself when
-nothing is due.</p>
+<p>A <code>$(bell) ctx</code> indicator appears in the status bar while <code>ctx remind
+list</code> has pending reminders, and hides itself when the list is empty.</p>
 <h2 id="slash-commands">Slash Commands<a class="headerlink" href="#slash-commands" title="Permanent link">&para;</a></h2>
-<p>The extension surfaces 45 commands across six categories. The most
-commonly used:</p>
+<p>The extension surfaces 34 commands. 25 run the <code>ctx</code> CLI and render its
+output; a command that exits non-zero is shown as a failure with the
+CLI's own message. 9 run a canonical <code>ctx</code> skill through the chat model.
+The most commonly used:</p>
 <h3 id="core-context">Core Context<a class="headerlink" href="#core-context" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2466,7 +2432,7 @@ commonly used:</p>
 <tbody>
 <tr>
 <td><code>/init</code></td>
-<td>Initialize a <code>.context/</code> directory with template files</td>
+<td>Initialize a <code>.context/</code> directory and the Copilot instructions</td>
 </tr>
 <tr>
 <td><code>/status</code></td>
@@ -2482,15 +2448,24 @@ commonly used:</p>
 </tr>
 <tr>
 <td><code>/recall</code></td>
-<td>Browse and search prior AI session history</td>
+<td>Browse prior AI session history (<code>ctx journal source</code>)</td>
 </tr>
 <tr>
 <td><code>/add</code></td>
-<td>Add a task, decision, learning, or convention</td>
+<td>Add a task, decision, learning, or convention (provenance is filled in)</td>
+</tr>
+<tr>
+<td><code>/decision</code>, <code>/learning</code></td>
+<td>List recorded decisions or learnings</td>
 </tr>
 </tbody>
 </table>
-<h3 id="session-lifecycle">Session Lifecycle<a class="headerlink" href="#session-lifecycle" title="Permanent link">&para;</a></h3>
+<h3 id="skill-backed-workflows">Skill-Backed Workflows<a class="headerlink" href="#skill-backed-workflows" title="Permanent link">&para;</a></h3>
+<p>Each runs the <code>ctx-&lt;name&gt;</code> skill, grounded in <code>ctx agent</code> output and any
+file you attach with <code>#file</code> (128 KiB in total per request; past that a
+file is cut, and the reply says so). The model proposes commands and
+edits and gives you the exact <code>@ctx</code> or <code>ctx</code> command to run; it never
+claims to have run anything.</p>
 <table>
 <thead>
 <tr>
@@ -2499,81 +2474,89 @@ commonly used:</p>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><code>/wrapup</code></td>
-<td>End-of-session ceremony: status, drift, journal audit</td>
-</tr>
 <tr>
 <td><code>/remember</code></td>
-<td>Structured readback (trigger: "Do you remember?") from tasks, decisions, learnings, recent journal</td>
+<td>Structured readback (trigger: "Do you remember?")</td>
 </tr>
 <tr>
-<td><code>/reflect</code></td>
-<td>Surface items worth persisting as decisions or learnings</td>
+<td><code>/next</code></td>
+<td>Pick what to work on next</td>
 </tr>
-<tr>
-<td><code>/pause</code> / <code>/resume</code></td>
-<td>Save and restore session state for later</td>
-</tr>
-</tbody>
-</table>
-<h3 id="discovery-planning">Discovery &amp; Planning<a class="headerlink" href="#discovery-planning" title="Permanent link">&para;</a></h3>
-<table>
-<thead>
-<tr>
-<th>Command</th>
-<th>When to use</th>
-</tr>
-</thead>
-<tbody>
 <tr>
 <td><code>/brainstorm</code></td>
-<td>Browse and develop ideas from <code>ideas/</code></td>
+<td>Turn a vague idea into a validated design (multi-turn)</td>
 </tr>
 <tr>
 <td><code>/spec</code></td>
-<td>List or scaffold feature specs from templates</td>
+<td>Draft a feature spec</td>
 </tr>
 <tr>
-<td><code>/verify</code></td>
-<td>Run verification (doctor + drift)</td>
+<td><code>/implement</code></td>
+<td>Work through a plan step by step (attach it with <code>#file</code>)</td>
 </tr>
 <tr>
-<td><code>/map</code></td>
-<td>Show dependency map (go.mod, package.json)</td>
+<td><code>/reflect</code></td>
+<td>Surface what is worth persisting</td>
+</tr>
+<tr>
+<td><code>/wrap-up</code></td>
+<td>End-of-session review; proposes entries to persist</td>
+</tr>
+<tr>
+<td><code>/blog</code>, <code>/consolidate</code></td>
+<td>Draft a post; propose merges of overlapping entries</td>
 </tr>
 </tbody>
 </table>
-<p>Full list (with maintenance, audit, metadata, and system commands) is
-in <a href="https://github.com/ActiveMemory/ctx/blob/main/editors/vscode/README.md#slash-commands">editors/vscode/README.md</a>.</p>
+<p>Full list is in
+<a href="https://github.com/ActiveMemory/ctx/blob/main/editors/vscode/README.md#slash-commands">editors/vscode/README.md</a>.</p>
 <h2 id="natural-language">Natural Language<a class="headerlink" href="#natural-language" title="Permanent link">&para;</a></h2>
-<p>Plain English after <code>@ctx</code> is routed to the right command:</p>
+<p>Plain English after <code>@ctx</code> is routed to a read-only command:</p>
 <ul>
+<li>"Do you remember?" → <code>/remember</code></li>
 <li>"What should I work on next?" → <code>/next</code></li>
-<li>"Time to wrap up" → <code>/wrapup</code></li>
+<li>"Time to wrap up" → <code>/wrap-up</code></li>
 <li>"Show me the status" → <code>/status</code></li>
-<li>"Add a decision" → <code>/add</code></li>
 <li>"Check for drift" → <code>/drift</code></li>
 </ul>
-<p>If the phrase doesn't match a known pattern, the extension surfaces a
-short menu of likely matches.</p>
+<p>A keyword match never changes your context. If the phrase doesn't match,
+the extension lists its commands.</p>
 <h2 id="auto-bootstrap">Auto-Bootstrap<a class="headerlink" href="#auto-bootstrap" title="Permanent link">&para;</a></h2>
-<p>If the <code>ctx</code> CLI isn't on PATH (or at a path configured via
-<code>ctx.executablePath</code>), the extension auto-downloads the right binary:</p>
+<p>The extension runs an absolute <code>ctx.executablePath</code> if one is set,
+otherwise the first <code>ctx</code> in PATH's absolute directories. It runs a <code>ctx</code>
+only if <code>ctx --version</code> reports a dev build or a release no older than
+the extension itself: each release ships the CLI and the extension with
+one version number, and an older CLI rejects commands and flags the
+extension sends. An older <code>ctx</code> is skipped with a warning that names
+both versions, shown once per binary and version. If that <code>ctx</code> does not
+run or is too old, the extension uses its cached copy or auto-downloads
+the right binary:</p>
 <ol>
 <li>Detects OS and architecture (darwin / linux / windows, amd64 / arm64).</li>
-<li>Fetches the latest release from
-   <a href="https://github.com/ActiveMemory/ctx/releases">GitHub Releases</a>.</li>
-<li>Downloads and verifies the matching binary.</li>
-<li>Caches it in VS Code's global storage directory.</li>
+<li>Downloads the binary of the release tagged with the extension's
+   version (<code>v&lt;version&gt;</code>) from
+   <a href="https://github.com/ActiveMemory/ctx/releases">GitHub Releases</a>, never
+   the latest release, and checks it against the <code>.sha256</code> file published
+   with it; a missing or mismatched checksum stops the install, and a
+   release that is not published yet is named in the error.</li>
+<li>Caches it in VS Code's global storage directory, under a name that
+   carries the version.</li>
 </ol>
-<p>Subsequent sessions reuse the cached binary. To pin a specific version,
-set <code>ctx.executablePath</code> in your VS Code settings.</p>
+<p>Later sessions reuse the cached binary; an extension update downloads
+its own release and never runs an older copy. To use another <code>ctx</code>, set
+<code>ctx.executablePath</code> to the binary's absolute path in your VS Code user
+settings (remote settings in a remote window); a workspace's
+<code>.vscode/settings.json</code> cannot set it. That <code>ctx</code>, too, must be a dev
+build or at least the extension's version.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>VS Code 1.93+</strong></li>
 <li><strong><a href="https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat">GitHub Copilot Chat</a></strong> extension</li>
-<li><strong><code>ctx</code> CLI</strong> on PATH, or let the extension auto-download it</li>
+<li><strong><code>ctx</code> CLI</strong> of the extension's version or later (or a dev build) in
+  an absolute PATH directory, or let the extension auto-download it</li>
+<li><strong>A trusted workspace</strong>: <code>@ctx</code> runs <code>ctx</code> (and <code>git</code> for <code>/add</code>) in
+  the workspace folder, so VS Code keeps the extension disabled in
+  Restricted Mode</li>
 </ul>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <table>
@@ -2587,16 +2570,18 @@ set <code>ctx.executablePath</code> in your VS Code settings.</p>
 <tbody>
 <tr>
 <td><code>ctx.executablePath</code></td>
-<td><code>ctx</code></td>
-<td>Path to the <code>ctx</code> CLI binary. Set this if <code>ctx</code> isn't on PATH and you don't want auto-download.</td>
+<td><code>""</code> (empty)</td>
+<td>Absolute path to the <code>ctx</code> executable. When empty (or not absolute), the extension uses the first <code>ctx</code> (<code>ctx.exe</code> on Windows) in the absolute PATH directories, then its own downloaded copy, skipping a ctx older than the extension (a dev build always runs). The workspace folder is never searched. Read from user or remote settings only: workspace settings cannot choose the binary.</td>
 </tr>
 </tbody>
 </table>
 <h2 id="refreshing-the-integration">Refreshing the Integration<a class="headerlink" href="#refreshing-the-integration" title="Permanent link">&para;</a></h2>
 <p>The extension updates through the VS Code Marketplace like any other
-extension; install new versions via the Extensions view. Updates to
-the <strong><code>ctx</code> CLI</strong> are independent: bump it via your package manager, or
-let the auto-bootstrap fetch the latest release.</p>
+extension; install new versions via the Extensions view. The extension
+needs a <strong><code>ctx</code> CLI</strong> of its own version or later (or a dev build): when
+the extension updates, update a <code>ctx</code> on your PATH via your package
+manager, or let the auto-bootstrap download the release that matches
+the extension.</p>
 <p>Unlike the OpenCode integration, there is <strong>no <code>ctx setup</code> step</strong> for
 VS Code. The extension carries its own runtime; <code>ctx</code>'s role is only to
 provide the CLI it shells out to.</p>
@@ -2616,14 +2601,24 @@ provide the CLI it shells out to.</p>
 <td>Install <a href="https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat">GitHub Copilot Chat</a> and ensure you're signed in to a Copilot-eligible account</td>
 </tr>
 <tr>
-<td><code>@ctx /status</code> says <code>ctx</code> not found</td>
-<td>CLI not on PATH and auto-download disabled</td>
-<td>Either add <code>ctx</code> to PATH (<code>brew install activememory/tap/ctx</code> or download from <a href="https://github.com/ActiveMemory/ctx/releases">Releases</a>), or unset <code>ctx.executablePath</code> to let the extension auto-download</td>
+<td><code>@ctx</code> participant is missing in one folder only</td>
+<td>The folder is open in Restricted Mode (not trusted)</td>
+<td>Trust the folder from the Restricted Mode banner, or run <strong>Workspaces: Manage Workspace Trust</strong></td>
 </tr>
 <tr>
-<td>Status-bar reminder never updates</td>
-<td>Heartbeat suppressed or <code>.context/</code> doesn't exist</td>
-<td>Run <code>ctx init</code> from your project root; reload VS Code if the indicator still doesn't appear within 5 minutes</td>
+<td>A warning says <code>@ctx</code> is not using a <code>ctx</code> and names its version</td>
+<td>That <code>ctx</code> is older than the extension, so it would reject commands and flags <code>@ctx</code> sends; the extension uses its own download of the matching release instead</td>
+<td>Update <code>ctx</code> to the extension's version or later, or clear <code>ctx.executablePath</code> in your user settings to rely on the download</td>
+</tr>
+<tr>
+<td><code>@ctx</code> replies "No usable ctx CLI, and auto-install failed"</td>
+<td>No <code>ctx</code> runs: <code>ctx.executablePath</code> is an absolute path that does not run or is older than the extension (PATH is then not searched), or, without one, PATH's absolute directories have no <code>ctx</code> or the first one does not run or is older than the extension; and the download failed (offline, proxy, the release of the extension's version not published yet, a missing or mismatched <code>.sha256</code> checksum, or a stalled or dropped download)</td>
+<td>If <code>ctx.executablePath</code> is set, correct or clear it in your user settings. Otherwise install <code>ctx</code> of the extension's version or later into a directory on PATH: the release tagged <code>v&lt;extension version&gt;</code> on <a href="https://github.com/ActiveMemory/ctx/releases">Releases</a> (the reply links it and gives its <code>go install ...@v&lt;version&gt;</code> command), or a build from source: <code>make build</code> in a ctx checkout, which stamps VERSION, or <code>go install github.com/ActiveMemory/ctx/cmd/ctx@main</code>, a dev build (the reply names both; until that release is published, only these work). An older release is skipped again, so do not install the latest release when it is older than the extension. Or set <code>ctx.executablePath</code> to its absolute path in your user settings. Then ask <code>@ctx</code> again; restart VS Code after a PATH change</td>
+</tr>
+<tr>
+<td>Status-bar reminder never appears</td>
+<td><code>.context/</code> doesn't exist, or no reminders are pending</td>
+<td>Run <code>ctx init</code> from your project root, then add one with <code>@ctx /remind &lt;text&gt;</code></td>
 </tr>
 <tr>
 <td>Commands run but nothing is captured to <code>.context/</code></td>
@@ -2639,7 +2634,7 @@ provide the CLI it shells out to.</p>
 <p>You should see a structured readback citing specific tasks, decisions,
 and recent session topics. If you instead see "I don't have memory" or
 "Let me check," something went wrong: confirm the CLI is reachable
-(<code>@ctx /system doctor</code>) and <code>.context/</code> has files in it.</p>
+(<code>@ctx /doctor</code>) and <code>.context/</code> has files in it.</p>
 <h2 id="whats-next">What's Next<a class="headerlink" href="#whats-next" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../first-session/">Your First Session</a>: step-by-step walkthrough from
