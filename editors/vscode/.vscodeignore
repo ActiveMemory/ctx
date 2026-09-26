@@ -2,6 +2,8 @@
 node_modules/
 src/
 tsconfig.json
+tsconfig.ci.json
+eslint.config.js
 vitest.config.mts
 vitest.workspace.ts
 package-lock.json
