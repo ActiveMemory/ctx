@@ -11,7 +11,7 @@
 A VS Code Chat Participant that brings [ctx](https://ctx.ist) (persistent
 project context for AI coding sessions) directly into GitHub Copilot Chat.
 
-Type `@ctx` in the Chat view for 36 slash commands: 27 run the ctx CLI,
+Type `@ctx` in the Chat view for 34 slash commands: 25 run the ctx CLI,
 and 9 run a canonical ctx skill (brainstorm, spec, next, wrap-up, ...)
 through the chat model, grounded in live ctx output.
 
@@ -21,7 +21,8 @@ through the chat model, grounded in live ctx output.
 2. Open a project in VS Code
 3. Open Copilot Chat and type `@ctx /init`
 
-The extension auto-downloads the ctx CLI binary if it isn't on your PATH.
+The extension auto-downloads the ctx CLI binary if the first ctx on your
+PATH is missing or older than the extension (a dev build always runs).
 
 ## Slash Commands
 
@@ -58,7 +59,6 @@ as a normal result.
 | `/change [--since D]` | `ctx change` |
 | `/guide [--skills\|--commands]` | `ctx guide` |
 | `/permission snapshot\|restore` | `ctx permission ...` |
-| `/pause`, `/resume` | `ctx hook pause`, `ctx hook resume` |
 
 `/add` fills in the provenance the CLI requires for tasks, decisions,
 and learnings (`--session-id` from the VS Code session, `--branch` and
@@ -80,7 +80,8 @@ webhook URL is a secret and does not belong in the chat history.
 from `internal/assets/claude/skills/` at build time, and each request
 hands the chat model the skill, the output of `ctx agent` (plus any
 read-only ctx output the skill relies on), earlier turns of the same
-skill conversation, and files you attach with `#file`.
+skill conversation, and files you attach with `#file` (128 KiB in total
+per request; past that a file is cut, and the reply says so).
 
 | Command | Skill | Also reads |
 |---------|-------|------------|
@@ -96,11 +97,16 @@ skill conversation, and files you attach with `#file`.
 
 The model cannot run commands or edit files from here. Where a skill
 says to persist something, it gives you the exact `ctx` or `@ctx`
-command to run instead, and it never claims to have done it. A plain
-reply right after a skill answer continues that skill, so multi-turn
-workflows like `/brainstorm` keep their thread. Only skill exchanges
-are sent back to the model: output of CLI commands such as `/pad` never
-is.
+command to run instead, and it never claims to have done it. Where a
+skill hands off to another ctx skill (`/ctx-<name>`), it names the
+matching `@ctx` command, or, when this extension has none, the command
+that does the step: `/wrap-up` ends with a `ctx handover write` command
+for your terminal instead of `/ctx-handover`, and offers a `git commit`
+that follows your constitution's commit rules instead of `/ctx-commit`.
+A plain reply right after a skill answer continues that skill, so
+multi-turn workflows like `/brainstorm` keep their thread. Only skill
+exchanges are sent back to the model: output of CLI commands such as
+`/pad` never is.
 
 Skills that must explore the repository or run commands on their own
 (`ctx-architecture`, `ctx-link-check`, `ctx-worktree`,
@@ -114,7 +120,7 @@ its skills (Claude Code, `ctx setup copilot-cli`).
 | **Extension activate** | Fires `ctx system session-event --type start` |
 | **`/init` succeeds** | Fires the same session start (activation had no `.context/` yet) |
 | **`.context/` file change, and every 5 minutes** | Refreshes the reminder status bar from `ctx remind list` (read-only) |
-| **Extension deactivate** | Fires `ctx system session-event --type end` |
+| **Extension deactivate** | Fires `ctx system session-event --type end` in each folder that got a session start |
 
 ## Status Bar
 
@@ -136,17 +142,32 @@ dismiss anything. Unmatched text shows the command list.
 
 ## Auto-Bootstrap
 
-If the ctx CLI isn't found on PATH or at the configured path, the
-extension automatically downloads the correct platform binary from
+The extension runs an absolute `ctx.executablePath` if one is set,
+otherwise the first ctx in PATH's absolute directories. It runs a ctx only
+if `ctx --version` reports a dev build or a release no older than the
+extension itself: each release ships the CLI and the extension with one
+version number, and an older CLI rejects commands and flags the extension
+sends. An older ctx is skipped with a warning that names both versions,
+shown once per binary and version. If that ctx does not run or is too old,
+the extension uses its cached copy or automatically downloads the correct
+platform binary from
 [GitHub Releases](https://github.com/ActiveMemory/ctx/releases):
 
 1. Detects OS and architecture (darwin/linux/windows, amd64/arm64)
-2. Fetches the latest release from the GitHub API
-3. Downloads and verifies the matching binary
-4. Caches it in VS Code's global storage directory
+2. Downloads the binary of the release tagged with the extension's
+   version (`v<version>`), never the latest release, and checks it against
+   the `.sha256` file published with it; a missing or mismatched checksum
+   stops the install, and a release that is not published yet is named in
+   the error
+3. Caches it in VS Code's global storage directory, under a name that
+   carries the version
 
-Subsequent sessions reuse the cached binary. To force a specific version,
-set `ctx.executablePath` in your settings.
+Later sessions reuse the cached binary; an extension update downloads
+its own release and never runs an older copy. To use another ctx, set
+`ctx.executablePath` to the binary's absolute path in your VS Code user
+settings (remote settings in a remote window); a workspace's
+`.vscode/settings.json` cannot set it. That ctx, too, must be a dev build
+or at least the extension's version.
 
 ## Follow-Up Suggestions
 
@@ -162,13 +183,18 @@ example:
 
 - VS Code 1.93+
 - [GitHub Copilot Chat](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat) extension
-- [ctx](https://ctx.ist) CLI on PATH, or let the extension auto-download it
+- [ctx](https://ctx.ist) CLI of the extension's version or later (or a
+  dev build) in an absolute PATH directory, or let the extension
+  auto-download it
+- A trusted workspace: `@ctx` runs `ctx` (and `git` for `/add`) in the
+  workspace folder, so VS Code keeps the extension disabled in Restricted
+  Mode
 
 ## Configuration
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `ctx.executablePath` | `ctx` | Path to the ctx CLI binary. Set this if ctx isn't on PATH and you don't want auto-download. |
+| `ctx.executablePath` | `""` (empty) | Absolute path to the ctx executable. When empty (or not absolute), the extension uses the first ctx (`ctx.exe` on Windows) in the absolute PATH directories, then its own downloaded copy, skipping a ctx older than the extension (a dev build always runs). The workspace folder is never searched. Read from user or remote settings only: workspace settings cannot choose the binary. |
 
 ## Development
 
@@ -191,19 +217,33 @@ The extension is a single-file implementation (`src/extension.ts`) that:
 - Runs the ctx CLI via `execFile` **without a shell**, so prompt text
   reaches the binary as literal arguments, with stdin closed so no
   command can wait on a prompt
+- Runs ctx and git by absolute path from PATH's absolute directories
+  (or the configured or downloaded ctx), never by bare name, because
+  Windows looks a bare name up in the workspace folder first
 - Bundles the skill files with esbuild's text loader
-  (`--loader:.md=text`); `vitest.config.ts` mirrors the loader
+  (`--loader:.md=text`); `vitest.config.mts` mirrors the loader
 
 ### Testing
 
-- `src/extension.test.ts`: handler behavior against a mocked
-  `execFile` and a VS Code API mock (`src/vscodeMock.ts`).
+- `src/extension.test.ts`: handler behavior, and the session events
+  `activate` and `deactivate` send in a multi-root window, against a
+  mocked `execFile` and a VS Code API mock (`src/vscodeMock.ts`);
+  `#file` attachments are temp files, read no further than the budget.
 - `src/commandParity.test.ts`: `package.json` commands == dispatched
   commands; each skill-backed command bundles the skill it names; every
   follow-up and natural-language route targets a real command. It then
   drives a scenario per command branch through the chat handler and
   records every `ctx` argv in `src/ctx-cli-surface.json` (a file
   snapshot).
+- `src/bootstrap.test.ts`: `ensureCtxAvailable` and `bootstrap` with
+  `execFile` and `https.get` mocked: the minimum ctx version (dev builds,
+  older and unparsable versions, a too-old ctx on PATH, one warning per
+  binary and version), the copy in global storage and copies cached for
+  another version, the download of the extension's own release and its
+  `.sha256` check, an unpublished release, error responses, dropped and
+  stalled downloads, two windows downloading at once, the reply to a
+  failed bootstrap (its own release or a source build, never `@latest`),
+  and the retry after a failed bootstrap.
 - `internal/bootstrap/vscode_surface_test.go` (Go, runs with `go test
   ./...`): parses every argv in that snapshot against the real cobra
   command tree, runs the `add` invocations in a scratch project, and
