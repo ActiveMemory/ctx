@@ -108,6 +108,12 @@ const (
 	DescKeyDriftCheckRequired = "drift.check-required"
 	// DescKeyDriftCheckFileAge is the text key for drift check file age messages.
 	DescKeyDriftCheckFileAge = "drift.check-file-age"
+	// DescKeyDriftBridgeTarget is the text key for the warning that
+	// CLAUDE.md imports an AGENTS.md without a ctx block.
+	DescKeyDriftBridgeTarget = "drift.bridge-target"
+	// DescKeyDriftCheckAgentsBridge is the text key for the passed
+	// AGENTS.md bridge check label.
+	DescKeyDriftCheckAgentsBridge = "drift.check-agents-bridge"
 	// DescKeyDriftStaleHeader is the text key for drift stale header messages.
 	DescKeyDriftStaleHeader = "drift.stale-header"
 	// DescKeyDriftCheckTemplateHeader is the text key for drift check template

@@ -1946,7 +1946,7 @@
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ctx<span class="w"> </span>init<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
 </span></code></pre></div>
 <div class="admonition warning">
-<p class="admonition-title">Git is required</p>
+<p class="admonition-title">Git Is Required</p>
 <p><code>ctx init</code> (and every non-administrative <code>ctx</code> subcommand)
 refuses to operate without a <code>.git/</code> working tree at the
 project root. <code>ctx</code> already needed git to work properly;
@@ -1970,9 +1970,9 @@ not already have one. </p>
 </thead>
 <tbody>
 <tr>
-<td><code>--force</code></td>
-<td><code>-f</code></td>
-<td>Overwrite existing context files</td>
+<td><code>--reset</code></td>
+<td></td>
+<td>Reset an existing context to fresh templates (interactive only; first backs up every context file and entry template it overwrites to <code>.context/.backup-init-&lt;ISO&gt;/</code>)</td>
 </tr>
 <tr>
 <td><code>--minimal</code></td>
@@ -1982,7 +1982,22 @@ not already have one. </p>
 <tr>
 <td><code>--merge</code></td>
 <td></td>
-<td>Auto-merge <code>ctx</code> content into existing <code>CLAUDE.md</code></td>
+<td>Merge <code>ctx</code> content into existing <code>AGENTS.md</code> and <code>CLAUDE.md</code> without prompting; on an initialized project, refresh their <code>ctx</code> blocks and keep every knowledge file</td>
+</tr>
+<tr>
+<td><code>--no-plugin-enable</code></td>
+<td></td>
+<td>Skip auto-enabling the <code>ctx</code> plugin in global Claude Code settings</td>
+</tr>
+<tr>
+<td><code>--no-steering-init</code></td>
+<td></td>
+<td>Skip scaffolding foundation steering files in <code>.context/steering/</code></td>
+</tr>
+<tr>
+<td><code>--caller</code></td>
+<td></td>
+<td>Identify the calling tool (e.g. <code>vscode</code>) to tailor output; <code>ctx init</code> then never prompts (<code>--reset</code> is refused, and an <code>AGENTS.md</code> or <code>CLAUDE.md</code> without <code>ctx</code> content is skipped unless <code>--merge</code> is given)</td>
 </tr>
 </tbody>
 </table>
@@ -1996,7 +2011,13 @@ not already have one. </p>
   (<a href="../../recipes/build-a-knowledge-base/">Phase KB</a>). Embedded
   templates are copied; existing files are preserved.</li>
 <li><code>.claude/settings.local.json</code> with pre-approved <code>ctx</code> permissions</li>
-<li><code>CLAUDE.md</code> with bootstrap instructions (or merges into existing)</li>
+<li><code>AGENTS.md</code> with the agent bootstrap instructions (or merges them into an
+  existing one): the open standard read by Claude Code, Codex, Copilot,
+  Cursor and others</li>
+<li><code>CLAUDE.md</code> as a bridge whose <code>ctx</code> block is an <code>@AGENTS.md</code> import, so
+  Claude Code loads the same text (or merges the bridge into an existing
+  one); the bridge is written only once <code>AGENTS.md</code> holds the current <code>ctx</code>
+  block</li>
 </ul>
 <p>Claude Code hooks and skills are provided by the <strong><code>ctx</code> plugin</strong>
 (see <a href="../../operations/integrations/#claude-code-full-integration">Integrations</a>).</p>
@@ -2007,16 +2028,19 @@ not already have one. </p>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Minimal setup (just core files)</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>ctx<span class="w"> </span>init<span class="w"> </span>--minimal
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># Force overwrite existing</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># Reset a populated context (interactive; backs up first)</span>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>ctx<span class="w"> </span>init<span class="w"> </span>--reset
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Merge into existing files</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Merge into existing files, or upgrade an initialized project</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>ctx<span class="w"> </span>init<span class="w"> </span>--merge
 </span></code></pre></div>
 <p>After <code>ctx init</code> succeeds, <code>.context/</code> and the canonical files
 are created in <code>$PWD</code>. Run subsequent <code>ctx</code> commands from the
 same directory (the project root); <code>ctx</code> always reads
 <code>$PWD/.context/</code>.</p>
+<p>On a project whose <code>.context/</code> is already populated, plain <code>ctx init</code>
+refuses and writes nothing. Run <code>ctx init --merge</code> to upgrade it in place
+(see <a href="../../operations/upgrading/">Upgrade</a>).</p>
 <hr />
 <h3 id="ctx-status"><code>ctx status</code><a class="headerlink" href="#ctx-status" title="Permanent link">&para;</a></h3>
 <p>Show the current context summary.</p>

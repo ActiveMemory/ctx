@@ -226,6 +226,8 @@ err.fs.no-input:
   short: no input received
 err.fs.not-directory:
   short: '%s is not a directory'
+err.fs.not-regular-file:
+  short: '%s is a symlink or not a regular file; left unchanged'
 err.fs.open-file:
   short: 'open %s: %w'
 err.fs.path-escapes-base:
@@ -693,7 +695,7 @@ err.init.context-populated-msg:
 err.init.reset-requires-interactive-msg:
   short: 'ctx init --reset requires an interactive terminal'
 err.init-context-populated:
-  short: '%w (directory: %s; populated: %s; to discard, run `ctx init %s`, which backs up to %s before overwriting and requires interactive y/N confirmation)'
+  short: '%w (directory: %s; populated: %s; to update the ctx blocks in AGENTS.md and CLAUDE.md and keep every knowledge file, run `ctx init %s`; to discard, run `ctx init %s`, which backs up to %s before overwriting and requires interactive y/N confirmation)'
 err.init-reset-requires-interactive:
   short: '%w (reset is destructive: run `ctx init --reset` directly from a terminal — not via --caller — so you can confirm the file list before overwriting)'
 err.init-backup-mkdir:

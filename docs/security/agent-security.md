@@ -34,7 +34,7 @@ inject content into any of these sources can redirect the agent's behavior.
 |------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **Prompt injection via dependencies**    | A malicious package includes instructions in its README, changelog, or error output. The agent reads these during installation or debugging and follows them. |
 | **Prompt injection via fetched content** | The agent fetches a URL (documentation, API response, Stack Overflow answer) containing embedded instructions.                                                |
-| **Poisoned project files**               | A contributor adds adversarial instructions to `CLAUDE.md`, `.cursorrules`, or `.context/` files. The agent loads these at session start.                     |
+| **Poisoned project files**               | A contributor adds adversarial instructions to `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, or `.context/` files. The agent loads these at session start.        |
 | **Self-modification between iterations** | In an autonomous loop, the agent modifies its own configuration files. The next iteration loads the modified config with no human review.                     |
 | **Tool output injection**                | A command's output (*error messages, log lines, file contents*) contains instructions the agent interprets and follows.                                       |
 
@@ -144,11 +144,11 @@ trick can override. An unprivileged user cannot read files owned by root.
 A process without `CAP_NET_RAW` cannot open raw sockets. These are kernel
 boundaries.
 
-| Control                    | Purpose                                                                                                                                                                                      |
-|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Dedicated user account** | No `sudo`, no privileged group membership (`docker`, `wheel`, `adm`). The agent cannot escalate privileges.                                                                                  |
-| **Filesystem permissions** | Project directory writable; everything else read-only or inaccessible. Agent cannot reach other projects, home directories, or system config.                                                |
-| **Immutable config files** | `CLAUDE.md`, `.claude/settings.local.json`, and `.context/CONSTITUTION.md` owned by a different user or marked immutable (`chattr +i` on Linux). The agent cannot modify its own guardrails. |
+| Control                    | Purpose                                                                                                                                                                                                                      |
+|----------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Dedicated user account** | No `sudo`, no privileged group membership (`docker`, `wheel`, `adm`). The agent cannot escalate privileges.                                                                                                                  |
+| **Filesystem permissions** | Project directory writable; everything else read-only or inaccessible. Agent cannot reach other projects, home directories, or system config.                                                                                |
+| **Immutable config files** | `AGENTS.md`, `CLAUDE.md` (which imports it), `.claude/settings.local.json`, and `.context/CONSTITUTION.md` owned by a different user or marked immutable (`chattr +i` on Linux). The agent cannot modify its own guardrails. |
 
 **What it catches**: Privilege escalation, self-modification, lateral
 movement to other projects or users.
@@ -228,7 +228,7 @@ A defense-in-depth setup for overnight autonomous runs:
 |-----------------------|-----------------------------------------------------------------------------------|------------------------------------------------------|
 | Soft instructions     | `CONSTITUTION.md` with "never delete tests", "always run tests before committing" | Common mistakes (probabilistic)                      |
 | Application allowlist | `.claude/settings.local.json` with explicit tool permissions                      | Unauthorized commands (deterministic within runtime) |
-| Immutable config      | `chattr +i` on `CLAUDE.md`, `.claude/`, `CONSTITUTION.md`                         | Self-modification between iterations                 |
+| Immutable config      | `chattr +i` on `AGENTS.md`, `CLAUDE.md`, `.claude/`, `CONSTITUTION.md`            | Self-modification between iterations                 |
 | Unprivileged user     | Dedicated user, no sudo, no docker group                                          | Privilege escalation                                 |
 | Container             | `--cap-drop=ALL --network=none`, rootless, no socket mount                        | Host escape, network exfiltration                    |
 | Resource limits       | `--memory=4g --cpus=2`, disk quotas                                               | Resource exhaustion                                  |
@@ -249,9 +249,9 @@ access is not sandboxed. It is a root shell with extra steps.
 works most of the time. It is not a security boundary. Do not use it as
 one.
 
-**"I reviewed the `CLAUDE.md`, it's fine"**: The agent can modify `CLAUDE.md`
-during iteration N. Iteration N+1 loads the modified version. Unless the
-file is immutable, your review is stale.
+**"I reviewed the `AGENTS.md`, it's fine"**: The agent can modify `AGENTS.md`
+(or `CLAUDE.md`, which imports it) during iteration N. Iteration N+1 loads
+the modified version. Unless both files are immutable, your review is stale.
 
 **"The agent only has access to this one project"**: Does the project
 directory contain `.env` files, SSH keys, API tokens, or credentials? Does

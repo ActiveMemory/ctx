@@ -113,6 +113,8 @@ ctx drift [flags]
 * Staleness indicators (*old files, many completed tasks*)
 * Missing packages: warns when `internal/` directories exist on disk but are
   not referenced in `ARCHITECTURE.md` (*suggests running `/ctx-architecture`*)
+* `AGENTS.md` bridge: warns when `CLAUDE.md` imports an `AGENTS.md` that is
+  missing or has no `ctx` block (*suggests running `ctx init --merge`*)
 * Entry count: warns when `LEARNINGS.md` or `DECISIONS.md` exceed configurable
   thresholds (*default: 30 learnings, 20 decisions*), or when `CONVENTIONS.md`
   exceeds a line count threshold (default: 200). Configure via `.ctxrc`:

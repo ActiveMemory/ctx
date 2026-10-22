@@ -5,8 +5,8 @@
 //                 SPDX-License-Identifier: Apache-2.0
 
 // Package initialize hosts compile-time constants consumed by
-// the ctx init command: backup directory naming for
-// ctx init --reset and the canonical reset flag name.
+// the ctx init command: the naming of its per-run backup
+// directory and the canonical reset and merge flag names.
 //
 // Sentinel error values for ctx init refusal and reset live in
 // `internal/err/initialize/`; their user-facing text lives in

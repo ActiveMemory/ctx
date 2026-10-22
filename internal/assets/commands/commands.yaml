@@ -507,29 +507,23 @@ initialize:
       - AGENT_PLAYBOOK.md: How AI agents should use this system
 
     Additionally, in the project root:
-      - CLAUDE.md              : Claude Code configuration
+      - AGENTS.md              : Agent instructions (open standard, read by most coding agents)
+      - CLAUDE.md              : Claude Code bridge that imports AGENTS.md
 
     Use --minimal to only create essential files
     (TASKS.md, DECISIONS.md, CONSTITUTION.md).
-
-    Use --ralph for autonomous loop mode where the agent works without
-    asking clarifying questions, uses completion signals, and follows
-    one-task-per-iteration discipline.
-
-    By default (without --ralph), the agent is encouraged to ask questions
-    when requirements are unclear - better for collaborative sessions.
 
     If the ctx Claude Code plugin is installed, init auto-enables it in
     ~/.claude/settings.json so it works across all projects.
     Use --no-plugin-enable to skip this step.
 
     Examples:
-      ctx init           # Collaborative mode (agent asks questions)
-      ctx init --ralph   # Autonomous mode (agent works independently)
+      ctx init           # Standard init
       ctx init --minimal # Only essential files (TASKS, DECISIONS, CONSTITUTION)
       ctx init --reset   # Reset existing populated context (interactive,
                          # backs up to .context/.backup-init-<UTC-ISO>/)
-      ctx init --merge   # Auto-merge ctx content into existing files
+      ctx init --merge   # Upgrade in place: refresh the ctx blocks in
+                         # AGENTS.md and CLAUDE.md, keep knowledge files
   short: Initialize a new .context/ directory with template files
 journal:
   long: |-

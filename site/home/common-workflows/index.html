@@ -2488,8 +2488,8 @@ context lives:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>bootstrap
 </span></code></pre></div>
 <p>This prints the resolved context directory, the files in it, and the
-operating rules. The <code>CLAUDE.md</code> template instructs the agent to run this
-automatically. See <a href="../../cli/bootstrap/#ctx-system-bootstrap">CLI Reference: bootstrap</a>.</p>
+operating rules. The <code>AGENTS.md</code> template (imported by <code>CLAUDE.md</code>) instructs
+the agent to run this automatically. See <a href="../../cli/bootstrap/#ctx-system-bootstrap">CLI Reference: bootstrap</a>.</p>
 <h2 id="the-two-skills-you-should-always-use">The Two Skills You Should Always Use<a class="headerlink" href="#the-two-skills-you-should-always-use" title="Permanent link">&para;</a></h2>
 <p>Using <strong><code>/ctx-remember</code></strong> at session start and <strong><code>/ctx-wrap-up</code></strong> at
 session end are the <strong>highest-value skills</strong> in the entire catalog:</p>
@@ -2501,7 +2501,7 @@ session end are the <strong>highest-value skills</strong> in the entire catalog:
 </span></code></pre></div>
 <p>Let's provide some <strong>context</strong>, because this is <strong>important</strong>:</p>
 <p>Although the agent <em>will</em> <strong>eventually</strong> discover your context through
-<code>CLAUDE.md → AGENT_PLAYBOOK.md</code>, <code>/ctx-remember</code>
+<code>AGENTS.md → AGENT_PLAYBOOK.md</code>, <code>/ctx-remember</code>
 <strong>hydrates the full context up front</strong> (<em>tasks, decisions,
 recent sessions</em>) so the agent <strong>starts informed</strong> rather than
 piecing things together over several turns.</p>

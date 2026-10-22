@@ -30,8 +30,8 @@ Generate a ready-to-use autonomous loop shell script.
   tool directly)
 - When the user already has a working loop script and has not
   asked for changes
-- When the project lacks a context directory and `PROMPT.md` (set
-  those up first with `ctx init --ralph`)
+- When the project lacks a context directory and `PROMPT.md` (run
+  `ctx init` first, then write the prompt file the loop reads)
 
 ## Usage Examples
 

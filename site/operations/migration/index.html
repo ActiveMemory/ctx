@@ -1182,15 +1182,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#existing-claudemd" class="md-nav__link">
+  <a href="#existing-agentsmd-or-claudemd" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Existing <code>CLAUDE.md</code>
+        Existing <code>AGENTS.md</code> or <code>CLAUDE.md</code>
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Existing CLAUDE.md">
+    <nav class="md-nav" aria-label="Existing AGENTS.md or CLAUDE.md">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1227,10 +1227,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#the-force-flag" class="md-nav__link">
+  <a href="#refreshing-the-ctx-block-after-an-upgrade" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        The <code>--force</code> Flag
+        Refreshing the <code>ctx</code> Block After an Upgrade
       </span>
     </span>
   </a>
@@ -1848,15 +1848,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#existing-claudemd" class="md-nav__link">
+  <a href="#existing-agentsmd-or-claudemd" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Existing <code>CLAUDE.md</code>
+        Existing <code>AGENTS.md</code> or <code>CLAUDE.md</code>
       </span>
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Existing CLAUDE.md">
+    <nav class="md-nav" aria-label="Existing AGENTS.md or CLAUDE.md">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1893,10 +1893,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#the-force-flag" class="md-nav__link">
+  <a href="#refreshing-the-ctx-block-after-an-upgrade" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        The <code>--force</code> Flag
+        Refreshing the <code>ctx</code> Block After an Upgrade
       </span>
     </span>
   </a>
@@ -2235,17 +2235,17 @@ which tools your team uses.</p>
 <tr>
 <td>Nothing (<em>greenfield</em>)</td>
 <td><code>ctx init</code></td>
-<td>Creates <code>.context/</code>, <code>CLAUDE.md</code>, permissions</td>
+<td>Creates <code>.context/</code>, <code>AGENTS.md</code>, <code>CLAUDE.md</code>, permissions</td>
 </tr>
 <tr>
-<td>Existing <code>CLAUDE.md</code></td>
+<td>Existing <code>AGENTS.md</code> or <code>CLAUDE.md</code></td>
 <td><code>ctx init --merge</code></td>
-<td>Backs up your file, inserts <code>ctx</code> block after the H1</td>
+<td>Backs up the file, inserts the <code>ctx</code> block after its H1</td>
 </tr>
 <tr>
-<td>Existing <code>CLAUDE.md</code> + <code>ctx</code> markers</td>
-<td><code>ctx init --reset</code></td>
-<td>Replaces the <code>ctx</code> block, leaves your content intact</td>
+<td>Existing file + <code>ctx</code> markers</td>
+<td><code>ctx init --merge</code></td>
+<td>Refreshes an outdated <code>ctx</code> block after a backup; keeps <code>.context/</code> and your content</td>
 </tr>
 <tr>
 <td><code>.cursorrules</code> / <code>.aider.conf.yml</code></td>
@@ -2254,43 +2254,53 @@ which tools your team uses.</p>
 </tr>
 <tr>
 <td>Team repo, first adopter</td>
-<td><code>ctx init --merge &amp;&amp; git add .context/ CLAUDE.md</code></td>
+<td><code>ctx init --merge &amp;&amp; git add .context/ AGENTS.md CLAUDE.md</code></td>
 <td>Initialize and commit for the team</td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h2 id="existing-claudemd">Existing <code>CLAUDE.md</code><a class="headerlink" href="#existing-claudemd" title="Permanent link">&para;</a></h2>
+<h2 id="existing-agentsmd-or-claudemd">Existing <code>AGENTS.md</code> or <code>CLAUDE.md</code><a class="headerlink" href="#existing-agentsmd-or-claudemd" title="Permanent link">&para;</a></h2>
 <p>This is the most common scenario:</p>
-<p>You have a <code>CLAUDE.md</code> with project-specific instructions and don't want to 
-lose them.</p>
+<p>You have an <code>AGENTS.md</code> or <code>CLAUDE.md</code> with project-specific instructions and
+don't want to lose them.</p>
+<p><code>ctx</code> writes its instructions to <code>AGENTS.md</code>, the file Claude Code, Codex,
+Copilot, Cursor and other agents read, between <code>&lt;!-- ctx:agents --&gt;</code> and
+<code>&lt;!-- ctx:agents:end --&gt;</code>. <code>CLAUDE.md</code> gets a much smaller block between
+<code>&lt;!-- ctx:context --&gt;</code> and <code>&lt;!-- ctx:end --&gt;</code>: an <code>@AGENTS.md</code> import that
+makes Claude Code load the same text (by default, a <code>CLAUDE.md</code> without it
+makes Claude Code skip <code>AGENTS.md</code>). Both files are handled the same way
+below.</p>
 <div class="admonition tip">
-<p class="admonition-title">You Own <code>CLAUDE.md</code></p>
-<p><strong>After initialization, <code>CLAUDE.md</code> is yours: edit it freely</strong>.</p>
+<p class="admonition-title">You Own Both Files</p>
+<p><strong>After initialization, <code>AGENTS.md</code> and <code>CLAUDE.md</code> are yours: edit them
+freely</strong>.</p>
 <p>Add project instructions, remove sections you don't need, reorganize as 
 you see fit.</p>
-<p>The only part <code>ctx</code> manages is the block between the <code>&lt;!-- ctx:context --&gt;</code>
-and <code>&lt;!-- ctx:end --&gt;</code> markers; everything outside those markers is yours
-to change at any time.</p>
-<p>If you remove the markers, nothing breaks: <code>ctx</code> simply treats the file 
-as having no <code>ctx</code> content and will offer to merge again on the next 
-<code>ctx init</code>.</p>
+<p>The only parts <code>ctx</code> manages are the blocks between the markers
+(<code>&lt;!-- ctx:agents --&gt;</code> ... <code>&lt;!-- ctx:agents:end --&gt;</code> in <code>AGENTS.md</code>,
+<code>&lt;!-- ctx:context --&gt;</code> ... <code>&lt;!-- ctx:end --&gt;</code> in <code>CLAUDE.md</code>); everything
+outside those markers is yours to change at any time.</p>
+<p>If you remove the markers, nothing breaks: <code>ctx</code> simply treats the file
+as having no <code>ctx</code> content, and the next <code>ctx init --merge</code> inserts the
+block again (a <code>CLAUDE.md</code> that still imports <code>AGENTS.md</code> is left
+alone).</p>
 </div>
 <h3 id="what-ctx-init-does">What <code>ctx init</code> Does<a class="headerlink" href="#what-ctx-init-does" title="Permanent link">&para;</a></h3>
-<p>When <code>ctx init</code> detects an existing <code>CLAUDE.md</code>, it checks for <code>ctx</code> markers
-(<code>&lt;!-- ctx:context --&gt;</code> ... <code>&lt;!-- ctx:end --&gt;</code>):</p>
+<p>When <code>ctx init</code> detects an existing <code>AGENTS.md</code> or <code>CLAUDE.md</code>, it checks the
+file for its <code>ctx</code> markers:</p>
 <table>
 <thead>
 <tr>
 <th>State</th>
 <th>Default behavior</th>
 <th>With <code>--merge</code></th>
-<th>With <code>--force</code></th>
+<th>With <code>--reset</code></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>No <code>CLAUDE.md</code></td>
+<td>No file</td>
 <td>Creates from template</td>
 <td>Creates from template</td>
 <td>Creates from template</td>
@@ -2299,27 +2309,44 @@ as having no <code>ctx</code> content and will offer to merge again on the next
 <td>Exists, no <code>ctx</code> markers</td>
 <td><strong>Prompts</strong> to merge</td>
 <td>Auto-merges (<em>no prompt</em>)</td>
-<td>Auto-merges (<em>no prompt</em>)</td>
+<td><strong>Prompts</strong> to merge</td>
 </tr>
 <tr>
 <td>Exists, has <code>ctx</code> markers</td>
-<td>Skips (<em>already set up</em>)</td>
-<td>Skips</td>
-<td>Replaces the <code>ctx</code> block only</td>
+<td>Skips (<em>notice if outdated</em>)</td>
+<td>Refreshes an outdated block (<em>after a backup</em>)</td>
+<td>Refreshes an outdated block (<em>after a backup</em>)</td>
 </tr>
 </tbody>
 </table>
+<p>Only <code>--merge</code> merges without asking. With <code>--caller</code> (an editor that
+cannot answer a prompt) <code>ctx init</code> asks nothing: it leaves such a file
+alone and names <code>ctx init --merge</code>. <code>CLAUDE.md</code> gets the <code>@AGENTS.md</code>
+import only once <code>AGENTS.md</code> holds the current <code>ctx</code> block. A <code>CLAUDE.md</code>
+that already imports <code>AGENTS.md</code> is left alone, unless it also holds an old
+<code>ctx</code> block: <code>--merge</code> then turns that block into the bridge, and you can
+delete your own <code>@AGENTS.md</code> line outside the markers. An <code>@AGENTS.md</code>
+inside a code block, a code span or an HTML comment is not an import
+(Claude Code strips block-level HTML comments), so such a file gets the
+bridge. Older releases inserted the whole template, its
+<code># Project Context</code> title included, so a file with its own H1 could end
+up with a second one right above the block; refreshing the block drops
+that title. Once <code>.context/</code> is
+populated, plain <code>ctx init</code> refuses, <code>ctx init --merge</code> upgrades in place,
+and <code>--reset</code> also rewrites every <code>.context/</code> file after backing it up; see
+<a href="../upgrading/">Upgrading</a>.</p>
 <h3 id="the-merge-flag">The <code>--merge</code> Flag<a class="headerlink" href="#the-merge-flag" title="Permanent link">&para;</a></h3>
 <p><code>--merge</code> auto-merges without prompting. The merge process:</p>
 <ol>
-<li><strong>Backs up</strong> your existing <code>CLAUDE.md</code> to <code>CLAUDE.md.&lt;timestamp&gt;.bak</code>;</li>
+<li><strong>Backs up</strong> the existing file to
+   <code>.context/.backup-init-&lt;UTC-ISO&gt;/&lt;file&gt;.bak</code> (gitignored by <code>ctx init</code>);</li>
 <li><strong>Finds the H1 heading</strong> (e.g., <code># My Project</code>) in your file;</li>
 <li><strong>Inserts</strong> the <code>ctx</code> block immediately after it;</li>
 <li><strong>Preserves</strong> everything else untouched.</li>
 </ol>
 <p>Your content before and after the <code>ctx</code> block remains exactly as it was.</p>
 <h3 id="before-after-example">Before / After Example<a class="headerlink" href="#before-after-example" title="Permanent link">&para;</a></h3>
-<p><strong>Before</strong>: your existing <code>CLAUDE.md</code>:</p>
+<p><strong>Before</strong>: your existing <code>AGENTS.md</code>:</p>
 <div class="language-markdown highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gh"># My Project</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gu">## Build Commands</span>
@@ -2335,7 +2362,7 @@ as having no <code>ctx</code> content and will offer to merge again on the next
 <p><strong>After</strong> <code>ctx init --merge</code>:</p>
 <div class="language-markdown highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="gh"># My Project</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>&lt;!-- ctx:context --&gt;
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>&lt;!-- ctx:agents --&gt;
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>&lt;!-- DO NOT REMOVE: This marker indicates ctx-managed content --&gt;
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="gu">## IMPORTANT: You Have Persistent Memory</span>
@@ -2343,7 +2370,7 @@ as having no <code>ctx</code> content and will offer to merge again on the next
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>This project uses Context (<span class="sb">`ctx`</span>) for context persistence across sessions.
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>...
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>&lt;!-- ctx:end --&gt;
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>&lt;!-- ctx:agents:end --&gt;
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
 </span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="gu">## Build Commands</span>
 </span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
@@ -2357,30 +2384,60 @@ as having no <code>ctx</code> content and will offer to merge again on the next
 </span></code></pre></div>
 <p>Your build commands and code style sections are untouched. The <code>ctx</code> block sits
 between markers and can be updated independently.</p>
-<h3 id="the-force-flag">The <code>--force</code> Flag<a class="headerlink" href="#the-force-flag" title="Permanent link">&para;</a></h3>
-<p>If your <code>CLAUDE.md</code> already has <code>ctx</code> markers (from a previous <code>ctx init</code>), the
-default behavior is to skip it. Use <code>--force</code> to replace the <code>ctx</code> block with the
-latest template: This is useful after <strong>upgrading</strong> <code>ctx</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ctx<span class="w"> </span>init<span class="w"> </span>--reset
+<p>Your <code>CLAUDE.md</code>, if you have one, receives only the bridge:</p>
+<div class="language-markdown highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="gh"># My Project</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>&lt;!-- ctx:context --&gt;
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>&lt;!-- DO NOT REMOVE: This marker indicates ctx-managed content --&gt;
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>&lt;!-- ctx keeps the agent instructions in AGENTS.md, the open standard
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>     read by Claude Code, Codex, Copilot, Cursor and others; the line
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>     below imports them into Claude Code. --&gt;
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="ni">@AGENTS</span>.md
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>&lt;!-- ctx:end --&gt;
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="gu">## Build Commands</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>...
 </span></code></pre></div>
-<p>This only replaces content between <code>&lt;!-- ctx:context --&gt;</code> and <code>&lt;!-- ctx:end --&gt;</code>.
-Your own content outside the markers is preserved. A timestamped backup is
-created before any changes.</p>
+<h3 id="refreshing-the-ctx-block-after-an-upgrade">Refreshing the <code>ctx</code> Block After an Upgrade<a class="headerlink" href="#refreshing-the-ctx-block-after-an-upgrade" title="Permanent link">&para;</a></h3>
+<p>If your <code>AGENTS.md</code> or <code>CLAUDE.md</code> already has <code>ctx</code> markers (from a previous
+<code>ctx init</code>), the default behavior is to leave the block alone. After
+<strong>upgrading</strong> <code>ctx</code>, replace it with the latest template:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ctx<span class="w"> </span>init<span class="w"> </span>--merge
+</span></code></pre></div>
+<p>This replaces only the content between the markers, and only when it differs
+from the latest template. Your own content outside them is preserved
+(except a second <code># Project Context</code> title an older release left right
+above the block, as described above), a timestamped backup is created
+before any change, and your <code>.context/</code> files are kept as they are.</p>
+<p>Upgrading from a <code>ctx</code> release that wrote the full instructions into
+<code>CLAUDE.md</code>? The same command moves them: <code>AGENTS.md</code> is created with the
+instructions, and the old <code>CLAUDE.md</code> block becomes the <code>@AGENTS.md</code> import.</p>
+<p>If <code>.github/copilot-instructions.md</code> has a <code>ctx:copilot</code> block from an
+earlier <code>ctx</code>, remove the block and rerun <code>ctx setup copilot --write</code>.</p>
 <h3 id="undoing-a-merge">Undoing a Merge<a class="headerlink" href="#undoing-a-merge" title="Permanent link">&para;</a></h3>
-<p>Every merge creates a backup:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$<span class="w"> </span>ls<span class="w"> </span>CLAUDE.md*.bak
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>CLAUDE.md.1738000000.bak
+<p>Every merge creates a backup, in one directory per <code>ctx init</code> run:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$<span class="w"> </span>ls<span class="w"> </span>.context/.backup-init-*/
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>AGENTS.md.bak<span class="w">  </span>CLAUDE.md.bak
 </span></code></pre></div>
-<p>To restore:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>cp<span class="w"> </span>CLAUDE.md.1738000000.bak<span class="w"> </span>CLAUDE.md
+<p>The <code>.bak</code> suffix keeps Claude Code from loading an old copy as the
+instructions of that directory. To restore:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>cp<span class="w"> </span>.context/.backup-init-2026-01-27T17-46-40Z/AGENTS.md.bak<span class="w"> </span>AGENTS.md
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cp<span class="w"> </span>.context/.backup-init-2026-01-27T17-46-40Z/CLAUDE.md.bak<span class="w"> </span>CLAUDE.md
 </span></code></pre></div>
+<p><code>ctx setup agents --write</code> (and the <code>codex</code>, <code>copilot</code>, <code>opencode</code> and
+<code>pi</code> setups) backs up a hand-written <code>AGENTS.md</code> the same way when
+<code>.context/</code> exists. That backup is gitignored once <code>ctx init</code> has
+added <code>.context/.backup-init-*</code> to <code>.gitignore</code>; in a project an older
+<code>ctx</code> set up, run <code>ctx init --merge</code> first. Setup can also run before
+<code>ctx init</code>; then the backup is <code>AGENTS.md.&lt;unix&gt;.bak</code> next to the file.</p>
 <p>Or if you are using <code>git</code>, simply:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>CLAUDE.md
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>git<span class="w"> </span>checkout<span class="w"> </span>AGENTS.md<span class="w"> </span>CLAUDE.md
 </span></code></pre></div>
 <hr />
 <h2 id="existing-cursorrules-aider-copilot">Existing <code>.cursorrules</code> / Aider / Copilot<a class="headerlink" href="#existing-cursorrules-aider-copilot" title="Permanent link">&para;</a></h2>
 <p><code>ctx</code> doesn't touch tool-specific config files. It creates its own files
-(<code>.context/</code>, <code>CLAUDE.md</code>) and coexists with whatever you already have.</p>
+(<code>.context/</code>, <code>AGENTS.md</code>, <code>CLAUDE.md</code>) and coexists with whatever you already
+have.</p>
 <h3 id="what-does-ctx-create">What Does <code>ctx</code> Create?<a class="headerlink" href="#what-does-ctx-create" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2403,7 +2460,7 @@ created before any changes.</p>
 <td><code>.github/copilot-instructions.md</code></td>
 </tr>
 <tr>
-<td></td>
+<td><code>AGENTS.md</code> (<em>or merges into</em>)</td>
 <td><code>.windsurfrules</code></td>
 </tr>
 <tr>
@@ -2426,10 +2483,10 @@ to it:</p>
   (<em>see <a href="../integrations/#github-copilot">Copilot setup</a></em>)</li>
 </ul>
 <p>You can generate a tool-specific configuration with:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ctx<span class="w"> </span>setup<span class="w"> </span>cursor<span class="w">    </span><span class="c1"># Generate Cursor config snippet</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>ctx<span class="w"> </span>setup<span class="w"> </span>aider<span class="w">     </span><span class="c1"># Generate .aider.conf.yml</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>ctx<span class="w"> </span>setup<span class="w"> </span>copilot<span class="w">   </span><span class="c1"># Generate Copilot tips</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>ctx<span class="w"> </span>setup<span class="w"> </span>windsurf<span class="w">  </span><span class="c1"># Generate Windsurf config</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ctx<span class="w"> </span>setup<span class="w"> </span>cursor<span class="w">    </span><span class="c1"># Generate Cursor config snippet</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>ctx<span class="w"> </span>setup<span class="w"> </span>aider<span class="w">     </span><span class="c1"># Generate .aider.conf.yml</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>ctx<span class="w"> </span>setup<span class="w"> </span>copilot<span class="w">   </span><span class="c1"># Generate Copilot tips</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>ctx<span class="w"> </span>setup<span class="w"> </span>windsurf<span class="w">  </span><span class="c1"># Generate Windsurf config</span>
 </span></code></pre></div>
 <h3 id="migrating-content-into-context">Migrating Content into <code>.context/</code><a class="headerlink" href="#migrating-content-into-context" title="Permanent link">&para;</a></h3>
 <p>If you have project knowledge scattered across <code>.cursorrules</code> or custom
@@ -2450,29 +2507,32 @@ same context.</p>
 are meant to live in version control. However, some subdirectories are
 personal or sensitive and should <strong>not</strong> be committed.</p>
 <p><code>ctx init</code> automatically adds these <code>.gitignore</code> entries:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a># Journals contain full session transcripts: personal, potentially large
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>.context/journal/
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>.context/journal-site/
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>.context/journal-obsidian/
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a># Legacy encryption key path (copy to ~/.ctx/.ctx.key if needed)
-</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>.context/.ctx.key
-</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
-</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a># Runtime state and logs (ephemeral, machine-specific):
-</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>.context/state/
-</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>.context/logs/
-</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a>
-</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a># Claude Code local settings (machine-specific)
-</span><span id="__span-7-14"><a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>.claude/settings.local.json
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a># Journals contain full session transcripts: personal, potentially large
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>.context/journal/
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>.context/journal-site/
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>.context/journal-obsidian/
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a># Legacy encryption key path (copy to ~/.ctx/.ctx.key if needed)
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>.context/.ctx.key
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a># Runtime state and logs (ephemeral, machine-specific):
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>.context/state/
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>.context/logs/
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a># Backups ctx init made before rewriting files
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>.context/.backup-init-*
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a># Claude Code local settings (machine-specific)
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>.claude/settings.local.json
 </span></code></pre></div>
 <p>With those in place, committing is straightforward:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># One person initializes</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ctx<span class="w"> </span>init<span class="w"> </span>--merge
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># Commit context files (journals and keys are already gitignored)</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>git<span class="w"> </span>add<span class="w"> </span>.context/<span class="w"> </span>CLAUDE.md
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Add ctx context management"</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>git<span class="w"> </span>push
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># One person initializes</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>ctx<span class="w"> </span>init<span class="w"> </span>--merge
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="c1"># Commit context files (journals and keys are already gitignored)</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>git<span class="w"> </span>add<span class="w"> </span>.context/<span class="w"> </span>AGENTS.md<span class="w"> </span>CLAUDE.md
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Add ctx context management"</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>git<span class="w"> </span>push
 </span></code></pre></div>
 <p>Teammates pull and immediately have context. No per-developer setup needed.</p>
 <h3 id="what-about-claude">What about <code>.claude/</code>?<a class="headerlink" href="#what-about-claude" title="Permanent link">&para;</a></h3>
@@ -2502,11 +2562,11 @@ Hooks and skills are provided by the <code>ctx</code> plugin (<em>not per-projec
 <h3 id="merge-conflicts-in-context-files">Merge Conflicts in Context Files<a class="headerlink" href="#merge-conflicts-in-context-files" title="Permanent link">&para;</a></h3>
 <p>Context files are plain Markdown. Resolve conflicts the same way you would
 for any other documentation file:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># After a conflicting pull</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>git<span class="w"> </span>diff<span class="w"> </span>.context/TASKS.md<span class="w">    </span><span class="c1"># See both sides</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="c1"># Edit to keep both sets of tasks, then:</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>git<span class="w"> </span>add<span class="w"> </span>.context/TASKS.md
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>git<span class="w"> </span>commit
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># After a conflicting pull</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>git<span class="w"> </span>diff<span class="w"> </span>.context/TASKS.md<span class="w">    </span><span class="c1"># See both sides</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="c1"># Edit to keep both sets of tasks, then:</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>git<span class="w"> </span>add<span class="w"> </span>.context/TASKS.md
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>git<span class="w"> </span>commit
 </span></code></pre></div>
 <p>Common conflict scenarios:</p>
 <ul>
@@ -2518,7 +2578,10 @@ for any other documentation file:</p>
 <p>You don't need the whole team to switch at once:</p>
 <ol>
 <li>One person runs <code>ctx init --merge</code> and commits;</li>
-<li><code>CLAUDE.md</code> instructions work immediately for Claude Code users;</li>
+<li><code>AGENTS.md</code> works immediately for every agent that reads it (Codex,
+   Cursor, Copilot in VS Code and the Copilot CLI, and others; <code>CLAUDE.md</code>
+   imports it for Claude Code); Copilot Chat on github.com and in other IDEs
+   needs <code>ctx setup copilot --write</code>;</li>
 <li>Other tool users can adopt at their own pace using <code>ctx setup &lt;tool&gt;</code>;</li>
 <li>Context files benefit everyone who reads them, even without tool integration.</li>
 </ol>
@@ -2527,7 +2590,7 @@ for any other documentation file:</p>
 <h3 id="check-status">Check Status<a class="headerlink" href="#check-status" title="Permanent link">&para;</a></h3>
 <p>Run subsequent commands from the project root (the directory that
 holds <code>.context/</code> and <code>.git/</code>); <code>ctx</code> reads <code>$PWD/.context/</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>ctx<span class="w"> </span>status
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>ctx<span class="w"> </span>status
 </span></code></pre></div>
 <p>You should see your context files listed with token counts and no warnings.</p>
 <h3 id="test-memory">Test Memory<a class="headerlink" href="#test-memory" title="Permanent link">&para;</a></h3>
@@ -2543,12 +2606,13 @@ your PATH (<code>which ctx</code>) and that hooks are configured
 (see <a href="../integrations/#troubleshooting">Troubleshooting</a>).</p>
 <h3 id="verify-the-merge">Verify the Merge<a class="headerlink" href="#verify-the-merge" title="Permanent link">&para;</a></h3>
 <p>If you used <code>--merge</code>, check that your original content is intact:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># Your original content should still be there</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>cat<span class="w"> </span>CLAUDE.md
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="c1"># The ctx block should be between markers</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>grep<span class="w"> </span>-c<span class="w"> </span><span class="s2">"ctx:context"</span><span class="w"> </span>CLAUDE.md<span class="w">  </span><span class="c1"># Should print 1</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>grep<span class="w"> </span>-c<span class="w"> </span><span class="s2">"ctx:end"</span><span class="w"> </span>CLAUDE.md<span class="w">      </span><span class="c1"># Should print 1</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># Your original content should still be there</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>cat<span class="w"> </span>AGENTS.md
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c1"># The ctx block should be between markers, and CLAUDE.md should import it</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>grep<span class="w"> </span>-c<span class="w"> </span><span class="s2">"&lt;!-- ctx:agents --&gt;"</span><span class="w"> </span>AGENTS.md<span class="w">  </span><span class="c1"># Should print 1</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>grep<span class="w"> </span>-c<span class="w"> </span><span class="s2">"ctx:agents:end"</span><span class="w"> </span>AGENTS.md<span class="w">       </span><span class="c1"># Should print 1</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>grep<span class="w"> </span>-c<span class="w"> </span><span class="s2">"@AGENTS.md"</span><span class="w"> </span>CLAUDE.md<span class="w">            </span><span class="c1"># Should print 1</span>
 </span></code></pre></div>
 <hr />
 <h2 id="further-reading">Further Reading<a class="headerlink" href="#further-reading" title="Permanent link">&para;</a></h2>

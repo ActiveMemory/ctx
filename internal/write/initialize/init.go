@@ -53,6 +53,71 @@ func CtxContentExists(cmd *cobra.Command, path string) {
 		path))
 }
 
+// CtxContentOutdated reports a file left alone although its ctx
+// block is out of date, and names the command that refreshes it.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - path: skipped file path
+func CtxContentOutdated(cmd *cobra.Command, path string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteInitCtxContentOutdated),
+		path))
+}
+
+// CtxContentMissing reports a file without ctx content left alone
+// because nobody could be asked to merge (a --caller run), and
+// names the command that merges it.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - path: skipped file path
+func CtxContentMissing(cmd *cobra.Command, path string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteInitCtxContentMissing),
+		path))
+}
+
+// BridgeSkipped reports a bridge file left alone because the file
+// it would import has no current ctx block.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - path: skipped bridge file path
+//   - target: file the bridge would import
+func BridgeSkipped(cmd *cobra.Command, path, target string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteInitBridgeSkipped),
+		path, target))
+}
+
+// BridgeSkippedUnmanaged reports a bridge file left alone because
+// the file it would import was refused, could not be read, or
+// could not be written under --merge.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - path: skipped bridge file path
+//   - target: file the bridge would import
+func BridgeSkippedUnmanaged(cmd *cobra.Command, path, target string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteInitBridgeSkippedUnmanaged),
+		path, target))
+}
+
+// AlreadyImports reports a file left alone because it already
+// imports the target file.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - path: skipped file path
+//   - target: file it already imports
+func AlreadyImports(cmd *cobra.Command, path, target string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteInitAlreadyImports),
+		path, target))
+}
+
 // Merged reports a file merged during init.
 //
 // Parameters:

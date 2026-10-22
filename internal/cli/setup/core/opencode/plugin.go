@@ -20,6 +20,7 @@ import (
 	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
 	errSetup "github.com/ActiveMemory/ctx/internal/err/setup"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/validate"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
@@ -54,7 +55,7 @@ func deployPlugin(cmd *cobra.Command, major int) error {
 	target := filepath.Join(
 		pluginDir, cfgHook.FileOpenCodePluginDeploy,
 	)
-	if _, validateErr := validateManagedTarget(target); validateErr != nil {
+	if _, validateErr := validate.ManagedTarget(target); validateErr != nil {
 		return validateErr
 	}
 

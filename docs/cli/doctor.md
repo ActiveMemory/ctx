@@ -35,7 +35,7 @@ ctx doctor [flags]
 |--------------------------|-----------|-----------------------------------------------------------|
 | Context initialized      | Structure | `.context/` directory exists                              |
 | Required files present   | Structure | All required context files exist (`TASKS.md`, etc.)       |
-| Drift detected           | Quality   | Stale paths, missing files, constitution violations       |
+| Drift detected           | Quality   | Stale paths, missing files, constitution violations, a broken `AGENTS.md` bridge |
 | Event logging status     | Hooks     | Whether `event_log: true` is set in `.ctxrc`              |
 | Webhook configured       | Hooks     | `.notify.enc` file exists                                 |
 | Pending reminders        | State     | Count of entries in `reminders.json`                      |

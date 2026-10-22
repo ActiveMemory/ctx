@@ -37,6 +37,8 @@ func FormatCheckName(name cfgDrift.CheckName) string {
 		return desc.Text(
 			text.DescKeyDriftCheckTemplateHeader,
 		)
+	case cfgDrift.CheckAgentsBridge:
+		return desc.Text(text.DescKeyDriftCheckAgentsBridge)
 	default:
 		return name
 	}

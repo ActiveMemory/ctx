@@ -53,6 +53,23 @@ func TestSetupCommandUnknownTool(t *testing.T) {
 	}
 }
 
+// TestSetupCopilotPrintNamesAgentsMd verifies that print mode, which
+// writes nothing, says how to create the AGENTS.md its block points
+// to.
+func TestSetupCopilotPrintNamesAgentsMd(t *testing.T) {
+	var out bytes.Buffer
+	setupCmd := Cmd()
+	setupCmd.SetOut(&out)
+	setupCmd.SetArgs([]string{"copilot"})
+	if err := setupCmd.Execute(); err != nil {
+		t.Fatalf("setup copilot: %v", err)
+	}
+	want := "ctx setup agents --write"
+	if !strings.Contains(out.String(), want) {
+		t.Errorf("print mode lacks %q:\n%s", want, out.String())
+	}
+}
+
 // newHookTestCmd creates a cobra command with a captured output buffer.
 func newHookTestCmd() *cobra.Command {
 	buf := new(bytes.Buffer)

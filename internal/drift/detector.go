@@ -76,6 +76,9 @@ func Detect(ctx *entity.Context) *Report {
 	// Check synced tool-native files are up to date vs source steering files
 	checkSyncStaleness(report)
 
+	// Check CLAUDE.md's AGENTS.md import points at the ctx block
+	checkAgentsBridge(report)
+
 	// Check .ctxrc tool field for unsupported tool identifier
 	checkRCTool(report)
 

@@ -2155,7 +2155,7 @@
 <tbody>
 <tr>
 <td><code>agents</code></td>
-<td>Generic <code>AGENTS.md</code> (read natively by Codex, OpenCode, and others)</td>
+<td>Generic <code>AGENTS.md</code>, the file <code>ctx init</code> also writes (read natively by Codex, OpenCode, and others; Claude Code reads it when no <code>CLAUDE.md</code> exists, or through the <code>@AGENTS.md</code> line <code>ctx init</code> writes into <code>CLAUDE.md</code>)</td>
 </tr>
 <tr>
 <td><code>claude-code</code></td>
@@ -2229,7 +2229,7 @@ enabled). With <code>--write</code> it deploys the project-local integration:</p
 </tr>
 <tr>
 <td><code>AGENTS.md</code></td>
-<td>Marker-merged (same deployer as <code>ctx setup agents --write</code>)</td>
+<td>Same writer as <code>ctx init</code>: create, or back up and insert the <code>ctx:agents</code> block after the H1. An existing block is kept, and an outdated one gets a notice to run <code>ctx init --merge</code></td>
 </tr>
 <tr>
 <td><code>.agents/skills/ctx-*/SKILL.md</code></td>
@@ -2263,24 +2263,29 @@ error comes first:</p>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ctx<span class="w"> </span>setup<span class="w"> </span>cursor
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>ctx<span class="w"> </span>setup<span class="w"> </span>aider
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># Generate and write .github/copilot-instructions.md</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>ctx<span class="w"> </span>setup<span class="w"> </span>copilot<span class="w"> </span>--write
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="c1"># Generate MCP config and sync steering files</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>ctx<span class="w"> </span>setup<span class="w"> </span>kiro<span class="w"> </span>--write
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>ctx<span class="w"> </span>setup<span class="w"> </span>cursor<span class="w"> </span>--write
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>ctx<span class="w"> </span>setup<span class="w"> </span>cline<span class="w"> </span>--write
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># Print the .github/copilot-instructions.md block; it points to</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="c1"># AGENTS.md, so create that with ctx setup agents --write</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>ctx<span class="w"> </span>setup<span class="w"> </span>copilot
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="c1"># Write AGENTS.md (the same file ctx init writes) and</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># .github/copilot-instructions.md, whose ctx block points to it</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>ctx<span class="w"> </span>setup<span class="w"> </span>copilot<span class="w"> </span>--write
 </span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="c1"># Generate OpenCode plugin, skills, AGENTS.md, and global MCP config</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>ctx<span class="w"> </span>setup<span class="w"> </span>opencode<span class="w"> </span>--write
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>
-</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="c1"># Show Codex integration state; then deploy .codex/hooks.json,</span>
-</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="c1"># .codex/config.toml, AGENTS.md, and .agents/skills/</span>
-</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>ctx<span class="w"> </span>setup<span class="w"> </span>codex
-</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>ctx<span class="w"> </span>setup<span class="w"> </span>codex<span class="w"> </span>--write
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="c1"># Generate MCP config and sync steering files</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>ctx<span class="w"> </span>setup<span class="w"> </span>kiro<span class="w"> </span>--write
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>ctx<span class="w"> </span>setup<span class="w"> </span>cursor<span class="w"> </span>--write
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>ctx<span class="w"> </span>setup<span class="w"> </span>cline<span class="w"> </span>--write
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="c1"># Generate OpenCode plugin, skills, AGENTS.md, and global MCP config</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>ctx<span class="w"> </span>setup<span class="w"> </span>opencode<span class="w"> </span>--write
 </span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>
-</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="c1"># Generate Pi extension, skills, and AGENTS.md</span>
-</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>ctx<span class="w"> </span>setup<span class="w"> </span>pi<span class="w"> </span>--write
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="c1"># Show Codex integration state; then deploy .codex/hooks.json,</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="c1"># .codex/config.toml, AGENTS.md, and .agents/skills/</span>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>ctx<span class="w"> </span>setup<span class="w"> </span>codex
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>ctx<span class="w"> </span>setup<span class="w"> </span>codex<span class="w"> </span>--write
+</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>
+</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="c1"># Generate Pi extension, skills, and AGENTS.md</span>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>ctx<span class="w"> </span>setup<span class="w"> </span>pi<span class="w"> </span>--write
 </span></code></pre></div>
 
 

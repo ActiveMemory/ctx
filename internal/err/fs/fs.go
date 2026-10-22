@@ -178,6 +178,20 @@ func NotDirectory(path string) error {
 	)
 }
 
+// NotRegularFile returns an error when a file ctx manages is a
+// symlink or not a regular file, so ctx refuses to modify it.
+//
+// Parameters:
+//   - path: the path.
+//
+// Returns:
+//   - error: "<path> is a symlink or not a regular file; left unchanged"
+func NotRegularFile(path string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrFsNotRegularFile), path,
+	)
+}
+
 // ReadDirectory wraps a directory read failure.
 //
 // Parameters:

@@ -223,9 +223,9 @@ becomes /ctx-brainstorm). The seven remaining private skills stay project-local.
 
 **Consolidated from**: 3 decisions (2026-01-21 to 2026-01-28)
 
-- Removed AGENTS.md from project root. Consolidated on CLAUDE.md (auto-loaded) +
-  .context/AGENT_PLAYBOOK.md as the canonical agent instruction path. Projects
-  using ctx should not create AGENTS.md.
+- ~~Removed AGENTS.md from project root~~ (superseded 2026-10-22: ctx init
+  writes the agent instructions to AGENTS.md and CLAUDE.md imports them with
+  @AGENTS.md; see decision [2026-10-22-205524]).
 - ~~Separate orchestrator directive from agent tasks~~ (superseded 2026-03-25:
   IMPLEMENTATION_PLAN.md removed — TASKS.md is the single source of truth for
   work items, AGENT_PLAYBOOK.md covers agent behavior).

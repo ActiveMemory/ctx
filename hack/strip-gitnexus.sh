@@ -13,8 +13,8 @@
 # (<!-- gitnexus:start --> … <!-- gitnexus:end -->) into these files.
 # That block is generated output, not source: its canonical home is
 # GITNEXUS.md. This script deletes the block (markers included) so the
-# tracked files stay clean — AGENTS.md as the CLAUDE.md redirect stub,
-# CLAUDE.md ending at its Companion Tools / GITNEXUS.md pointer.
+# tracked files stay clean — AGENTS.md ending at its Companion Tools /
+# GITNEXUS.md pointer, CLAUDE.md as the @AGENTS.md bridge.
 #
 # Belt-and-suspenders to `gitnexus analyze --skip-agents-md`; run it
 # after any `gitnexus analyze` that ran without that flag.

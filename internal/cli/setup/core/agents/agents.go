@@ -7,76 +7,61 @@
 package agents
 
 import (
-	"path/filepath"
-	"strings"
-
 	"github.com/spf13/cobra"
 
-	"github.com/ActiveMemory/ctx/internal/assets/read/agent"
-	"github.com/ActiveMemory/ctx/internal/config/fs"
+	initAgents "github.com/ActiveMemory/ctx/internal/cli/initialize/core/agents"
+	"github.com/ActiveMemory/ctx/internal/cli/initialize/core/backup"
+	"github.com/ActiveMemory/ctx/internal/config/dir"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
-	"github.com/ActiveMemory/ctx/internal/config/marker"
-	"github.com/ActiveMemory/ctx/internal/config/token"
-	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
-	"github.com/ActiveMemory/ctx/internal/io"
+	ctxContext "github.com/ActiveMemory/ctx/internal/context/validate"
+	"github.com/ActiveMemory/ctx/internal/validate"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
 // Deploy generates AGENTS.md in the project root.
 //
-// Creates AGENTS.md with universal agent instructions. Preserves existing
-// non-ctx content by checking for ctx:agents markers. If the file exists
-// with markers, skips. If it exists without markers, merges.
+// It goes through the same writer as ctx init
+// (initialize/core/agents.HandleMd), so both commands produce the
+// same file: a missing AGENTS.md is created from the template, one
+// without ctx:agents markers is backed up and gets only the marked
+// block after its H1, and one with markers is left alone (an
+// outdated block gets a notice to run ctx init --merge). Setup never
+// prompts and never refreshes an existing block. The backup goes to
+// ctx init's per-run .context/.backup-init-*/ when .context/ exists,
+// next to the file otherwise.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
 //
 // Returns:
-//   - error: Non-nil if file write fails
+//   - error: Non-nil if the target is a symlink or not a regular file,
+//     if .context/ cannot be checked, or if a file operation fails
 func Deploy(cmd *cobra.Command) error {
-	targetFile := cfgHook.FileAgentsMd
-
-	agentsContent, readErr := agent.AgentsMd()
-	if readErr != nil {
-		return readErr
-	}
-
-	fileExists, validateErr := validateTargetFile(targetFile)
+	fileExists, validateErr := validate.ManagedTarget(cfgHook.FileAgentsMd)
 	if validateErr != nil {
 		return validateErr
 	}
 
-	if fileExists {
-		existingContent, err := io.SafeReadUserFile(filepath.Clean(targetFile))
-		if err != nil {
-			return errFs.FileRead(targetFile, err)
-		}
-
-		existingStr := string(existingContent)
-		if strings.Contains(existingStr, marker.AgentsStart) {
-			writeSetup.InfoAgentsSkipped(cmd, targetFile)
-			return nil
-		}
-
-		merged := existingStr + token.NewlineLF + string(agentsContent)
-		wErr := io.SafeWriteFile(
-			targetFile, []byte(merged), fs.PermFile,
-		)
-		if wErr != nil {
-			return errFs.FileWrite(targetFile, wErr)
-		}
-		writeSetup.InfoAgentsMerged(cmd, targetFile)
-		return nil
+	// In a project with .context/ the backup joins ctx init's, in the
+	// gitignored .context/.backup-init-*/. Setup can also run before
+	// ctx init: with no .context/ the backup is a .bak next to the
+	// file.
+	hasContext, existsErr := ctxContext.Exists(dir.Context)
+	if existsErr != nil {
+		return existsErr
+	}
+	var backupDir string
+	if hasContext {
+		backupDir = backup.Dir()
+	}
+	if mdErr := initAgents.HandleMd(
+		cmd, backupDir, false, true, true,
+	); mdErr != nil {
+		return mdErr
 	}
 
-	wErr := io.SafeWriteFile(
-		targetFile, agentsContent, fs.PermFile,
-	)
-	if wErr != nil {
-		return errFs.FileWrite(targetFile, wErr)
+	if !fileExists {
+		writeSetup.InfoAgentsSummary(cmd)
 	}
-	writeSetup.InfoAgentsCreated(cmd, targetFile)
-
-	writeSetup.InfoAgentsSummary(cmd)
 	return nil
 }

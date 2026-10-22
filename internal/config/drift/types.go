@@ -45,6 +45,9 @@ const (
 	// IssueStaleSyncFile indicates a synced tool-native
 	// file that is out of date compared to its source.
 	IssueStaleSyncFile IssueType = "stale_sync_file"
+	// IssueBridgeTarget indicates a CLAUDE.md that imports an
+	// AGENTS.md which is missing or has no ctx block.
+	IssueBridgeTarget IssueType = "bridge_target"
 )
 
 // StatusType represents the overall status of a drift
@@ -102,6 +105,9 @@ const (
 	// CheckRCTool validates the .ctxrc tool field against
 	// supported identifiers.
 	CheckRCTool CheckName = "rc_tool_field"
+	// CheckAgentsBridge checks that an AGENTS.md import in
+	// CLAUDE.md points at a file with the ctx block.
+	CheckAgentsBridge CheckName = "agents_bridge"
 )
 
 // Constitution rule names referenced in drift violations.

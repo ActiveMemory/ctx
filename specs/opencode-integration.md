@@ -180,11 +180,12 @@ internal/cli/setup/core/opencode/
 ├── opencode.go      # Deploy() entry point (delegates AGENTS to core/agents)
 ├── plugin.go        # deployPlugin() — writes .opencode/plugins/ctx.ts
 ├── mcp.go           # ensureMCPConfig() — merges global OpenCode config
-├── skill.go         # deploySkills() — writes .opencode/skills/
-└── validate.go      # validateManagedTarget() — refresh-vs-reject gate
+└── skill.go         # deploySkills() — writes .opencode/skills/
 ```
 
 Plus colocated tests: `deploy_test.go`, `mcp_test.go`, `testmain_test.go`.
+The refresh-vs-reject gate is `validate.ManagedTarget`
+(`internal/validate`), shared with the other deployers.
 
 **`opencode.go` — Deploy()**:
 ```go

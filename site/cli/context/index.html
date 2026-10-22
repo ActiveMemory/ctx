@@ -2432,6 +2432,8 @@ required-flag rules surface as command errors):</p>
 <li>Staleness indicators (<em>old files, many completed tasks</em>)</li>
 <li>Missing packages: warns when <code>internal/</code> directories exist on disk but are
   not referenced in <code>ARCHITECTURE.md</code> (<em>suggests running <code>/ctx-architecture</code></em>)</li>
+<li><code>AGENTS.md</code> bridge: warns when <code>CLAUDE.md</code> imports an <code>AGENTS.md</code> that is
+  missing or has no <code>ctx</code> block (<em>suggests running <code>ctx init --merge</code></em>)</li>
 <li>Entry count: warns when <code>LEARNINGS.md</code> or <code>DECISIONS.md</code> exceed configurable
   thresholds (<em>default: 30 learnings, 20 decisions</em>), or when <code>CONVENTIONS.md</code>
   exceeds a line count threshold (default: 200). Configure via <code>.ctxrc</code>:

@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/agent"
+	coreAgents "github.com/ActiveMemory/ctx/internal/cli/setup/core/agents"
 	"github.com/ActiveMemory/ctx/internal/config/dir"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
@@ -27,9 +28,10 @@ import (
 
 // DeployInstructions generates .github/copilot-instructions.md.
 //
-// Creates the .github/ directory if needed and writes the comprehensive
-// Copilot instructions file. Preserves existing non-ctx content by
-// checking for ctx markers.
+// Deploys AGENTS.md first through the shared writer, since the
+// ctx:copilot block points to it. Then creates the .github/ directory
+// if needed and writes the Copilot instructions file. Preserves
+// existing non-ctx content by checking for ctx markers.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
@@ -37,6 +39,11 @@ import (
 // Returns:
 //   - error: Non-nil if directory creation or file write fails
 func DeployInstructions(cmd *cobra.Command) error {
+	// The ctx:copilot block points to AGENTS.md: write it too.
+	if agentsErr := coreAgents.Deploy(cmd); agentsErr != nil {
+		writeErr.WarnFile(cmd, cfgHook.FileAgentsMd, agentsErr)
+	}
+
 	targetFile := filepath.Join(cfgHook.DirGitHub, cfgHook.FileCopilotInstructions)
 
 	// Create .github/ directory if needed

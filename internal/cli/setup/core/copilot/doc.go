@@ -15,9 +15,13 @@
 //
 // # What Gets Deployed
 //
-// [DeployInstructions] writes two artifacts to the
+// [DeployInstructions] writes three artifacts to the
 // project root:
 //
+//   - **`AGENTS.md`**: through the shared writer
+//     (setup/core/agents.Deploy), the same file
+//     `ctx init` writes. The ctx:copilot block points
+//     to it, so it is deployed first.
 //   - **`.github/copilot-instructions.md`**: the
 //     prose Copilot Chat reads on session start. Tells
 //     it where context lives, which CLI commands it can

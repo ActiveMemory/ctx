@@ -45,7 +45,7 @@
 // GitignoreHeader is the section comment ctx prepends.
 // The [Gitignore] variable lists all paths that ctx
 // init adds to .gitignore (journal/, logs/, state/,
-// keys, and local settings).
+// keys, init backups, and local settings).
 //
 // # Runtime Configuration Profiles
 //

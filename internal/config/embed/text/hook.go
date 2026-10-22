@@ -30,15 +30,6 @@ const (
 
 // DescKeys for hook write output.
 const (
-	// DescKeyWriteHookAgentsCreated is the text key for write hook agents created
-	// messages.
-	DescKeyWriteHookAgentsCreated = "write.hook-agents-created"
-	// DescKeyWriteHookAgentsMerged is the text key for write hook agents merged
-	// messages.
-	DescKeyWriteHookAgentsMerged = "write.hook-agents-merged"
-	// DescKeyWriteHookAgentsSkipped is the text key for write hook agents skipped
-	// messages.
-	DescKeyWriteHookAgentsSkipped = "write.hook-agents-skipped"
 	// DescKeyWriteHookAgentsSummary is the text key for write hook agents summary
 	// messages.
 	DescKeyWriteHookAgentsSummary = "write.hook-agents-summary"

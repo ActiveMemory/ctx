@@ -26,6 +26,9 @@ const (
 	DescKeyErrFsNoInput = "err.fs.no-input"
 	// DescKeyErrFsNotDirectory is the text key for err fs not directory messages.
 	DescKeyErrFsNotDirectory = "err.fs.not-directory"
+	// DescKeyErrFsNotRegularFile is the text key for err fs not regular
+	// file messages.
+	DescKeyErrFsNotRegularFile = "err.fs.not-regular-file"
 	// DescKeyErrFsOpenFile is the text key for err fs open file messages.
 	DescKeyErrFsOpenFile = "err.fs.open-file"
 	// DescKeyErrFsPathEscapesBase is the text key for err fs path escapes base

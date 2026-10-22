@@ -7,6 +7,8 @@
 package entry
 
 import (
+	"path/filepath"
+
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/entry"
@@ -36,4 +38,23 @@ func CreateTemplates(
 		},
 		entry.List, entry.ForName,
 	)
+}
+
+// TemplatePaths returns the entry template paths relative to
+// the .context/ directory (templates/<name>), the files
+// CreateTemplates overwrites when force is set.
+//
+// Returns:
+//   - []string: Relative paths of every embedded entry template
+//   - error: Non-nil if the embedded templates cannot be listed
+func TemplatePaths() ([]string, error) {
+	names, listErr := entry.List()
+	if listErr != nil {
+		return nil, listErr
+	}
+	paths := make([]string, 0, len(names))
+	for _, name := range names {
+		paths = append(paths, filepath.Join(dir.Templates, name))
+	}
+	return paths, nil
 }

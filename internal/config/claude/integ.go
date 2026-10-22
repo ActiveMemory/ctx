@@ -15,6 +15,9 @@ const (
 
 	// Md is the Claude Code configuration file in the project root.
 	Md = "CLAUDE.md"
+	// ImportPrefix starts a word in CLAUDE.md that imports another
+	// file, as in "@AGENTS.md".
+	ImportPrefix = "@"
 
 	// Settings is the Claude Code local settings file.
 	Settings = ".claude/settings.local.json"

@@ -17,19 +17,43 @@
 //
 // # Public Surface
 //
-//   - **[OrCreate](path, template, vars)**: file does
-//     not exist → write the template (with `vars`
-//     interpolated). File exists → run
-//     [UpdateMarkedSection] on it. Always creates a
-//     timestamped `.bak` before writing. Returns a
-//     report indicating which path was taken.
-//   - **[UpdateMarkedSection](existing, newSection,
-//     start, end)**: finds the `start` and `end` marker
-//     lines in `existing` and replaces only the content
-//     between them. If the markers are missing, the
-//     section is inserted at the bottom of the file with
-//     the markers added so the next run becomes a true
-//     in-place update.
+//   - **[OrCreate](cmd, params)**: file does not exist →
+//     write the template. File has the markers → leave a
+//     current block alone; refresh an outdated one with
+//     force through [UpdateMarkedSection], or without
+//     force leave it and name `ctx init --merge` in a
+//     notice. File has no markers → after
+//     a prompt (or with auto-merge) back it up and insert
+//     only the marker-bounded block after its opening H1,
+//     or at the top: one blank line at each seam, in
+//     the line ending most of the file's lines use
+//     ([LineEnding]), so a CRLF file stays CRLF and no
+//     stray CR is left; with no-prompt (and no
+//     auto-merge) leave it and name `ctx init --merge`.
+//     A symlink or non-regular file is refused before it
+//     is read ([validate.ManagedTarget]), so a write never
+//     follows a link out of the file; an existing file
+//     that cannot be read is reported and left unchanged.
+//   - **[UpdateMarkedSection](cmd, backupDir, filename,
+//     existing, template, start, end)**: backs the file
+//     up, then replaces the block from the `start`
+//     marker through the `end` marker (or the end of the
+//     file when `end` is missing) with the template's
+//     block. The block and the blank lines around it take
+//     the line ending of the lines that stay (outside the
+//     old block, its seams and a dropped title, the line
+//     above that title with its own line ending), so a
+//     CRLF file an earlier ctx wrote its LF template into
+//     stays CRLF. The template's title right above the
+//     block of a file that has its own H1 above that
+//     title, outside fenced code (left there by an
+//     earlier ctx, which inserted the whole template), is
+//     dropped. A
+//     missing `start` marker is an error.
+//   - **[SectionCurrent](params, existing)**: whether a
+//     file's marked block equals the template's, line
+//     endings aside; the CLAUDE.md step bridges only to
+//     an AGENTS.md whose block is current.
 //   - **[SettingsPermissions](path, allow, deny)**:
 //     specialized merger for Claude Code permission
 //     lists; preserves user-added entries while ensuring
@@ -53,11 +77,14 @@
 //
 // # Backup Policy
 //
-// Every write goes through a timestamped backup
-// (`<path>.bak.YYYY-MM-DD-HHMMSS`). Backups accumulate;
-// `ctx prune` cleans them on schedule. The trade-off is
-// disk space for accident recovery, which the user
-// always wants.
+// Every rewrite of an existing file is preceded by a
+// backup through backup.File: into
+// entity.MergeParams.BackupDir as `<path>.bak` (ctx
+// init, and ctx setup once .context/ exists, pass the
+// gitignored per-run .context/.backup-init-<UTC-ISO>/),
+// or, with no directory (ctx setup before ctx init), a
+// timestamped `<path>.<unix>.bak` next to the file. Backups
+// accumulate until the user removes them.
 //
 // # Concurrency
 //

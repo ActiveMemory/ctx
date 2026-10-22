@@ -3,6 +3,12 @@
 <!-- INDEX:START -->
 | Date | Decision |
 |----|--------|
+| 2026-11-30 | OpenCode 2 plugin keeps the context pointer in a session instruction entry written on the first prompt, with no compaction hook and no session.created subscription |
+| 2026-11-30 | OpenCode setup deploys a plugin per detected major version and keeps one MCP shape both versions read |
+| 2026-10-22 | ctx init writes the agent instructions to AGENTS.md; CLAUDE.md becomes an @AGENTS.md import |
+| 2026-09-05 | Pi extension deploys as a flat single file (.pi/extensions/ctx.ts) with no package.json |
+| 2026-09-05 | Pi re-injection predicate scans the live context instead of a flag or a custom compaction summary |
+| 2026-09-05 | Pi extension injects the ctx packet with display:true (visible in the TUI) |
 | 2026-08-23 | Codex memories are out of scope for the ctx memory bridge |
 | 2026-08-23 | ctx never parses Codex config.toml: it appends the [mcp_servers.ctx] table and scans header lines |
 | 2026-08-23 | Codex plugin root lives at internal/assets/codex with a repo marketplace at .agents/plugins/marketplace.json |
@@ -83,6 +89,20 @@ For significant decisions:
 **Rationale**: Detecting the major at setup time (CTX_OPENCODE_MAJOR override, then opencode --version, then the OpenCode 2 plugin an earlier run deployed in the project, then OpenCode 1) keeps every 1.x install working and makes the choice visible in setup output. Both plugins deploy to the same .opencode/plugins/ctx.ts so re-running setup migrates in place.
 
 **Consequence**: Two embedded plugin sources and two typecheck gates to maintain until OpenCode 1 support is dropped. The MCP entry stays in the legacy mcp.ctx shape for both: OpenCode 1 before 1.18.24 rejects any config that contains OpenCode 2's mcp.servers container, and the two share one global file. A ctx entry already present in that container is removed, not synced: newer OpenCode 1 logs a conflict for the pair on every load. Spec: specs/opencode-v2-compat.md.
+
+---
+
+## [2026-10-22-205524] ctx init writes the agent instructions to AGENTS.md; CLAUDE.md becomes an @AGENTS.md import
+
+**Status**: Accepted
+
+**Context**: AGENTS.md (agents.md, stewarded by the Agentic AI Foundation under the Linux Foundation since 2025-12-09) is read natively by Codex, Cursor, OpenCode and Pi, by Copilot in VS Code, the Copilot CLI, the cloud agent and code review (Copilot Chat on github.com and in other IDEs reads only .github/copilot-instructions.md) and, since Claude Code 2.1.277 (2026-09-18), by Claude Code, by default only when no CLAUDE.md, .claude/CLAUDE.md or CLAUDE.local.md exists in the working directory or above it (Claude Code memory docs, AGENTS.md section); Gemini CLI reads it only when context.fileName in .gemini/settings.json lists it (its default is GEMINI.md). ctx init wrote the bootstrap instructions only to CLAUDE.md, while ctx setup codex/opencode/pi deployed a second, older AGENTS.md template; mixed-tool teams got two diverging texts and non-Claude users got nothing from ctx init. Upstream issue ActiveMemory/ctx#197.
+
+**Decision**: ctx init writes the agent instructions to AGENTS.md; CLAUDE.md becomes an @AGENTS.md import
+
+**Rationale**: One tool-neutral template (internal/assets/integrations/agents.md), loaded once by every agent that loads AGENTS.md. ctx init creates or merges AGENTS.md with the same merge.OrCreate semantics CLAUDE.md had, between the ctx:agents markers the setup deployers already recognise. CLAUDE.md keeps a ctx block that is only an @AGENTS.md import: the Claude Code fallback needs 2.1.277 or newer, is unavailable in some sessions, never runs under the claude-md Project instructions setting, and by default any hand-written CLAUDE.md in the working directory or above it switches it off, which is exactly the --merge case; Claude Code never loads an imported AGENTS.md twice, so the bridge costs nothing where the fallback runs. ctx setup copilot writes a ctx:copilot block in .github/copilot-instructions.md that points back to AGENTS.md, for the Copilot surfaces that read only that file. Alternatives rejected: AGENTS.md only (silent loss on older Claude Code or once a CLAUDE.md appears), full content in both files (two copies, loaded twice), a symlink (not portable to Windows checkouts; ctx refuses to write through a symlink).
+
+**Consequence**: ctx init writes AGENTS.md (ctx:agents ... ctx:agents:end) and a CLAUDE.md whose ctx:context block is the bridge; the bridge is written only when AGENTS.md holds the current ctx block. Existing projects migrate with ctx init --merge, which keeps every .context/ file, creates or merges AGENTS.md and, after a timestamped backup, turns the old full CLAUDE.md block into the bridge. ctx init --reset is not an upgrade step: it rewrites the .context/ files from their templates, after backing them all up. ctx setup agents|codex|copilot|opencode|pi now ship the richer shared template and write AGENTS.md through the same writer as ctx init (no prompt; an existing block is kept, an outdated one gets a notice). Supersedes the 2026-01-25 decision 'Removed AGENTS.md from project root' (archive/decisions-consolidated-2026-02-26.md), whose premise that no tool auto-loads AGENTS.md no longer holds. Spec: specs/init-agents-md.md.
 
 ---
 

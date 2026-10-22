@@ -3,47 +3,18 @@
 <!-- ctx:copilot -->
 <!-- DO NOT REMOVE: This marker indicates ctx-managed content -->
 
-## Context System
+## Agent Instructions
 
-This project uses Context (`ctx`) for persistent AI context
-management. Your memory is NOT ephemeral: it lives in `.context/` files.
-
-## On Session Start
-
-Read these files **in order** before starting any work:
-
-1. `.context/CONSTITUTION.md`: Hard rules, NEVER violate
-2. `.context/TASKS.md`: Current work items
-3. `.context/CONVENTIONS.md`: Code patterns and standards
-4. `.context/ARCHITECTURE.md`: System structure
-5. `.context/DECISIONS.md`: Architectural decisions with rationale
-6. `.context/LEARNINGS.md`: Gotchas, tips, lessons learned
-7. `.context/GLOSSARY.md`: Domain terms and abbreviations
-8. `.context/AGENT_PLAYBOOK.md`: How to use this context system
-
-After reading, confirm: "I have read the required context files and I'm
-following project conventions."
-
-## When Asked "Do You Remember?"
-
-**Do this FIRST (silently):**
-- Read `.context/TASKS.md`
-- Read `.context/DECISIONS.md` and `.context/LEARNINGS.md`
-- Check `.context/sessions/` for recent session files
-
-**Then respond with a structured readback:**
-1. **Last session**: cite the most recent session topic and date
-2. **Active work**: list pending or in-progress tasks
-3. **Recent context**: mention 1-2 recent decisions or learnings
-4. **Next step**: offer to continue or ask what to focus on
-
-**Never** lead with "I don't have memory." The `.context/` files are
-your memory. Read them silently, then present what you found as recall.
+The ctx instructions for this project live in `AGENTS.md` at the
+repository root, between the `ctx:agents` markers. Copilot in VS Code,
+the Copilot CLI and the cloud agent load that file automatically; if it
+is not already in your context, read it before starting any work and
+follow it. The sections below add only what is specific to Copilot.
 
 ## Session Persistence
 
-After completing meaningful work, save a session summary to
-`.context/sessions/`.
+In addition to the handover described in `AGENTS.md`, save a session
+summary to `.context/sessions/` after completing meaningful work.
 
 ### Session File Format
 
@@ -73,36 +44,6 @@ Create a file named `YYYY-MM-DD-topic.md`:
 - Before ending the session
 - At natural breakpoints in long sessions
 
-## Context Updates During Work
-
-Proactively update context files as you work:
-
-| Event                       | Action                           |
-|-----------------------------|----------------------------------|
-| Made architectural decision | Add to `.context/DECISIONS.md`   |
-| Discovered gotcha/bug       | Add to `.context/LEARNINGS.md`   |
-| Established new pattern     | Add to `.context/CONVENTIONS.md` |
-| Completed task              | Mark [x] in `.context/TASKS.md`  |
-
-## Self-Check
-
-Periodically ask yourself:
-
-> "If this session ended right now, would the next session know what happened?"
-
-If no: save a session file or update context files before continuing.
-
-## CLI Commands
-
-If `ctx` is installed, use these commands:
-
-```bash
-ctx status        # Context summary and health check
-ctx agent         # AI-ready context packet
-ctx drift         # Check for stale context
-ctx journal source   # Recent session history
-```
-
 ## MCP Tools (Preferred)
 
 When an MCP server named `ctx` is available, **always prefer MCP tools
@@ -115,7 +56,7 @@ validation, session tracking, and boundary checks automatically.
 | `ctx_add`                   | Add task, decision, learning, or convention |
 | `ctx_complete`              | Mark a task as done                  |
 | `ctx_drift`                 | Check for stale or drifted context   |
-| `ctx_recall`                | Query session history                |
+| `ctx_journal_source`        | Query session history                |
 | `ctx_next`                  | Get the next task to work on         |
 | `ctx_compact`               | Archive completed tasks              |
 | `ctx_watch_update`          | Write entry and queue for review     |
@@ -126,7 +67,7 @@ validation, session tracking, and boundary checks automatically.
 **Rule**: Do NOT run `ctx` in the terminal when the equivalent MCP tool
 exists. MCP tools enforce boundary validation and track session state.
 Terminal fallback is only for commands without an MCP equivalent (e.g.,
-`ctx agent`, `ctx journal source`).
+`ctx agent`, `ctx system bootstrap`).
 
 ## Governance: When to Call Tools
 

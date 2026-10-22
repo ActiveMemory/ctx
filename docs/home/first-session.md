@@ -258,6 +258,9 @@ You should **`.gitignore`** the generated and sensitive paths:
 # Legacy encryption key path (copy to ~/.ctx/.ctx.key if needed)
 .context/.ctx.key
 
+# Backups ctx init made before rewriting files
+.context/.backup-init-*
+
 # Claude Code local settings (machine-specific)
 .claude/settings.local.json
 ```

@@ -145,8 +145,8 @@ hub.stepdown:
 initialize:
   short: |2-
       ctx init
-      ctx init --ralph
       ctx init --minimal
+      ctx init --merge
 
 dream:
   short: |2-

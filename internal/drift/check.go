@@ -9,7 +9,6 @@ package drift
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -143,18 +142,14 @@ func checkStaleness(ctx *entity.Context, report *Report) {
 func checkConstitution(_ *entity.Context, report *Report) {
 	secretPatterns := token.SecretPatterns
 
-	ctxDir, ctxErr := rc.ContextDir()
-	if ctxErr != nil {
-		report.Warnings = append(report.Warnings, Issue{
-			Message: ctxErr.Error(),
-		})
+	root, ok := projectRoot(report)
+	if !ok {
 		return
 	}
-	projectRoot := filepath.Dir(ctxDir)
-	entries, readErr := os.ReadDir(projectRoot)
+	entries, readErr := os.ReadDir(root)
 	if readErr != nil {
 		report.Warnings = append(report.Warnings, Issue{
-			Message: fmt.Sprintf(warn.Readdir, projectRoot, readErr),
+			Message: fmt.Sprintf(warn.Readdir, root, readErr),
 		})
 		return
 	}

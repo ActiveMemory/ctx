@@ -78,7 +78,7 @@ permissions over time. Periodically review for:
 
 * **Destructive commands**: `git reset --hard`, `git clean -f`, etc.
 * **Config injection vectors**: permissions that allow modifying
-  files controlling agent behavior (`CLAUDE.md`,
+  files controlling agent behavior (`AGENTS.md`, `CLAUDE.md`,
   `settings.local.json`).
 * **Broad wildcards**: overly permissive patterns that pre-approve
   more than intended.

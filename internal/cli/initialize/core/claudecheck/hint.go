@@ -67,8 +67,9 @@ func InitHint(cmd *cobra.Command) {
 //   - StatePluginNotInstalled: print the plugin install
 //     flow.
 //   - StatePluginInstalledNotEnabled: print the same
-//     install flow, which ends with "re-run `ctx init` to
-//     enable locally", the action the user needs.
+//     install flow, which ends with "re-run `ctx init
+//     --merge` to enable locally", the action the user
+//     needs.
 //   - StatePluginReady: print the detail block + setup
 //     ready message, or the minimal variant on metadata
 //     parse failure.

@@ -27,23 +27,35 @@
 //  8. Merges permissions into settings.local.json.
 //  9. Auto-enables the ctx plugin globally and
 //     locally.
-//  10. Creates or merges CLAUDE.md.
+//  10. Creates or merges AGENTS.md and the CLAUDE.md
+//     bridge that imports it.
 //  11. Deploys Makefile.ctx and amends the user
 //     Makefile.
 //  12. Updates .gitignore with recommended entries.
 //
 // # Flags
 //
-//   - --force, -f: Overwrite existing context files
-//     without prompting for confirmation.
+//   - --reset: Reset an existing context to fresh
+//     templates. Interactive only; first backs up every
+//     context file and entry template it overwrites to
+//     .context/.backup-init-<UTC-ISO>/. Refused when
+//     --caller is set.
 //   - --minimal, -m: Only create essential files
 //     (TASKS, DECISIONS, CONSTITUTION).
 //   - --merge: Auto-merge ctx content into existing
-//     CLAUDE.md without prompting.
+//     AGENTS.md and CLAUDE.md without prompting. On an
+//     initialized project, refresh their ctx blocks
+//     (each rewritten file is backed up first) and keep
+//     every knowledge file.
 //   - --no-plugin-enable: Skip auto-enabling the ctx
 //     plugin in Claude settings.
 //   - --no-steering-init: Skip scaffolding foundation
 //     steering files in .context/steering/.
+//   - --caller: Identify the calling tool (e.g. vscode)
+//     to tailor output. init then never prompts:
+//     --reset is refused, and an AGENTS.md or CLAUDE.md
+//     without ctx content is skipped unless --merge is
+//     given.
 //
 // # Output
 //

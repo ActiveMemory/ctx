@@ -14,6 +14,7 @@ import (
 
 	cfgDrift "github.com/ActiveMemory/ctx/internal/config/drift"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
+	"github.com/ActiveMemory/ctx/internal/config/marker"
 	"github.com/ActiveMemory/ctx/internal/steering"
 	"github.com/ActiveMemory/ctx/internal/testutil/testctx"
 )
@@ -415,6 +416,75 @@ func TestCheckRCTool(t *testing.T) {
 			passed := checkPassed(report, cfgDrift.CheckRCTool)
 			if passed != tt.wantPassed {
 				t.Errorf("expected passed=%v, got passed=%v", tt.wantPassed, passed)
+			}
+		})
+	}
+}
+
+func TestCheckAgentsBridge(t *testing.T) {
+	bridge := "# Project Context\n\n" +
+		marker.CtxStart + "\n@AGENTS.md\n" + marker.CtxEnd + "\n"
+	marked := "# Rules\n\n" +
+		marker.AgentsStart + "\nctx\n" + marker.AgentsEnd + "\n"
+	unmarked := "# Rules\n\nHand-written.\n"
+	tests := []struct {
+		name         string
+		claude       string // CLAUDE.md content; "" means no file
+		agents       string // AGENTS.md content; "" means no file
+		wantWarnings int
+	}{
+		{"no CLAUDE.md", "", unmarked, 0},
+		{"bridge to a marked AGENTS.md", bridge, marked, 0},
+		{"bridge to a missing AGENTS.md", bridge, "", 1},
+		{"bridge to an unmarked AGENTS.md", bridge, unmarked, 1},
+		{
+			"own import outside an old full block",
+			"# Mine\n\n@AGENTS.md\n\n" + marker.CtxStart +
+				"\nOld full ctx block\n" + marker.CtxEnd + "\n",
+			unmarked, 0,
+		},
+		{"own import without a ctx block", "# Mine\n\n@AGENTS.md\n", unmarked, 1},
+		{"inline import", "# Mine\n\nRead @AGENTS.md first.\n", unmarked, 1},
+		{"fenced mention", "# Mine\n\n```\n@AGENTS.md\n```\n", unmarked, 0},
+		{"commented-out import", "# Mine\n\n<!-- @AGENTS.md -->\n", unmarked, 0},
+		{"bridge to an unmarked AGENTS.md, import commented out",
+			"# Project Context\n\n" + marker.CtxStart +
+				"\n<!--\n@AGENTS.md\n-->\n" + marker.CtxEnd + "\n",
+			unmarked, 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tmpDir := t.TempDir()
+			mustMkdir(t, filepath.Join(tmpDir, ".context"))
+			for name, content := range map[string]string{
+				"CLAUDE.md": tt.claude, "AGENTS.md": tt.agents,
+			} {
+				if content != "" {
+					mustWriteFile(t, filepath.Join(tmpDir, name), content, 0o644)
+				}
+			}
+			testctx.Declare(t, tmpDir)
+
+			report := &Report{
+				Warnings:   []Issue{},
+				Violations: []Issue{},
+				Passed:     []cfgDrift.CheckName{},
+			}
+
+			checkAgentsBridge(report)
+
+			if len(report.Warnings) != tt.wantWarnings {
+				t.Errorf("expected %d warnings, got %d", tt.wantWarnings, len(report.Warnings))
+			}
+			for _, w := range report.Warnings {
+				if w.Type != cfgDrift.IssueBridgeTarget || w.File != "CLAUDE.md" {
+					t.Errorf("unexpected warning %+v", w)
+				}
+			}
+			passed := checkPassed(report, cfgDrift.CheckAgentsBridge)
+			if passed != (tt.wantWarnings == 0) {
+				t.Errorf("passed=%v with %d warnings", passed, len(report.Warnings))
 			}
 		})
 	}

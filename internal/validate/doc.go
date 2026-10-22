@@ -24,6 +24,15 @@
 //     found. Non-existent directories are not an
 //     error (let the caller handle that).
 //
+// # Managed-File Validation
+//
+//   - [ManagedTarget] checks a file ctx is about to
+//     read and rewrite (AGENTS.md, CLAUDE.md, and the
+//     files ctx setup deploys). A missing file is not
+//     an error; a symlink, directory, pipe or device is
+//     rejected so a write never follows a link out of
+//     the project or blocks on a special file.
+//
 // # CLI Body-Flag Validation
 //
 //   - [RejectPlaceholder] checks a single (flag, value)
