@@ -7,12 +7,16 @@
 package extract
 
 import (
+	"strings"
+
 	"github.com/ActiveMemory/ctx/internal/config/cli"
+	"github.com/ActiveMemory/ctx/internal/config/entry"
 	"github.com/ActiveMemory/ctx/internal/config/mcp/cfg"
 	"github.com/ActiveMemory/ctx/internal/config/mcp/field"
 	"github.com/ActiveMemory/ctx/internal/entity"
 	errMcp "github.com/ActiveMemory/ctx/internal/err/mcp"
 	"github.com/ActiveMemory/ctx/internal/sanitize"
+	"github.com/ActiveMemory/ctx/internal/write/theme"
 )
 
 // EntryArgs extracts required type/content from MCP args.
@@ -92,16 +96,25 @@ func Opts(args map[string]interface{}) entity.EntryOpts {
 // SanitizedOpts builds EntryOpts with content sanitization applied
 // to all text fields. Returns an error if any secondary field
 // exceeds [cfg.MaxOptsFieldLen]; length is checked on raw input
-// before sanitization to prevent abuse via large payloads.
+// before sanitization to prevent abuse via large payloads. The
+// single-line fields (priority, section, branch, commit) are
+// flattened to one line, trimmed, and truncated to
+// [cfg.MaxOptsLineLen]. A task line writes priority, branch, and
+// commit as tags, so for a task each is rejected if it still contains
+// whitespace, a tab or line break included; other entries, a theme
+// declaration included, ignore the three and never fail on them.
 //
 // Parameters:
+//   - entryType: entry type key (task, decision, learning, convention,
+//     or complete)
 //   - args: MCP tool arguments with optional entry fields
 //
 // Returns:
 //   - entity.EntryOpts: sanitized options struct
-//   - error: non-nil if any secondary field exceeds MaxOptsFieldLen
+//   - error: non-nil if any secondary field exceeds MaxOptsFieldLen,
+//     or a field a task line writes as a tag contains whitespace
 func SanitizedOpts(
-	args map[string]interface{},
+	entryType string, args map[string]interface{},
 ) (entity.EntryOpts, error) {
 	opts := Opts(args)
 	// MCP-SAN.1: Enforce length on secondary prose fields before
@@ -138,5 +151,30 @@ func SanitizedOpts(
 	opts.Lesson = sanitize.Content(opts.Lesson)
 	opts.Application = sanitize.Content(opts.Application)
 	opts.SessionID = sanitize.SessionID(opts.SessionID)
+	// The section lands in a heading, where a line break would forge
+	// a new heading or task. Trimmed, a padded name matches its
+	// heading, and a blank one reads as omitted.
+	opts.Section = strings.TrimSpace(
+		sanitize.Line(opts.Section, cfg.MaxOptsLineLen),
+	)
+	// Only a task line stores priority, branch, and commit (Write in
+	// internal/entry); a Themes section declares a theme instead.
+	tagged := entryType == entry.Task && !theme.IsTarget(opts.Section)
+	var tagErr error
+	if opts.Priority, tagErr = tagValue(
+		field.Priority, opts.Priority, tagged,
+	); tagErr != nil {
+		return entity.EntryOpts{}, tagErr
+	}
+	if opts.Branch, tagErr = tagValue(
+		field.Branch, opts.Branch, tagged,
+	); tagErr != nil {
+		return entity.EntryOpts{}, tagErr
+	}
+	if opts.Commit, tagErr = tagValue(
+		field.Commit, opts.Commit, tagged,
+	); tagErr != nil {
+		return entity.EntryOpts{}, tagErr
+	}
 	return opts, nil
 }

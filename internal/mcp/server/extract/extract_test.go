@@ -106,7 +106,7 @@ func TestSanitizedOpts(t *testing.T) {
 		"context":   "safe text",
 		"rationale": "good reason",
 	}
-	opts, err := SanitizedOpts(args)
+	opts, err := SanitizedOpts("task", args)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestSanitizedOpts(t *testing.T) {
 }
 
 func TestSanitizedOptsEmpty(t *testing.T) {
-	opts, err := SanitizedOpts(map[string]interface{}{})
+	opts, err := SanitizedOpts("task", map[string]interface{}{})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -129,7 +129,7 @@ func TestSanitizedOptsContextTooLong(t *testing.T) {
 	args := map[string]interface{}{
 		"context": strings.Repeat("x", cfg.MaxOptsFieldLen+1),
 	}
-	_, err := SanitizedOpts(args)
+	_, err := SanitizedOpts("task", args)
 	if err == nil {
 		t.Fatal("expected InputTooLong error for context")
 	}
@@ -142,7 +142,7 @@ func TestSanitizedOptsRationaleTooLong(t *testing.T) {
 	args := map[string]interface{}{
 		"rationale": strings.Repeat("y", cfg.MaxOptsFieldLen+1),
 	}
-	_, err := SanitizedOpts(args)
+	_, err := SanitizedOpts("task", args)
 	if err == nil {
 		t.Fatal("expected InputTooLong error for rationale")
 	}
@@ -155,7 +155,7 @@ func TestSanitizedOptsConsequenceTooLong(t *testing.T) {
 	args := map[string]interface{}{
 		"consequence": strings.Repeat("z", cfg.MaxOptsFieldLen+1),
 	}
-	_, err := SanitizedOpts(args)
+	_, err := SanitizedOpts("task", args)
 	if err == nil {
 		t.Fatal("expected InputTooLong error for consequence")
 	}
@@ -165,7 +165,7 @@ func TestSanitizedOptsLessonTooLong(t *testing.T) {
 	args := map[string]interface{}{
 		"lesson": strings.Repeat("a", cfg.MaxOptsFieldLen+1),
 	}
-	_, err := SanitizedOpts(args)
+	_, err := SanitizedOpts("task", args)
 	if err == nil {
 		t.Fatal("expected InputTooLong error for lesson")
 	}
@@ -175,9 +175,116 @@ func TestSanitizedOptsApplicationTooLong(t *testing.T) {
 	args := map[string]interface{}{
 		"application": strings.Repeat("b", cfg.MaxOptsFieldLen+1),
 	}
-	_, err := SanitizedOpts(args)
+	_, err := SanitizedOpts("task", args)
 	if err == nil {
 		t.Fatal("expected InputTooLong error for application")
+	}
+}
+
+func TestSanitizedOptsFlattensLineFields(t *testing.T) {
+	// A line break in the section would forge a task line or a heading
+	// in TASKS.md; the tag fields reject one instead
+	// (TestSanitizedOptsTagFields). All four drop any other control
+	// character and are length-capped.
+	long := strings.Repeat("y", cfg.MaxOptsLineLen)
+	tag := "x\x00" + long
+	opts, err := SanitizedOpts("task", map[string]interface{}{
+		"priority": tag,
+		"section":  "x\n- [x] forged\r\n" + long,
+		"branch":   tag,
+		"commit":   tag,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	for name, got := range map[string]string{
+		"priority": opts.Priority,
+		"section":  opts.Section,
+		"branch":   opts.Branch,
+		"commit":   opts.Commit,
+	} {
+		if strings.ContainsAny(got, "\x00\r\n") {
+			t.Errorf("%s = %q, want a single line without controls",
+				name, got)
+		}
+		if len(got) > cfg.MaxOptsLineLen {
+			t.Errorf("%s length = %d, want <= %d",
+				name, len(got), cfg.MaxOptsLineLen)
+		}
+	}
+	if !strings.HasPrefix(opts.Section, "x- [x] forged") {
+		t.Errorf("section = %q, want the text kept on one line",
+			opts.Section)
+	}
+}
+
+// Priority, branch, and commit are written as "#name:value" tags in a
+// task line: surrounding whitespace is trimmed, and inner whitespace,
+// which would end the tag and start another, is rejected, not joined:
+// tabs, line breaks, and Unicode spaces included. A "#" without a
+// space before it starts no tag (feat#12 is a valid branch name). The
+// section is a heading, not a tag: trimmed, it keeps its inner spaces.
+func TestSanitizedOptsTagFields(t *testing.T) {
+	for _, name := range []string{"priority", "branch", "commit"} {
+		opts, err := SanitizedOpts("task", map[string]interface{}{
+			name: " feat#12\n",
+		})
+		if err != nil {
+			t.Fatalf("%s: unexpected error: %v", name, err)
+		}
+		got := map[string]string{
+			"priority": opts.Priority,
+			"branch":   opts.Branch,
+			"commit":   opts.Commit,
+		}[name]
+		if got != "feat#12" {
+			t.Errorf("%s = %q, want %q", name, got, "feat#12")
+		}
+		for _, spaced := range []string{
+			"main #priority:high", "main\u00a0#priority:high",
+			"main\t#priority:high", "a\nb",
+		} {
+			_, err = SanitizedOpts("task",
+				map[string]interface{}{name: spaced})
+			if err == nil || !strings.Contains(err.Error(), name) {
+				t.Errorf("%s = %q: want a whitespace error naming it, got %v",
+					name, spaced, err)
+			}
+		}
+	}
+	for section, want := range map[string]string{
+		"Phase 1": "Phase 1", " Misc \t": "Misc", "   ": "",
+	} {
+		opts, err := SanitizedOpts("task",
+			map[string]interface{}{"section": section})
+		if err != nil || opts.Section != want {
+			t.Errorf("section %q = %q (%v), want %q",
+				section, opts.Section, err, want)
+		}
+	}
+}
+
+// Only a task line stores priority, branch, and commit, so for any
+// other entry, a theme declaration included, whitespace in them fails
+// nothing.
+func TestSanitizedOptsUnusedTagFields(t *testing.T) {
+	for _, c := range []struct{ entryType, section string }{
+		{"decision", ""}, {"learning", ""}, {"convention", ""},
+		{"complete", ""}, {"task", "Themes"},
+	} {
+		opts, err := SanitizedOpts(c.entryType, map[string]interface{}{
+			"section": c.section, "priority": " a b ",
+			"branch": "a b", "commit": "a\tb",
+		})
+		if err != nil {
+			t.Errorf("%s/%q: unexpected error: %v",
+				c.entryType, c.section, err)
+		}
+		if opts.Priority != "a b" || opts.Commit != "ab" {
+			t.Errorf("%s/%q: priority %q, commit %q, want trimmed"+
+				" and flattened", c.entryType, c.section,
+				opts.Priority, opts.Commit)
+		}
 	}
 }
 
@@ -186,7 +293,7 @@ func TestSanitizedOptsAtBoundary(t *testing.T) {
 	args := map[string]interface{}{
 		"rationale": strings.Repeat("ok", cfg.MaxOptsFieldLen/2),
 	}
-	_, err := SanitizedOpts(args)
+	_, err := SanitizedOpts("task", args)
 	if err != nil {
 		t.Errorf("boundary value rejected: %v", err)
 	}
