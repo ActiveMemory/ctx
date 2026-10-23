@@ -81,3 +81,17 @@ func InputTooLong(field string, maxLen int) error {
 		field, maxLen,
 	)
 }
+
+// InputWhitespace returns an error indicating that a field written as
+// a single-word tag contains whitespace.
+//
+// Parameters:
+//   - field: the name of the field that contains whitespace
+//
+// Returns:
+//   - error: "<field> must not contain whitespace"
+func InputWhitespace(field string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyMCPErrInputWhitespace), field,
+	)
+}

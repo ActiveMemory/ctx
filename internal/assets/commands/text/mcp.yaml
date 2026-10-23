@@ -105,9 +105,9 @@ mcp.tool-prop-application:
 mcp.tool-prop-session-id:
   short: 'AI session ID for provenance (required for tasks, decisions, and learnings): the Session value ctx relays into your context, or "unknown" if you have none'
 mcp.tool-prop-branch:
-  short: 'Git branch for provenance (omit it and commit to let the server resolve both from git; pass both only when working in another checkout)'
+  short: 'Git branch for provenance (omit both branch and commit to let the server resolve them from git; pass both only when working in another checkout)'
 mcp.tool-prop-commit:
-  short: 'Git commit hash for provenance (omit it and branch to let the server resolve both from git; pass both only when working in another checkout)'
+  short: 'Git commit hash for provenance (omit both branch and commit to let the server resolve them from git; pass both only when working in another checkout)'
 mcp.tool-prop-consequence:
   short: Consequence (required for decisions)
 mcp.tool-prop-content:
@@ -119,7 +119,7 @@ mcp.tool-prop-lesson:
 mcp.tool-prop-priority:
   short: Priority level (for tasks only)
 mcp.tool-prop-section:
-  short: Target section in TASKS.md (required for tasks, e.g. "Misc")
+  short: Target section (required for tasks, e.g. "Misc"; optional for conventions)
 mcp.tool-prop-query:
   short: Task number (e.g. '1') or search text to match
 mcp.tool-prop-rationale:
@@ -358,6 +358,8 @@ mcp.err-uri-required:
   short: uri is required
 mcp.err-input-too-long:
   short: '%s exceeds maximum length (%d bytes)'
+mcp.err-input-whitespace:
+  short: '%s must not contain whitespace'
 mcp.err-unknown-entry-type:
   short: 'unknown entry type: %s'
 mcp.format-watch-completed:
