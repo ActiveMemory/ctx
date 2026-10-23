@@ -2998,6 +2998,12 @@ JSON arguments and returns text results.</p>
 <td>Priority level (tasks only): high, medium, low</td>
 </tr>
 <tr>
+<td><code>section</code></td>
+<td>string</td>
+<td>Conditional</td>
+<td>Target section (required for tasks)</td>
+</tr>
+<tr>
 <td><code>context</code></td>
 <td>string</td>
 <td>Conditional</td>
@@ -3027,8 +3033,38 @@ JSON arguments and returns text results.</p>
 <td>Conditional</td>
 <td>How to apply (learnings only)</td>
 </tr>
+<tr>
+<td><code>session_id</code></td>
+<td>string</td>
+<td>Conditional</td>
+<td>AI session ID (tasks, decisions, learnings)</td>
+</tr>
+<tr>
+<td><code>branch</code></td>
+<td>string</td>
+<td>No</td>
+<td>Git branch (default: resolved from git)</td>
+</tr>
+<tr>
+<td><code>commit</code></td>
+<td>string</td>
+<td>No</td>
+<td>Git commit hash (default: resolved from git)</td>
+</tr>
 </tbody>
 </table>
+<p>Tasks, decisions, and learnings require <code>session_id</code> unless <code>.ctxrc</code>
+<a href="../../home/configuration/#option-reference"><code>provenance_required</code></a>
+relaxes it: pass the <code>Session</code> value ctx relays into the agent's
+context, or <code>unknown</code> when there is none. When both <code>branch</code> and
+<code>commit</code> are omitted, blank, or <code>unknown</code> (in any letter case), the
+server reads them from git, falling back to <code>unknown</code> when git cannot
+answer. Pass both only when working in another checkout: the server
+never fills one half of the pair. <code>section</code>, <code>priority</code>, <code>branch</code>, and
+<code>commit</code> are trimmed, so a blank <code>section</code> counts as omitted. A task
+writes <code>priority</code>, <code>branch</code>, and <code>commit</code> as tags and rejects one that
+still contains whitespace; other entries do not store them and accept
+whitespace in them.</p>
 <h3 id="ctx_complete"><code>ctx_complete</code><a class="headerlink" href="#ctx_complete" title="Permanent link">&para;</a></h3>
 <p>Mark a task as done by number or text match.</p>
 <table>
@@ -3107,6 +3143,18 @@ Human confirmation is required before calling.</p>
 <td>Main content</td>
 </tr>
 <tr>
+<td><code>priority</code></td>
+<td>string</td>
+<td>No</td>
+<td>Priority level (tasks only): high, medium, low</td>
+</tr>
+<tr>
+<td><code>section</code></td>
+<td>string</td>
+<td>Conditional</td>
+<td>Target section (required for tasks)</td>
+</tr>
+<tr>
 <td><code>context</code></td>
 <td>string</td>
 <td>Conditional</td>
@@ -3136,8 +3184,27 @@ Human confirmation is required before calling.</p>
 <td>Conditional</td>
 <td>How to apply (learnings only)</td>
 </tr>
+<tr>
+<td><code>session_id</code></td>
+<td>string</td>
+<td>Conditional</td>
+<td>AI session ID (tasks, decisions, learnings)</td>
+</tr>
+<tr>
+<td><code>branch</code></td>
+<td>string</td>
+<td>No</td>
+<td>Git branch (default: resolved from git)</td>
+</tr>
+<tr>
+<td><code>commit</code></td>
+<td>string</td>
+<td>No</td>
+<td>Git commit hash (default: resolved from git)</td>
+</tr>
 </tbody>
 </table>
+<p>Provenance works as for <a href="#ctx_add"><code>ctx_add</code></a>.</p>
 <h3 id="ctx_compact"><code>ctx_compact</code><a class="headerlink" href="#ctx_compact" title="Permanent link">&para;</a></h3>
 <p>Move completed tasks to the archive section and remove empty
 sections from context files. Human confirmation required.</p>
