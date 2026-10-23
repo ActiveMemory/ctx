@@ -7,14 +7,31 @@
 package gitmeta
 
 import (
+	"cmp"
 	"os"
 	"strings"
 
 	cfgGit "github.com/ActiveMemory/ctx/internal/config/git"
 	cfgGitmeta "github.com/ActiveMemory/ctx/internal/config/gitmeta"
+	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
 	errGitmeta "github.com/ActiveMemory/ctx/internal/err/gitmeta"
 	execGit "github.com/ActiveMemory/ctx/internal/exec/git"
 )
+
+// CurrentHead reads HEAD in the working directory into a
+// [HeadRef] for the hook relay provenance line and the MCP
+// entry tools. Unlike [ResolveHead] it never fails and ignores
+// the CI replay overrides: each half git cannot resolve is
+// "unknown", including the branch of a detached HEAD.
+//
+// Returns:
+//   - HeadRef: short SHA and branch, or "unknown" for either
+func CurrentHead() HeadRef {
+	return HeadRef{
+		SHA:    cmp.Or(execGit.ShortHead(), cfgSession.IDUnknown),
+		Branch: cmp.Or(execGit.CurrentBranch(), cfgSession.IDUnknown),
+	}
+}
 
 // ResolveHead reads HEAD into a [HeadRef]. Environment
 // overrides for CI replay are checked first:

@@ -77,7 +77,9 @@ func Status(d *entity.MCPDeps) (string, error) {
 	return sb.String(), nil
 }
 
-// Add adds an entry to a context file.
+// Add adds an entry to a context file. Branch and commit are read
+// from git first when the entry uses them and the caller left both
+// unset (gitProvenance).
 //
 // Parameters:
 //   - d: runtime dependencies carrying the context directory
@@ -92,6 +94,7 @@ func Add(
 	d *entity.MCPDeps,
 	entryType, content string, opts entity.EntryOpts,
 ) (string, error) {
+	opts = gitProvenance(entryType, opts)
 	if writeErr := entry.ValidateAndWrite(entity.EntryParams{
 		Type:        entryType,
 		Content:     content,
@@ -273,6 +276,8 @@ func Recall(
 }
 
 // WatchUpdate applies a structured context-update to .context/ files.
+// Branch and commit are read from git first when the entry uses them
+// and the caller left both unset (gitProvenance).
 //
 // Parameters:
 //   - d: runtime dependencies carrying the context directory and session
@@ -306,6 +311,7 @@ func WatchUpdate(
 			desc.Text(text.DescKeyMCPReviewStatus), nil
 	}
 
+	opts = gitProvenance(entryType, opts)
 	if writeErr := entry.ValidateAndWrite(entity.EntryParams{
 		Type:        entryType,
 		Content:     content,
