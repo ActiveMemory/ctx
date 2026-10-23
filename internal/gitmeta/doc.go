@@ -8,7 +8,7 @@
 // for ctx, and resolves git HEAD into commit + branch for
 // provenance metadata.
 //
-// Two surfaces:
+// Three surfaces:
 //
 //   - [RequireGitTree] returns nil when <projectRoot>/.git exists
 //     as a directory (regular repo) or a regular file (worktree
@@ -21,6 +21,11 @@
 //     CTX_TASK_COMMIT and GITHUB_SHA (when GITHUB_ACTIONS=true)
 //     to support CI replay scenarios.
 //
+//   - [CurrentHead] reads HEAD in the working directory for the
+//     hook relay provenance line and the MCP entry tools. Best
+//     effort: no overrides, no error, "unknown" for whatever git
+//     cannot resolve, a detached HEAD's branch included.
+//
 // Phase RG (per specs/require-git.md) promotes git from a de
 // facto invariant to a de jure one. There is no auto-git-init;
 // the user runs git init first, then ctx init.
@@ -28,7 +33,7 @@
 // # Related packages
 //
 //   - [github.com/ActiveMemory/ctx/internal/exec/git] runs git
-//     subcommands; ResolveHead shells through it.
+//     subcommands; ResolveHead and CurrentHead shell through it.
 //   - [github.com/ActiveMemory/ctx/internal/config/git] supplies
 //     constants for the git binary name, subcommands, and the
 //     ".git" directory name (DotDir).
