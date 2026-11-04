@@ -2131,6 +2131,11 @@ refuses and writes nothing. Run <code>ctx init --merge</code> to upgrade it in p
 <td>false</td>
 <td>Include hub entries from <code>.context/hub/</code></td>
 </tr>
+<tr>
+<td><code>--no-handover</code></td>
+<td>false</td>
+<td>Exclude the latest session handover from the context packet</td>
+</tr>
 </tbody>
 </table>
 <p><strong>How budget works</strong>:</p>
@@ -2138,6 +2143,7 @@ refuses and writes nothing. Run <code>ctx init --merge</code> to upgrade it in p
 in priority tiers:</p>
 <ol>
 <li><strong>Constitution</strong>: always included in full (<em>inviolable rules</em>)</li>
+<li><strong>Latest Handover (Tier 1.5)</strong>: newest execution brief from <code>.context/handovers/</code>, up to 15% of budget (unless <code>--no-handover</code> is set)</li>
 <li><strong>Tasks</strong>: all active tasks, up to 40% of budget</li>
 <li><strong>Conventions</strong>: all conventions, up to 20% of budget</li>
 <li><strong>Decisions</strong>: scored by recency and relevance to active tasks</li>

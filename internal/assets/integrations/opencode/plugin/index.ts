@@ -150,7 +150,7 @@ export default (async (ctx) => {
       }
     },
     "experimental.session.compacting": async (_input, output) => {
-      const result = await callCtx(["system", "bootstrap"])
+      const result = await callCtx(["agent", "--budget", "4000"])
       if (result !== undefined && result.exitCode === 0) {
         const text = result.stdout.toString().trim()
         if (text.length > 0) {
