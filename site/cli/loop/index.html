@@ -1409,6 +1409,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="ctx loop">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#semantic-state-regimes-regime" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Semantic State Regimes (<code>--regime</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -1991,6 +2008,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="ctx loop">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#semantic-state-regimes-regime" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Semantic State Regimes (<code>--regime</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -2164,6 +2198,18 @@ iterative development where the AI builds on its previous work.</p>
 <td><code>.context/loop.md</code></td>
 </tr>
 <tr>
+<td><code>--regime &lt;mode&gt;</code></td>
+<td><code>-r</code></td>
+<td>Context regime: <code>standard</code>, <code>eocc</code>, or <code>sac</code></td>
+<td><code>standard</code></td>
+</tr>
+<tr>
+<td><code>--max-turns &lt;n&gt;</code></td>
+<td></td>
+<td>Maximum turns per iteration (<code>0</code> = tool default; <code>2</code> for <code>sac</code> on <code>claude</code>)</td>
+<td><code>0</code></td>
+</tr>
+<tr>
 <td><code>--max-iterations &lt;n&gt;</code></td>
 <td><code>-n</code></td>
 <td>Maximum iterations (0 = unlimited)</td>
@@ -2183,18 +2229,38 @@ iterative development where the AI builds on its previous work.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="semantic-state-regimes-regime">Semantic State Regimes (<code>--regime</code>)<a class="headerlink" href="#semantic-state-regimes-regime" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>standard</code></strong> (default): Invokes the AI tool with the static prompt file on
+  each iteration.</li>
+<li><strong><code>eocc</code></strong> (End-of-Conversation Compaction): Before each iteration, the loop
+  captures <code>ctx agent --budget 4000</code> (including the latest handover packet) and
+  appends the EoCC contract requiring the agent to persist an updated execution
+  brief (<code>ctx handover write --no-fold</code>) before exiting the iteration.</li>
+<li><strong><code>sac</code></strong> (Single-Action Compaction / SSSM cycle): Injects the
+  <code>ctx agent --budget 4000</code> state packet and enforces a single-action cycle
+  (execute one action, observe its outcome, persist the updated semantic state
+  via <code>ctx handover write --no-fold</code>, and exit). When <code>--tool claude</code> is used
+  and <code>--max-turns</code> is not explicitly set, <code>--max-turns</code> defaults to <code>2</code>.</li>
+</ul>
 <p><strong>Examples</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Generate loop.sh for Claude Code</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ctx<span class="w"> </span>loop
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Generate for Aider with custom prompt</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>ctx<span class="w"> </span>loop<span class="w"> </span>--tool<span class="w"> </span>aider<span class="w"> </span>--prompt<span class="w"> </span>TASKS.md
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># Generate an EoCC loop with semantic state carry-over</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>ctx<span class="w"> </span>loop<span class="w"> </span>--regime<span class="w"> </span>eocc<span class="w"> </span>--max-iterations<span class="w"> </span><span class="m">10</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># Limit to 10 iterations</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>ctx<span class="w"> </span>loop<span class="w"> </span>--max-iterations<span class="w"> </span><span class="m">10</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1"># Generate a Single-Action Compaction (SAC) loop</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>ctx<span class="w"> </span>loop<span class="w"> </span>--regime<span class="w"> </span>sac<span class="w"> </span>--max-iterations<span class="w"> </span><span class="m">25</span>
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Output to custom file</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>ctx<span class="w"> </span>loop<span class="w"> </span>-o<span class="w"> </span>my-loop.sh
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Generate for Aider with custom prompt</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>ctx<span class="w"> </span>loop<span class="w"> </span>--tool<span class="w"> </span>aider<span class="w"> </span>--prompt<span class="w"> </span>TASKS.md
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># Limit to 10 iterations</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>ctx<span class="w"> </span>loop<span class="w"> </span>--max-iterations<span class="w"> </span><span class="m">10</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Output to custom file</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>ctx<span class="w"> </span>loop<span class="w"> </span>-o<span class="w"> </span>my-loop.sh
 </span></code></pre></div>
 <p><strong>Running the generated loop</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ctx<span class="w"> </span>loop
