@@ -7,7 +7,6 @@
 package source
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 
@@ -58,21 +57,22 @@ func ParseTurnRange(spec string, totalTurns int) (int, int, error) {
 	return start, end, nil
 }
 
-// MatchTurns filters session messages within [start, end] against a
-// compiled regular expression.
+// MatchTurns filters session messages within [start, end] for turns that
+// contain query as case-insensitive literal text (Unicode simple case
+// folding). Regex syntax in query is matched as plain text.
 //
 // Parameters:
 //   - msgs: Session messages slice
 //   - start: 1-based inclusive start turn
 //   - end: 1-based inclusive end turn
-//   - re: Compiled regular expression to match
+//   - query: Text to find; empty matches nothing
 //
 // Returns:
 //   - []TurnMatch: Matching turns in ascending turn order
 func MatchTurns(
-	msgs []entity.Message, start, end int, re *regexp.Regexp,
+	msgs []entity.Message, start, end int, query string,
 ) []TurnMatch {
-	if re == nil || len(msgs) == 0 || start < 1 || end < start {
+	if query == "" || len(msgs) == 0 || start < 1 || end < start {
 		return nil
 	}
 	if start > len(msgs) {
@@ -97,7 +97,7 @@ func MatchTurns(
 			}
 		}
 		for _, h := range haystacks {
-			loc := re.FindStringIndex(h)
+			loc := indexFold(h, query)
 			if loc != nil {
 				matches = append(matches, TurnMatch{
 					Turn:      idx + 1,

@@ -79,7 +79,7 @@ A commented `.ctxrc` showing all options and their defaults:
 # injection_token_warn: 15000
 # context_window: 200000      # auto-detected for Claude Code; override for other tools
 # billing_token_warn: 0       # one-shot warning at this token count (0 = disabled)
-# eocc_threshold_tokens: 0    # EoCC compaction nudge threshold in tokens (0 = disabled)
+# eocc_threshold_tokens: 0    # End-of-Conversation Compaction (EoCC) nudge threshold in tokens (0 = disabled)
 #
 # stale_age_days: 30      # days before drift flags a context file as stale (0 = disabled)
 # key_rotation_days: 90
@@ -87,6 +87,7 @@ A commented `.ctxrc` showing all options and their defaults:
 #
 # auto_prune_days: 7            # days before stale session-state files are pruned on load (0/negative = default)
 # agent_cooldown_minutes: 10    # minutes between repeated `ctx agent` emissions (0 = disable the cooldown)
+# agent_include_handover: false # include the newest handover in `ctx agent` packets (same as --include-handover)
 # task_budget_pct: 0.40         # fraction of the `ctx agent` token budget for tasks (0-1; 0 = none)
 # convention_budget_pct: 0.20   # fraction of the `ctx agent` token budget for conventions (0-1; 0 = none)
 # title_slug_max_len: 50        # max characters in title-derived journal filename slugs (0/negative = default)
@@ -146,7 +147,7 @@ A commented `.ctxrc` showing all options and their defaults:
 | `injection_token_warn`  | `int`      | `15000`       | Warn when auto-injected context exceeds this token count (0 = disable)                                                                    |
 | `context_window`        | `int`      | `200000`      | Context window size in tokens. Auto-detected for Claude Code (200k/1M); override for other AI tools                                       |
 | `billing_token_warn`    | `int`      | `0` *(off)*   | One-shot warning when session tokens exceed this threshold (0 = disabled). For plans where tokens beyond an included allowance cost extra |
-| `eocc_threshold_tokens` | `int`      | `0` *(off)*   | Token threshold for End-of-Conversation Compaction (EoCC) nudge (0 = disabled; positive values below 4000 clamp to 4000)                  |
+| `eocc_threshold_tokens` | `int`      | `0` *(off)*   | Token threshold for the End-of-Conversation Compaction (EoCC) nudge, Claude Code only (reads the session transcript). The nudge asks for an execution brief, and the next session resumes from it with `/ctx-remember` (or `agent_include_handover`). 0 = disabled; skipped, and logged, if the session starts at or above it; re-arms after usage drops back under it (for example after `/compact`) |
 | `stale_age_days`        | `int`      | `30`          | Days before `ctx drift` flags a context file as stale (0 = disable)                                                                       |
 | `key_rotation_days`     | `int`      | `90`          | Days before encryption key rotation nudge                                                                                                 |
 | `task_nudge_interval`   | `int`      | `5`           | Edit/Write calls between task completion nudges                                                                                           |
@@ -166,6 +167,7 @@ A commented `.ctxrc` showing all options and their defaults:
 | `provenance_required.commit` | `bool` | `true`     | Require `--commit` on `ctx add` for tasks, decisions, learnings                                                                |
 | `auto_prune_days`        | `int`      | `7`           | Days before stale session-state files are auto-pruned on context load. Non-positive values fall back to the default (never prunes on `0` or negative) |
 | `agent_cooldown_minutes` | `int`      | `10`          | Minutes between repeated `ctx agent` context-packet emissions. An explicit `0` disables the cooldown (matches `--cooldown 0`); unset uses the default |
+| `agent_include_handover` | `bool`     | `false`       | Include the newest handover from `.context/handovers/`, headed by its source line, in `ctx agent` packets when `--include-handover` is not given. A handover written on another branch is skipped with a warning |
 | `task_budget_pct`        | `number`   | `0.40`        | Fraction of the `ctx agent` token budget reserved for tasks (clamped to `0`–`1`; explicit `0` allocates none; unset uses the default)                 |
 | `convention_budget_pct`  | `number`   | `0.20`        | Fraction of the `ctx agent` token budget reserved for conventions (clamped to `0`–`1`; explicit `0` allocates none; unset uses the default)           |
 | `title_slug_max_len`     | `int`      | `50`          | Maximum characters in title-derived journal filename slugs. Non-positive values fall back to the default                                              |

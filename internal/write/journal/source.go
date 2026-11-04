@@ -626,17 +626,19 @@ func SyncSummary(cmd *cobra.Command, locked, unlocked int) {
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-//   - sessionID: short session identifier.
+//   - sessionID: full session ID.
 //   - start: 1-based start turn shown.
 //   - end: 1-based end turn shown.
 //   - total: total turns in the session.
 //   - chars: characters emitted in this slice.
 //   - nextStart: 1-based next window start (0 when at end of session).
 //   - nextEnd: 1-based next window end.
+//   - flags: extra flags the next command repeats (may be empty).
 func TurnRangeBanner(
 	cmd *cobra.Command,
 	sessionID string,
 	start, end, total, chars, nextStart, nextEnd int,
+	flags string,
 ) {
 	if cmd == nil {
 		return
@@ -645,7 +647,7 @@ func TurnRangeBanner(
 		cmd.Println(fmt.Sprintf(
 			desc.Text(text.DescKeyWriteJournalSourceTurnRangeHeader),
 			sessionID, start, end, total, chars,
-			sessionID, nextStart, nextEnd,
+			sessionID, nextStart, nextEnd, flags,
 		))
 		return
 	}
@@ -660,7 +662,7 @@ func TurnRangeBanner(
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-//   - sessionID: short session identifier.
+//   - sessionID: full session ID.
 //   - total: total turns in the session.
 //   - start: requested 1-based start turn.
 func TurnRangePastEnd(
@@ -679,7 +681,7 @@ func TurnRangePastEnd(
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-//   - sessionID: short session identifier.
+//   - sessionID: full session ID.
 //   - matched: number of matching turns.
 //   - total: total turns searched.
 func GrepMatchesHeader(
@@ -694,40 +696,23 @@ func GrepMatchesHeader(
 	))
 }
 
-// GrepMatchItem prints a single turn match from --grep.
-//
-// Parameters:
-//   - cmd: Cobra command for output. Nil is a no-op.
-//   - turn: 1-based turn number.
-//   - role: display role label.
-//   - timestamp: formatted timestamp.
-//   - snippet: matched text snippet.
-func GrepMatchItem(
-	cmd *cobra.Command, turn int, role, timestamp, snippet string,
-) {
-	ListItem(
-		cmd,
-		desc.Text(text.DescKeyWriteJournalSourceGrepLine),
-		turn, role, timestamp, snippet,
-	)
-}
-
 // GrepMatchesHint prints the follow-up --turns command hint after grep matches.
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-//   - sessionID: short session identifier.
+//   - sessionID: full session ID.
 //   - start: suggested 1-based start turn.
 //   - end: suggested 1-based end turn.
+//   - flags: extra flags the command repeats (may be empty).
 func GrepMatchesHint(
-	cmd *cobra.Command, sessionID string, start, end int,
+	cmd *cobra.Command, sessionID string, start, end int, flags string,
 ) {
 	if cmd == nil {
 		return
 	}
 	cmd.Println(fmt.Sprintf(
 		desc.Text(text.DescKeyWriteJournalSourceGrepHint),
-		sessionID, start, end,
+		sessionID, start, end, flags,
 	))
 }
 
@@ -735,17 +720,17 @@ func GrepMatchesHint(
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-//   - pattern: regex pattern searched.
-//   - sessionID: short session identifier.
+//   - query: --grep text searched.
+//   - sessionID: full session ID.
 //   - searched: number of turns searched.
 func GrepMatchesEmpty(
-	cmd *cobra.Command, pattern, sessionID string, searched int,
+	cmd *cobra.Command, query, sessionID string, searched int,
 ) {
 	if cmd == nil {
 		return
 	}
 	cmd.Println(fmt.Sprintf(
 		desc.Text(text.DescKeyWriteJournalSourceGrepEmpty),
-		pattern, sessionID, searched,
+		query, sessionID, searched,
 	))
 }

@@ -179,8 +179,9 @@ const (
 	OpenQuestions = "open-questions"
 	// NoFold is the --no-fold flag for `ctx handover write`.
 	NoFold = "no-fold"
-	// NoHandover is the --no-handover flag for `ctx agent`.
-	NoHandover = "no-handover"
+	// IncludeHandover is the --include-handover flag for
+	// `ctx agent`.
+	IncludeHandover = "include-handover"
 	// Turns is the --turns flag for `ctx journal source`.
 	Turns = "turns"
 	// Grep is the --grep flag for `ctx journal source`.

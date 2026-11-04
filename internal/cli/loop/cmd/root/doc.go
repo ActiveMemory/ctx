@@ -24,7 +24,12 @@
 //	                          (default ".context/loop.md").
 //	-t, --tool <name>        AI tool: claude, aider,
 //	                          or generic (default "claude").
-//	-n, --max-iterations <n> Maximum loop iterations;
+//	-r, --regime <mode>      Context regime: standard,
+//	                          eocc, or sac (default "standard").
+//	    --max-turns <n>      Max turns per iteration, claude
+//	                          only; 0 means no cap (default:
+//	                          4 for sac, no cap otherwise).
+//	-M, --max-iterations <n> Maximum loop iterations;
 //	                          0 means unlimited (default 0).
 //	-c, --completion <sig>   Completion signal string
 //	                          (default "SYSTEM_CONVERGED").
@@ -33,14 +38,19 @@
 //
 // # Behavior
 //
-// [Cmd] builds the cobra.Command and registers all five
-// flags with their defaults. [Run] validates the tool
-// selection against a known-good set, generates the
+// [Cmd] builds the cobra.Command and registers all seven
+// flags with their defaults. [Run] validates the tool,
+// the regime and --max-turns, generates the
 // script via core/script.Generate, writes it with
 // executable permissions, and prints usage instructions.
 //
 // If the tool name is not recognized, the command returns
-// an "invalid tool" error listing valid options.
+// an "invalid tool" error listing valid options. An
+// unknown regime and a negative --max-turns are rejected
+// too, and --max-turns above 0 with a tool other than
+// claude returns a "can only be used with --tool claude"
+// error, since aider and generic have no turn cap. No
+// script is written when validation fails.
 //
 // # Output
 //

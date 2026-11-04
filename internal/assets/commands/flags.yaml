@@ -46,8 +46,8 @@ agent.skill:
   short: Include named skill content in context packet
 agent.include-hub:
   short: Include ctx Hub entries in context packet
-agent.no-handover:
-  short: Exclude the latest session handover from the context packet
+agent.include-handover:
+  short: 'Include the newest handover from .context/handovers/ (default from .ctxrc agent_include_handover)'
 changes.since:
   short: 'Time reference: duration (24h) or date (2026-03-01)'
 compact.archive:
@@ -126,7 +126,7 @@ journal.source.until:
 journal.source.turns:
   short: '1-based inclusive turn range START:END (or single TURN) to display'
 journal.source.grep:
-  short: Case-insensitive regex pattern to search across session messages and tool outputs
+  short: Case-insensitive text to find in session messages and tool outputs (matched literally, not as a regex)
 journal.source.max-chars:
   short: Maximum characters to emit in bounded show mode (0 for unlimited)
 journal.schema.check.dir:
@@ -152,7 +152,7 @@ loop.tool:
 loop.regime:
   short: 'Context regime: standard, eocc, or sac'
 loop.max-turns:
-  short: Maximum agent turns per loop iteration (0 = tool default; 2 for sac on claude)
+  short: 'Maximum agent turns per loop iteration, claude only (0 = no cap; default: 4 for sac, no cap otherwise)'
 memory.import.dry-run:
   short: Show classification plan without writing
 memory.publish.budget:

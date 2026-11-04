@@ -2206,12 +2206,12 @@ iterative development where the AI builds on its previous work.</p>
 <tr>
 <td><code>--max-turns &lt;n&gt;</code></td>
 <td></td>
-<td>Maximum turns per iteration (<code>0</code> = tool default; <code>2</code> for <code>sac</code> on <code>claude</code>)</td>
-<td><code>0</code></td>
+<td>Maximum turns per iteration, <code>claude</code> only (<code>0</code> = no cap)</td>
+<td>none (<code>4</code> for <code>sac</code>)</td>
 </tr>
 <tr>
 <td><code>--max-iterations &lt;n&gt;</code></td>
-<td><code>-n</code></td>
+<td><code>-M</code></td>
 <td>Maximum iterations (0 = unlimited)</td>
 <td><code>0</code></td>
 </tr>
@@ -2234,15 +2234,36 @@ iterative development where the AI builds on its previous work.</p>
 <li><strong><code>standard</code></strong> (default): Invokes the AI tool with the static prompt file on
   each iteration.</li>
 <li><strong><code>eocc</code></strong> (End-of-Conversation Compaction): Before each iteration, the loop
-  captures <code>ctx agent --budget 4000</code> (including the latest handover packet) and
-  appends the EoCC contract requiring the agent to persist an updated execution
-  brief (<code>ctx handover write --no-fold</code>) before exiting the iteration.</li>
-<li><strong><code>sac</code></strong> (Single-Action Compaction / SSSM cycle): Injects the
-  <code>ctx agent --budget 4000</code> state packet and enforces a single-action cycle
+  captures <code>ctx agent --budget 4000 --include-handover</code> (the packet with the
+  newest handover) and appends the EoCC contract requiring the agent to persist
+  an updated execution brief (<code>ctx handover write --no-fold</code>) before exiting the
+  iteration.</li>
+<li><strong><code>sac</code></strong> (Single-Action Compaction): Injects the
+  <code>ctx agent --budget 4000 --include-handover</code> state packet (with the newest
+  handover) and enforces a single-action cycle
   (execute one action, observe its outcome, persist the updated semantic state
   via <code>ctx handover write --no-fold</code>, and exit). When <code>--tool claude</code> is used
-  and <code>--max-turns</code> is not explicitly set, <code>--max-turns</code> defaults to <code>2</code>.</li>
+  and <code>--max-turns</code> is not explicitly set, <code>--max-turns</code> defaults to <code>4</code>:
+  one read, the single action, the handover write, and the final text-only
+  reply, which Claude Code counts as a turn. <code>--max-turns 0</code> turns the cap
+  off: the script then passes no <code>--max-turns</code> to <code>claude</code>.</li>
 </ul>
+<p><code>aider</code> and <code>generic</code> have no turn-cap flag, so <code>ctx loop</code> rejects
+<code>--max-turns</code> for them; under <code>sac</code> the prompt's single-action rule is
+their only limit.</p>
+<p>An iteration that hits the turn cap exits non-zero. In <code>eocc</code> and <code>sac</code>,
+whenever the AI tool exits non-zero, the script prints a warning with the
+exit status (the iteration may not have saved its handover) and the loop
+continues.</p>
+<p>In <code>eocc</code> and <code>sac</code>, the loop ends only when a line of the agent's output
+holds the completion signal by itself. The line may wrap it only in the
+Markdown markers <code>*</code>, <code>_</code> and <code>`</code> right against it, as in
+<code>**SYSTEM_CONVERGED**</code> or <code>`SYSTEM_CONVERGED`</code>, and in whitespace
+around them. Any other character on the line, such as a list marker
+(<code>* SYSTEM_CONVERGED</code>), a checkbox (<code>- [ ] SYSTEM_CONVERGED</code>) or
+an HTML comment, means it is not the signal line, and a mention inside a
+sentence does not end the loop either. <code>standard</code> still matches the signal
+anywhere in the output.</p>
 <p><strong>Examples</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Generate loop.sh for Claude Code</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ctx<span class="w"> </span>loop

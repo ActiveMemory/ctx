@@ -2132,9 +2132,9 @@ refuses and writes nothing. Run <code>ctx init --merge</code> to upgrade it in p
 <td>Include hub entries from <code>.context/hub/</code></td>
 </tr>
 <tr>
-<td><code>--no-handover</code></td>
+<td><code>--include-handover</code></td>
 <td>false</td>
-<td>Exclude the latest session handover from the context packet</td>
+<td>Include the newest handover (default from <code>.ctxrc</code> <code>agent_include_handover</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -2142,9 +2142,21 @@ refuses and writes nothing. Run <code>ctx init --merge</code> to upgrade it in p
 <p>The budget controls how much context is included. Entries are selected
 in priority tiers:</p>
 <ol>
-<li><strong>Constitution</strong>: always included in full (<em>inviolable rules</em>)</li>
-<li><strong>Latest Handover (Tier 1.5)</strong>: newest execution brief from <code>.context/handovers/</code>, up to 15% of budget (unless <code>--no-handover</code> is set)</li>
-<li><strong>Tasks</strong>: all active tasks, up to 40% of budget</li>
+<li>
+<p><strong>Constitution</strong>: always included in full (<em>inviolable rules</em>)</p>
+<p>With <code>--include-handover</code> or <code>agent_include_handover: true</code>, the
+packet also carries the newest handover from <code>.context/handovers/</code>
+(newest by file name), up to 15% of the budget, headed by its
+source line: the file, when it was generated, and on which branch
+and commit. It is fitted section by section: Next session and Dead
+ends are kept first, and a long section is cut instead of pushing
+out the sections after it. It is skipped with a warning when it
+was written on another branch or cannot be read; an older handover
+never takes its place.</p>
+</li>
+<li>
+<p><strong>Tasks</strong>: all active tasks, up to 40% of budget</p>
+</li>
 <li><strong>Conventions</strong>: all conventions, up to 20% of budget</li>
 <li><strong>Decisions</strong>: scored by recency and relevance to active tasks</li>
 <li><strong>Learnings</strong>: scored by recency and relevance to active tasks</li>
@@ -2221,6 +2233,9 @@ their full body. Entries that don't fit get title-only summaries in an
 </span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
 </span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="c1"># With cooldown (hooks/automation: requires --session)</span>
 </span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>ctx<span class="w"> </span>agent<span class="w"> </span>--session<span class="w"> </span><span class="nv">$PPID</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="c1"># With the newest handover (the eocc and sac loops run this)</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>ctx<span class="w"> </span>agent<span class="w"> </span>--budget<span class="w"> </span><span class="m">4000</span><span class="w"> </span>--include-handover
 </span></code></pre></div>
 <p><strong>Use case</strong>: Copy-paste into AI chat, pipe to system prompt, or use in hooks.</p>
 <hr />

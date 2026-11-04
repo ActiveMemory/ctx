@@ -261,8 +261,8 @@ confirmation, then delegate:
 
 The `/ctx-handover` skill performs the pre-write gates,
 writes `.context/handovers/<TS>-<slug>.md`, and (when
-`.context/kb/` exists) folds postdated closeouts into the
-`## Folded Closeouts` section and archives them. See
+`.context/kb/` exists) folds every queued closeout into the
+`## Folded closeouts` section and archives them. See
 [`/ctx-handover`](#) for the full input contract and CLI
 flag reference.
 

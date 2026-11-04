@@ -30,7 +30,8 @@ type packet struct {
 // Fields:
 //   - ReadOrder: Files in priority order
 //   - Constitution: Inviolable rules
-//   - Handover: Latest session handover execution brief
+//   - Handover: Newest handover headed by its source line, fitted
+//     to its share of the budget
 //   - Tasks: Active task items
 //   - Conventions: Code conventions
 //   - Decisions: Architectural decisions (scored)

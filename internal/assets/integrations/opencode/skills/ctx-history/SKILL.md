@@ -46,7 +46,7 @@ List recent sessions, newest first.
 | `--show`         |       | ""      | Show details of a specific session   |
 | `--latest`       |       | false   | Show the most recent session         |
 | `--turns`        |       | ""      | Turn range to inspect (`start:end`)  |
-| `--grep`         |       | ""      | Search turns matching regex pattern  |
+| `--grep`         |       | ""      | Search turns for literal text        |
 | `--max-chars`    |       | 6000    | Character budget for selective mode  |
 | `--full`         |       | false   | Full conversation (not preview)      |
 
@@ -60,7 +60,7 @@ if no ID is given.
 Default output shows metadata and the first 5 user messages.
 Prefer selective reading over `--full` to keep active context
 lean:
-- Use `--grep "<pattern>"` to find matching turn indices and
+- Use `--grep "<text>"` to find matching turn indices and
   200-character snippets first
 - Use `--turns <start:end>` (1-based, inclusive) to read only
   the relevant turn window (capped at `--max-chars 6000` by

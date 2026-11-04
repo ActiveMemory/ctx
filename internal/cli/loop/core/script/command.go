@@ -20,7 +20,7 @@ import (
 //   - tool: AI tool identifier ("claude", "aider", or "generic")
 //   - absPrompt: Absolute path to the prompt file
 //   - stateful: True when regime is EoCC or SAC ($ITER_PROMPT)
-//   - maxTurns: Per-iteration turn cap (0 for tool default)
+//   - maxTurns: Per-iteration turn cap, claude only (0 for no cap)
 //
 // Returns:
 //   - string: Formatted shell command string

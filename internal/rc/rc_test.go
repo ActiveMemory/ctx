@@ -713,6 +713,17 @@ func TestAgentCooldownMinutes_Custom(t *testing.T) {
 	}
 }
 
+func TestAgentIncludeHandover(t *testing.T) {
+	declareContext(t, "")
+	if AgentIncludeHandover() {
+		t.Error("AgentIncludeHandover() = true by default, want false")
+	}
+	declareContext(t, `agent_include_handover: true`)
+	if !AgentIncludeHandover() {
+		t.Error("AgentIncludeHandover() = false, want true from .ctxrc")
+	}
+}
+
 func TestTaskBudgetPct_Default(t *testing.T) {
 	declareContext(t, "")
 	if got := TaskBudgetPct(); got != cfgAgent.TaskBudgetPct {
@@ -841,7 +852,7 @@ func TestConventionBudgetPct_ZeroAllowed(t *testing.T) {
 	}
 }
 
-func TestEoCCThresholdTokens_DefaultAndClamp(t *testing.T) {
+func TestEoCCThresholdTokens_DefaultAndOverride(t *testing.T) {
 	declareContext(t, "")
 	if got := EoCCThresholdTokens(); got != 0 {
 		t.Errorf("EoCCThresholdTokens() default = %d, want 0", got)
@@ -852,12 +863,11 @@ func TestEoCCThresholdTokens_DefaultAndClamp(t *testing.T) {
 		t.Errorf("EoCCThresholdTokens() = %d, want 30000", got)
 	}
 
+	// No floor: a value below the session baseline is skipped by the
+	// check-context-size hook instead.
 	declareContext(t, "eocc_threshold_tokens: 1000")
-	if got := EoCCThresholdTokens(); got != DefaultMinEoCCThresholdTokens {
-		t.Errorf(
-			"EoCCThresholdTokens() clamped = %d, want %d",
-			got, DefaultMinEoCCThresholdTokens,
-		)
+	if got := EoCCThresholdTokens(); got != 1000 {
+		t.Errorf("EoCCThresholdTokens() low = %d, want 1000", got)
 	}
 
 	declareContext(t, "eocc_threshold_tokens: -500")

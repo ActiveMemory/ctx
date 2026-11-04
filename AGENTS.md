@@ -123,8 +123,9 @@ the editorial knowledge-ingestion pipeline. Distinct from
 
 When `.context/kb/` exists, `/ctx-wrap-up` additionally surfaces
 pending closeouts and the outstanding-questions count before
-delegating to `/ctx-handover`; `/ctx-remember` folds postdated
-unfolded closeouts into the recall readback.
+delegating to `/ctx-handover`; `/ctx-remember` reads every
+closeout still under `.context/ingest/closeouts/` (passes no
+handover has folded yet) into the recall readback.
 
 Editorial constitution: `.context/ingest/KB-RULES.md` (laid down by
 `ctx init`). Recipe:

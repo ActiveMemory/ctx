@@ -8,7 +8,7 @@
 // command, which assembles an AI-optimized context packet
 // from project files.
 //
-// This package is an umbrella that coordinates six
+// This package is an umbrella that coordinates eight
 // subpackages, each handling one aspect of the context
 // assembly pipeline:
 //
@@ -38,6 +38,14 @@
 // .context/hub/ directory, where files received from a
 // ctx Hub instance are stored.
 //
+// # Latest Handover (handover/)
+//
+// The handover subpackage loads the newest handover from
+// .context/handovers/ when --include-handover or the
+// agent_include_handover .ctxrc key asks for it, heads it
+// with its source line and skips it, with a warning, when
+// it was written on another branch or cannot be read.
+//
 // # File Ordering (sort/)
 //
 // The sort subpackage determines the read order for
@@ -60,7 +68,8 @@
 //
 // The cmd/ layer calls into these subpackages to build
 // the context packet: sort determines file order, extract
-// pulls items, budget allocates space, steering adds
+// pulls items, handover adds the newest handover when
+// asked for, budget allocates space, steering adds
 // instructions, and the result is rendered to stdout.
 // Cooldown gates the entire pipeline.
 package core

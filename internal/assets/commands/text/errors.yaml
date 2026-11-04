@@ -96,6 +96,8 @@ err.config.invalid-regime:
   short: 'invalid loop regime %q: must be one of standard, eocc, sac'
 err.config.negative-max-turns:
   short: '--max-turns must be non-negative'
+err.config.max-turns-unsupported:
+  short: '--max-turns can only be used with --tool claude (got %q)'
 err.dream.append-ledger:
   short: 'dream: append ledger %s: %w'
 err.dream.backup-failed:
@@ -520,8 +522,6 @@ err.session.event-invalid-type:
   short: "--type must be '%s' or '%s', got %q"
 err.session.invalid-turn-range:
   short: 'invalid --turns range %q: expected START:END with 1 <= START <= END'
-err.session.invalid-grep-pattern:
-  short: 'invalid --grep regular expression %q: %w'
 err.session.negative-max-chars:
   short: '--max-chars must be non-negative'
 err.site.marshal-feed:
@@ -714,8 +714,8 @@ err.init-backup-read:
   short: 'read %s for backup: %w'
 err.init-backup-write:
   short: 'write backup %s: %w'
-err.handover.latest:
-  short: 'latest handover: %w'
+err.handover.parse-latest:
+  short: 'latest handover %s is unreadable: %w'
 err.handover.list-closeouts:
   short: 'list closeouts for fold: %w'
 err.handover.marshal-frontmatter:

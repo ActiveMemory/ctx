@@ -126,21 +126,6 @@ func InvalidTurnRange(spec string) error {
 	)
 }
 
-// InvalidGrepPattern returns a validation error when --grep fails to compile.
-//
-// Parameters:
-//   - pattern: the raw --grep pattern provided by the caller.
-//   - cause: underlying regexp compilation error.
-//
-// Returns:
-//   - error: formatted invalid grep regex error
-func InvalidGrepPattern(pattern string, cause error) error {
-	return fmt.Errorf(
-		desc.Text(text.DescKeyErrSessionInvalidGrepPattern),
-		pattern, cause,
-	)
-}
-
 // NegativeMaxChars returns a validation error when --max-chars is negative.
 //
 // Returns:

@@ -42,9 +42,9 @@
 // # Recall Display
 //
 // The recall show/list commands use PreviewMaxTurns,
-// PreviewMaxTextLen, SlugMaxLen, SessionIDShortLen,
-// and SessionIDHintLen to control how sessions are
-// summarized in terminal output.
+// PreviewMaxTextLen, SlugMaxLen, and SessionIDShortLen
+// to control how sessions are summarized in terminal
+// output.
 //
 // # Boilerplate Detection
 //

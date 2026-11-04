@@ -221,11 +221,13 @@ action:
 
 The handover artifact lands at
 `.context/handovers/<TS>-<slug>.md` (timestamped so concurrent
-agent runs never overwrite). It **folds postdated closeouts**
+agent runs never overwrite). It **folds every queued closeout**
 into a `## Folded closeouts` section and **archives the source
 closeout files** under `.context/archive/closeouts/`. The next
-session's `/ctx-remember` reads the latest handover and folds
-any closeouts whose `generated-at` postdates it.
+session's `/ctx-remember` reads the latest handover (through
+`ctx agent --include-handover`, which leaves it out when
+another branch wrote it) and folds every closeout still under
+`.context/ingest/closeouts/` into the readback.
 
 The legitimate direct-invocation cases for `/ctx-handover`
 are `--no-fold` for a mid-session checkpoint, or recovery
@@ -258,7 +260,7 @@ sources you supply
                   .context/archive/closeouts/
                                │
                                ▼
-                  /ctx-remember reads handover + postdated
+                  /ctx-remember reads handover + still-queued
                   unfolded closeouts as the recall surface
 ```
 

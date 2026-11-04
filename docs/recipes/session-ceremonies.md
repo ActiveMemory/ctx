@@ -81,7 +81,7 @@ Invoke at the beginning of every session:
 
 The skill silently:
 
-1. Loads the context packet via `ctx agent --budget 4000`
+1. Loads the context packet via `ctx agent`
 2. Reads `TASKS.md`, `DECISIONS.md`, `LEARNINGS.md`
 3. Checks recent sessions via `ctx journal source --limit 3`
 

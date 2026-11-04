@@ -11,10 +11,13 @@
 // session start. It is universal to every ctx project and does
 // not depend on the editorial pipeline.
 //
-// A handover carries a past-tense summary plus a future-tense
-// "first action for the next session", with optional highlights
-// and open questions. Files are timestamped (`<TS>-<slug>.md`)
-// so multiple concurrent agent runs never overwrite each other.
+// A handover carries the execution brief: a past-tense summary,
+// established facts, applied changes and verification, dead ends
+// and a future-tense "first action for the next session", with
+// optional highlights and open questions. A brief section the
+// writer left empty is omitted. Files are timestamped
+// (`<TS>-<slug>.md`, millisecond precision, created exclusively)
+// so concurrent agent runs never overwrite each other.
 //
 // # The ceremony
 //
@@ -34,8 +37,8 @@
 // When `.context/kb/` exists, the project also runs the editorial
 // pipeline, which writes closeouts under
 // `.context/ingest/closeouts/` per pass. As an implementation
-// detail, [Write] additionally folds postdated closeouts into the
-// handover's `## Folded Closeouts` section and archives them
+// detail, [Write] additionally folds every queued closeout into the
+// handover's `## Folded closeouts` section and archives them
 // under `.context/archive/closeouts/`. A `--no-fold` write skips
 // this fold (mid-session checkpoint). When `.context/kb/` is
 // absent there are no closeouts to fold; the handover is still

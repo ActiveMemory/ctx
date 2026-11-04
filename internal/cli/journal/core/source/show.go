@@ -7,8 +7,6 @@
 package source
 
 import (
-	"strings"
-
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
@@ -21,7 +19,6 @@ import (
 	"github.com/ActiveMemory/ctx/internal/entity"
 	errSession "github.com/ActiveMemory/ctx/internal/err/session"
 	sharedFmt "github.com/ActiveMemory/ctx/internal/format"
-	"github.com/ActiveMemory/ctx/internal/i18n"
 	"github.com/ActiveMemory/ctx/internal/parse"
 	writeRecall "github.com/ActiveMemory/ctx/internal/write/journal"
 )
@@ -37,10 +34,21 @@ import (
 //     and AllProjects
 //
 // Returns:
-//   - error: non-nil if session not found or scanning fails
+//   - error: non-nil if --turns or --max-chars is invalid (checked
+//     before anything prints), the session is not found, or
+//     scanning fails
 func RunShow(
 	cmd *cobra.Command, args []string, opts Opts,
 ) error {
+	if opts.MaxChars < 0 {
+		return errSession.NegativeMaxChars()
+	}
+	if opts.Turns != "" {
+		if _, _, rangeErr := ParseTurnRange(opts.Turns, 0); rangeErr != nil {
+			return rangeErr
+		}
+	}
+
 	// If --show <id> was used, pass as positional arg.
 	showArgs := args
 	if opts.ShowID != "" {
@@ -73,17 +81,7 @@ func RunShow(
 	case len(showArgs) == 0:
 		return errSession.IDRequired()
 	default:
-		q := i18n.Fold(showArgs[0])
-		var matches []*entity.Session
-		for _, s := range sessions {
-			if strings.HasPrefix(
-				i18n.Fold(s.ID), q,
-			) || strings.Contains(
-				i18n.Fold(s.Slug), q,
-			) {
-				matches = append(matches, s)
-			}
-		}
+		matches := matchSessions(sessions, showArgs[0])
 		if len(matches) == 0 {
 			return errSession.NotFound(showArgs[0])
 		}
@@ -91,7 +89,7 @@ func RunShow(
 			lines := srcFmt.SessionMatchLines(matches)
 			writeRecall.AmbiguousSessionMatchWithHint(
 				cmd, showArgs[0], lines,
-				matches[0].ID[:journal.SessionIDHintLen],
+				matches[0].ID,
 			)
 			return errSession.AmbiguousQuery()
 		}

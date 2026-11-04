@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/ActiveMemory/ctx/internal/cli/agent/core/score"
+	cfgHandover "github.com/ActiveMemory/ctx/internal/config/handover"
 	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/heading"
 )
@@ -437,7 +438,8 @@ func TestAssemblePacket_SkillOmittedWhenBudgetExhausted(t *testing.T) {
 
 func TestAssemblePacket_WithHandoverAndCap(t *testing.T) {
 	ctx := &entity.Context{}
-	brief := "### Summary\n\nImplemented EoCC.\n\n### Next session\n\nShip SAC."
+	brief := cfgHandover.SectionSummary + "\n\nImplemented EoCC.\n\n" +
+		cfgHandover.SectionNext + "\n\nShip SAC."
 
 	pkt := AssemblePacket(ctx, 8000, nil, "", nil, brief)
 	if pkt.Handover != brief {
@@ -450,18 +452,56 @@ func TestAssemblePacket_WithHandoverAndCap(t *testing.T) {
 	if !strings.Contains(md, "Implemented EoCC.") {
 		t.Errorf("expected handover body in %q", md)
 	}
-
-	// Huge handover should be truncated on line boundaries to fit the 15% cap.
-	var lines []string
-	for range 120 {
-		lines = append(lines, "- Fact line with several words to consume tokens")
+	// The brief's own sections nest under ## Latest Handover.
+	for _, h := range []string{
+		cfgHandover.SectionSummary, cfgHandover.SectionNext,
+	} {
+		if !strings.Contains(md, "\n#"+h+"\n") {
+			t.Errorf("expected nested heading #%s in %q", h, md)
+		}
+		if strings.Contains(md, "\n"+h+"\n") {
+			t.Errorf("heading %q collides with packet sections", h)
+		}
 	}
-	hugeBrief := strings.Join(lines, "\n")
-	cappedPkt := AssemblePacket(ctx, 400, nil, "", nil, hugeBrief)
-	if cappedPkt.Handover == "" {
-		t.Fatal("expected truncated handover, got empty")
+
+	// A long Established facts section is cut to fit the 15% cap
+	// and Next session survives it.
+	hugeBrief := cfgHandover.SectionFacts + "\n\n" +
+		strings.Repeat("Fact with several words to consume tokens. ", 120) +
+		"\n\n" + cfgHandover.SectionNext + "\n\nShip SAC."
+	cappedPkt := AssemblePacket(ctx, 600, nil, "", nil, hugeBrief)
+	if !strings.Contains(cappedPkt.Handover, cfgHandover.SectionFacts) ||
+		!strings.Contains(cappedPkt.Handover,
+			cfgHandover.SectionNext+"\n\nShip SAC.") {
+		t.Errorf("expected cut facts and a whole Next session in %q",
+			cappedPkt.Handover)
 	}
 	if !strings.Contains(cappedPkt.Handover, "truncated to fit handover budget") {
 		t.Errorf("expected truncation suffix in %q", cappedPkt.Handover)
+	}
+}
+
+func TestNestHeadings(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"level two", "## Summary\n\ntext", "### Summary\n\ntext"},
+		{"level one", "# Title", "## Title"},
+		{"level six stays", "###### Deep", "###### Deep"},
+		{"no space is not a heading", "#123 issue", "#123 issue"},
+		{
+			"fenced comment untouched",
+			"## Facts\n```sh\n# install\n```\n## Dead ends",
+			"### Facts\n```sh\n# install\n```\n### Dead ends",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := nestHeadings(tt.in); got != tt.want {
+				t.Errorf("nestHeadings(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
 	}
 }

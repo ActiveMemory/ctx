@@ -11,11 +11,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 
 	cfgKB "github.com/ActiveMemory/ctx/internal/config/kb"
+	errHandover "github.com/ActiveMemory/ctx/internal/err/handover"
 	"github.com/ActiveMemory/ctx/internal/write/closeout"
 	"github.com/ActiveMemory/ctx/internal/write/handover"
 )
@@ -102,7 +104,7 @@ func TestWrite_HappyPathWithFold(t *testing.T) {
 	idxVerified := strings.Index(res.File.Body, "## Applied changes and verification")
 	idxDeadEnds := strings.Index(res.File.Body, "## Dead ends")
 	idxNext := strings.Index(res.File.Body, "## Next session")
-	if !(idxSummary < idxFacts && idxFacts < idxVerified && idxVerified < idxDeadEnds && idxDeadEnds < idxNext) {
+	if idxSummary >= idxFacts || idxFacts >= idxVerified || idxVerified >= idxDeadEnds || idxDeadEnds >= idxNext {
 		t.Errorf("sections out of order in body:\n%s", res.File.Body)
 	}
 	// Source closeout should have been archived.
@@ -188,21 +190,44 @@ func TestWrite_OmitsEmptyBriefSections(t *testing.T) {
 	}
 }
 
-func TestLatest_EmptyDir(t *testing.T) {
-	dir := t.TempDir()
-	latestAt, path, err := handover.Latest(dir)
+func TestWrite_ClosesFenceAFieldLeavesOpen(t *testing.T) {
+	root := t.TempDir()
+	gitInit(t, root)
+	list := "- ```sh\n  make test\n  ```"
+	res, err := handover.Write(
+		filepath.Join(root, "handovers"),
+		filepath.Join(root, "closeouts"),
+		filepath.Join(root, "archive"),
+		root,
+		handover.Entry{
+			Title: "t", Summary: "s", Verified: "Ran:\n\n```text\nok x",
+			DeadEnds: "d", Next: list, NoFold: true,
+		},
+	)
 	if err != nil {
-		t.Fatalf("Latest: %v", err)
+		t.Fatalf("Write: %v", err)
 	}
-	if !latestAt.IsZero() {
-		t.Errorf("latest: want zero; got %v", latestAt)
-	}
-	if path != "" {
-		t.Errorf("path: want empty; got %s", path)
+	for _, want := range []string{
+		"```text\nok x\n```\n\n## Dead ends",
+		"## Next session\n\n" + list + "\n",
+	} {
+		if !strings.Contains(res.File.Body, want) {
+			t.Errorf("body: want %q in\n%s", want, res.File.Body)
+		}
 	}
 }
 
-func TestLatest_ReturnsMostRecent(t *testing.T) {
+func TestLatestFile_EmptyDir(t *testing.T) {
+	_, ok, err := handover.LatestFile(t.TempDir())
+	if err != nil {
+		t.Fatalf("LatestFile: %v", err)
+	}
+	if ok {
+		t.Error("LatestFile reported a handover in an empty dir")
+	}
+}
+
+func TestLatestFile_ReturnsMostRecent(t *testing.T) {
 	root := t.TempDir()
 	gitInit(t, root)
 	handoversDir := filepath.Join(root, "handovers")
@@ -225,17 +250,272 @@ func TestLatest_ReturnsMostRecent(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Write %d: %v", i, err)
 		}
-		time.Sleep(1100 * time.Millisecond)
+		time.Sleep(20 * time.Millisecond)
 	}
 
-	latestAt, path, err := handover.Latest(handoversDir)
+	latest, ok, err := handover.LatestFile(handoversDir)
 	if err != nil {
-		t.Fatalf("Latest: %v", err)
+		t.Fatalf("LatestFile: %v", err)
 	}
-	if latestAt.IsZero() {
-		t.Error("latest zero after writes")
+	if !ok {
+		t.Fatal("LatestFile found no handover after writes")
 	}
-	if !strings.HasSuffix(path, "-second.md") {
-		t.Errorf("want second handover; got %s", path)
+	if !strings.HasSuffix(latest.Path, "-second.md") {
+		t.Errorf("want second handover; got %s", latest.Path)
+	}
+}
+
+// A closeout left in the queue by a --no-fold checkpoint, or
+// written in the same second as the previous handover, must be
+// folded and archived by the next folding handover.
+func TestWrite_FoldsCloseoutsQueuedBeforeCheckpoint(t *testing.T) {
+	root := t.TempDir()
+	gitInit(t, root)
+	handoversDir := filepath.Join(root, "handovers")
+	closeoutsDir := filepath.Join(root, "closeouts")
+	archiveDir := filepath.Join(root, "archive")
+	entry := handover.Entry{
+		Title: "t", Summary: "s", Facts: "f", Verified: "v",
+		DeadEnds: "d", Next: "n",
+	}
+
+	before, err := closeout.Write(
+		closeoutsDir, root, cfgKB.CloseoutModeIngest, "", "", "one",
+	)
+	if err != nil {
+		t.Fatalf("seed closeout: %v", err)
+	}
+	checkpoint := entry
+	checkpoint.NoFold = true
+	if _, cpErr := handover.Write(
+		handoversDir, closeoutsDir, archiveDir, root, checkpoint,
+	); cpErr != nil {
+		t.Fatalf("checkpoint: %v", cpErr)
+	}
+	after, err := closeout.Write(
+		closeoutsDir, root, cfgKB.CloseoutModeAsk, "", "", "two",
+	)
+	if err != nil {
+		t.Fatalf("seed closeout: %v", err)
+	}
+
+	res, err := handover.Write(
+		handoversDir, closeoutsDir, archiveDir, root, entry,
+	)
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	if len(res.FoldedCloseouts) != 2 {
+		t.Fatalf("folded: want 2; got %d", len(res.FoldedCloseouts))
+	}
+	for _, f := range []closeout.File{before, after} {
+		if _, statErr := os.Stat(f.Path); !errors.Is(statErr, os.ErrNotExist) {
+			t.Errorf("closeout still queued: %s", f.Path)
+		}
+	}
+}
+
+// writeAt writes a no-fold handover titled title under dir. The
+// fixed commit means no git repository is needed.
+func writeAt(dir, title string) (handover.Result, error) {
+	return handover.Write(
+		filepath.Join(dir, "handovers"),
+		filepath.Join(dir, "closeouts"),
+		filepath.Join(dir, "archive"),
+		dir,
+		handover.Entry{
+			Title: title, Summary: "s", Facts: "f", Verified: "v",
+			DeadEnds: "d", Next: "n", NoFold: true,
+			CommitOverride: "abc1234",
+		},
+	)
+}
+
+// Of two handovers written within the same second, the one written
+// second is the latest even when its title sorts first.
+func TestWrite_SameSecondNewestWins(t *testing.T) {
+	for i := 0; i < 10; i++ {
+		dir := t.TempDir()
+		if _, err := writeAt(dir, "zeta"); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(20 * time.Millisecond)
+		second, err := writeAt(dir, "alpha")
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, ok, err := handover.LatestFile(filepath.Join(dir, "handovers"))
+		if err != nil || !ok {
+			t.Fatalf("LatestFile: ok=%v err=%v", ok, err)
+		}
+		if got.Path != second.File.Path {
+			t.Errorf("latest %s; want %s",
+				filepath.Base(got.Path), filepath.Base(second.File.Path))
+		}
+	}
+}
+
+func TestWrite_SameTitleKeepsBoth(t *testing.T) {
+	dir := t.TempDir()
+	first, err := writeAt(dir, "checkpoint")
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(20 * time.Millisecond)
+	second, err := writeAt(dir, "checkpoint")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.File.Path == second.File.Path {
+		t.Fatalf("same path %s", first.File.Path)
+	}
+	for _, p := range []string{first.File.Path, second.File.Path} {
+		if _, statErr := os.Stat(p); statErr != nil {
+			t.Errorf("missing %s: %v", p, statErr)
+		}
+	}
+}
+
+// Two same-title writes in one millisecond collide on the name:
+// the second fails with an error matching os.ErrExist and leaves
+// the first handover untouched. A handover is never overwritten.
+func TestWrite_NeverOverwrites(t *testing.T) {
+	for i := 0; i < 50; i++ {
+		dir := t.TempDir()
+		first, err := writeAt(dir, "checkpoint")
+		if err != nil {
+			t.Fatal(err)
+		}
+		before, readErr := os.ReadFile(first.File.Path)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		second, err := writeAt(dir, "checkpoint")
+		if err != nil {
+			if !errors.Is(err, os.ErrExist) {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			after, afterErr := os.ReadFile(first.File.Path)
+			if afterErr != nil {
+				t.Fatal(afterErr)
+			}
+			if string(after) != string(before) {
+				t.Fatal("first handover modified by colliding write")
+			}
+			continue
+		}
+		if second.File.Path == first.File.Path {
+			t.Fatal("second write reused the first path")
+		}
+	}
+}
+
+// putHandover writes a hand-made handover named name under dir
+// with the given generated-at value; an empty generatedAt leaves
+// the key out, which makes the file unparseable.
+func putHandover(t *testing.T, dir, name, generatedAt string) {
+	t.Helper()
+	content := "---\nsha: abc1234\nbranch: main\n"
+	if generatedAt != "" {
+		content += "generated-at: " + generatedAt + "\n"
+	}
+	content += "title: t\n---\n\n## Summary\n\n" + name + "\n"
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// assertLatest checks that LatestFile(dir) returns the file named
+// want.
+func assertLatest(t *testing.T, dir, want string) {
+	t.Helper()
+	got, ok, err := handover.LatestFile(dir)
+	if err != nil || !ok {
+		t.Fatalf("LatestFile: ok=%v err=%v", ok, err)
+	}
+	if filepath.Base(got.Path) != want {
+		t.Errorf("latest %s; want %s", filepath.Base(got.Path), want)
+	}
+}
+
+func TestLatestFile_MissingDir(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "handovers")
+	_, ok, err := handover.LatestFile(missing)
+	if err != nil || ok {
+		t.Fatalf("want (false, nil); got (%v, %v)", ok, err)
+	}
+}
+
+// Filename order, not the generated-at value, decides which
+// handover is the newest.
+func TestLatestFile_NameBeatsFrontmatter(t *testing.T) {
+	dir := t.TempDir()
+	putHandover(t, dir, "20261201T000000Z-older.md", "2026-12-02T00:00:00Z")
+	putHandover(t, dir, "20261201T000100Z-newer.md", "2026-12-01T00:00:00Z")
+	assertLatest(t, dir, "20261201T000100Z-newer.md")
+}
+
+func TestLatestFile_MillisecondNameBeatsOlderLegacyName(t *testing.T) {
+	dir := t.TempDir()
+	putHandover(t, dir, "20261201T000000Z-legacy.md", "2026-12-01T00:00:00Z")
+	putHandover(t, dir, "20261201T000001.250Z-new.md",
+		"2026-12-01T00:00:01.25Z")
+	assertLatest(t, dir, "20261201T000001.250Z-new.md")
+}
+
+// Hand-dropped notes, directories and other extensions are never
+// taken for the newest handover, even when they sort last.
+func TestLatestFile_IgnoresNonHandovers(t *testing.T) {
+	dir := t.TempDir()
+	putHandover(t, dir, "20261201T000000Z-real.md", "2026-12-01T00:00:00Z")
+	putHandover(t, dir, "notes.md", "2026-12-03T00:00:00Z")
+	putHandover(t, dir, "README.md", "2026-12-03T00:00:00Z")
+	putHandover(t, dir, "20261202T000000Z-draft.txt", "2026-12-02T00:00:00Z")
+	if err := os.Mkdir(filepath.Join(dir, "zz-archive.md"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	assertLatest(t, dir, "20261201T000000Z-real.md")
+}
+
+// An unparseable newest handover is an error that names it; the
+// older handover is never returned in its place.
+func TestLatestFile_BrokenNewest(t *testing.T) {
+	dir := t.TempDir()
+	putHandover(t, dir, "20261201T000000Z-good.md", "2026-12-01T00:00:00Z")
+	putHandover(t, dir, "20261202T000000Z-broken.md", "")
+	got, ok, err := handover.LatestFile(dir)
+	if err == nil {
+		t.Fatalf("want an error; got %s", got.Path)
+	}
+	if !strings.Contains(err.Error(), "20261202T000000Z-broken.md") {
+		t.Errorf("error does not name the newest file: %v", err)
+	}
+	if ok || got.Path != "" {
+		t.Errorf("older handover returned: ok=%v path=%s", ok, got.Path)
+	}
+}
+
+// A regular file at the handovers path: Windows reports the path
+// as not found, so there is no handover; Linux and macOS report
+// the directory read failure.
+func TestLatestFile_DirIsFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "handovers")
+	if err := os.WriteFile(path, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, ok, err := handover.LatestFile(path)
+	if ok {
+		t.Fatal("LatestFile reported a handover for a regular file")
+	}
+	if runtime.GOOS == "windows" {
+		if err != nil {
+			t.Fatalf("want a nil error on Windows; got %v", err)
+		}
+		return
+	}
+	want := errHandover.ReadHandoversDir(errors.New("")).Error()
+	if err == nil || !strings.HasPrefix(err.Error(), want) {
+		t.Fatalf("want an error starting %q; got %v", want, err)
 	}
 }

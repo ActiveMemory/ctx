@@ -50,6 +50,10 @@ agent:
 
     Use --budget to set token budget (default from .ctxrc or 8000).
     Use --format to choose between Markdown (md) or JSON output.
+    Use --include-handover to add the newest handover from
+    .context/handovers/, headed by its source line (default from .ctxrc
+    agent_include_handover). A handover written on another branch is
+    skipped with a warning.
 
     Cooldown (for hooks and automation):
       --session identifies the caller (e.g., $PPID). Without it, cooldown
@@ -61,6 +65,7 @@ agent:
       ctx agent --budget 4000                # Smaller context packet
       ctx agent --format json                # JSON output for programmatic use
       ctx agent --session $PPID              # Cooldown scoped to calling process
+      ctx agent --include-handover           # Packet with the newest handover
   short: Print AI-ready context packet
 change:
   long: |-
@@ -720,11 +725,24 @@ loop:
     a completion signal is detected. This enables iterative development where
     the AI can build on its previous work.
 
+    Use --regime to carry state between iterations: eocc (End-of-Conversation
+    Compaction) adds the ctx agent packet with the newest handover to each
+    iteration and has the agent write a handover before it exits; sac
+    (Single-Action Compaction) also limits each iteration to one action. In
+    both, the completion signal must stand alone on its own line, wrapped at
+    most in whitespace and the Markdown markers *, _ and `, and a non-zero
+    exit of the AI tool prints a warning without stopping the loop.
+    Use --max-turns to cap the turns of each iteration (claude only; sac
+    defaults to 4, and --max-turns 0 turns the cap off).
+
     Examples:
       ctx loop                           # Generate loop.sh for Claude
       ctx loop --tool aider              # Generate for Aider
       ctx loop --prompt TASKS.md         # Use custom prompt file
       ctx loop --max-iterations 10       # Limit to 10 iterations
+      ctx loop --regime eocc             # Write a handover every iteration
+      ctx loop --regime sac              # One action per iteration
+      ctx loop --max-turns 10            # Cap claude turns per iteration
       ctx loop -o my-loop.sh             # Output to custom file
   short: Generate a Ralph loop script
 mcp:
@@ -1923,10 +1941,12 @@ handover:
     Manage per-session handover artifacts under .context/handovers/.
 
     The handover is the former-agent-to-next-agent execution brief created
-    at session end by /ctx-wrap-up (or mid-session EoCC checkpoints) and
-    read at session start by /ctx-remember and ctx agent. Filenames are
-    timestamped (<TS>-<slug>.md) so concurrent agent runs never overwrite
-    each other. Subcommands:
+    at session end by /ctx-wrap-up, or at a mid-session End-of-Conversation
+    Compaction (EoCC) checkpoint, and read at session start by
+    /ctx-remember through ctx agent --include-handover, which leaves out
+    a handover written on another branch. Filenames are timestamped
+    (<TS>-<slug>.md) so concurrent agent runs never overwrite each other.
+    Subcommands:
       write    Write a per-session handover artifact
 
     Examples:
@@ -1944,9 +1964,10 @@ handover.write:
     Requires --summary and --next, rejecting empty and placeholder
     values. --facts, --verified and --dead-ends complete the execution
     brief; each omitted one is left out of the handover and named in a
-    warning. By default, folds closeouts that postdate the latest
-    handover and archives them under .context/archive/closeouts/.
-    --no-fold skips the fold (mid-session checkpoint).
+    warning. By default, folds every closeout still queued under
+    .context/ingest/closeouts/ and archives them under
+    .context/archive/closeouts/. --no-fold skips the fold (mid-session
+    checkpoint); the queue keeps its closeouts for the next fold.
 
     Examples:
       ctx handover write "Cursor Hooks deep dive" \

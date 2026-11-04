@@ -10,9 +10,12 @@ icon: lucide/scroll-text
 Writes the per-session handover under
 `.context/handovers/<TS>-<slug>.md`: a former-agent-to-next-agent
 note created at session end by `/ctx-wrap-up` and read at
-session start by `/ctx-remember`. When `.context/kb/` exists,
-the writer additionally folds postdated closeouts into the
-handover's `## Folded Closeouts` section and archives them.
+session start by `/ctx-remember` (through
+`ctx agent --include-handover`, which leaves out a handover
+written on another branch). When `.context/kb/` exists,
+the writer additionally folds every closeout still queued under
+`.context/ingest/closeouts/` into the handover's
+`## Folded closeouts` section and archives them.
 
 ### `ctx handover write <title>`
 
@@ -32,7 +35,8 @@ ctx handover write "Cursor Hooks deep dive" \
 | `--summary` | What happened this session (past tense, retaining core goal). Placeholder values (`TBD`, `see chat`, `n/a`, `none`) are rejected. |
 | `--next`    | What the next agent should do FIRST (future tense, specific, with completion criteria). Same placeholder rejection.               |
 
-**Recommended flags** (written verbatim; the section of a flag
+**Recommended flags** (written verbatim, except that a code fence
+a field leaves open is closed at its end; the section of a flag
 left empty is omitted):
 
 | Flag          | Description                                                                                      |
@@ -67,8 +71,10 @@ given; `## Next session`; optionally `## Highlights`,
 agent runs never overwrite one another's handover.
 
 **Side effect** (when `--no-fold` is absent and `.context/kb/`
-exists): closeouts that postdate the latest handover are
-folded into the new handover and **physically archived** under
+exists): closeouts still queued under
+`.context/ingest/closeouts/` (including closeouts written before
+an earlier `--no-fold` checkpoint) are folded into the new
+handover and **physically archived** under
 `.context/archive/closeouts/`.
 
 ### How to Trigger

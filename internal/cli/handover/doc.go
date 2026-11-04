@@ -9,7 +9,7 @@
 //
 // `ctx handover write` is the per-session handover writer for
 // the ctx knowledge-base editorial pipeline (Phase KB). It
-// folds postdated closeouts into the new handover by default
+// folds every queued closeout into the new handover by default
 // and archives the source closeouts; `--no-fold` skips the
 // fold for mid-session checkpoints.
 //

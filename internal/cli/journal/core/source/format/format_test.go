@@ -751,3 +751,12 @@ func TestFormatJournalEntryPart_Entrypoint(t *testing.T) {
 		t.Error("cli entrypoint should be omitted")
 	}
 }
+
+func TestSessionMatchLines_FullID(t *testing.T) {
+	for _, id := range []string{"a1", "01a03001-0374-7603-8c61-787b22366b4f"} {
+		lines := SessionMatchLines([]*entity.Session{{ID: id}})
+		if len(lines) != 1 || !strings.Contains(lines[0], "("+id+")") {
+			t.Errorf("SessionMatchLines(%q) = %q, want full ID", id, lines)
+		}
+	}
+}

@@ -28,8 +28,9 @@ import (
 //   - --tool, -t: AI tool - claude, aider, or generic (default "claude")
 //   - --regime, -r: Context regime - standard, eocc, or sac
 //     (default "standard")
-//   - --max-turns: Max turns per iteration (default 0; 2 for sac on claude)
-//   - --max-iterations, -n: Maximum iterations, 0 for unlimited (default 0)
+//   - --max-turns: Max turns per iteration, claude only; 0 for no
+//     cap (default: 4 for sac, no cap otherwise)
+//   - --max-iterations, -M: Maximum iterations, 0 for unlimited (default 0)
 //   - --completion, -c: Completion signal to detect
 //     (default "SYSTEM_CONVERGED")
 //   - --output, -o: Output script filename (default "loop.sh")
@@ -54,6 +55,10 @@ func Cmd() *cobra.Command {
 		Long:    long,
 		Example: desc.Example(cmd.DescKeyLoop),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if !cmd.Flags().Changed(cFlag.MaxTurns) &&
+				regime == loop.RegimeSAC && tool == loop.DefaultTool {
+				maxTurns = loop.DefaultSACMaxTurns
+			}
 			return Run(
 				cmd, promptFile, tool, regime, maxTurns,
 				maxIterations, completionMsg, outputFile,

@@ -188,6 +188,7 @@ from customization. These are the primary targets for override.
 | check-ceremonies    | remember   | Start-of-session ceremony                |
 | check-ceremonies    | wrapup     | End-of-session ceremony                  |
 | check-context-size  | checkpoint | Context capacity warning                 |
+| check-context-size  | eocc       | End-of-Conversation Compaction handoff   |
 | check-context-size  | oversize   | Injection oversize nudge                 |
 | check-context-size  | window     | Context window usage warning (>80%)      |
 | check-journal       | both       | Unimported sessions + unenriched entries |
@@ -226,6 +227,7 @@ them, but `edit` will warn you first.
 |--------------------------|------------------------|------------------------------------------------|
 | check-freshness          | stale                  | `{{.StaleFiles}}`                              |
 | check-context-size       | checkpoint             | *(none)*                                       |
+| check-context-size       | eocc                   | `{{.TokenCount}}`, `{{.Threshold}}`            |
 | check-context-size       | oversize               | `{{.TokenCount}}`                              |
 | check-context-size       | window                 | `{{.TokenCount}}`, `{{.Percentage}}`           |
 | check-ceremonies         | both, remember, wrapup | *(none)*                                       |

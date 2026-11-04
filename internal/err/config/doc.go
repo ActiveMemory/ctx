@@ -16,9 +16,11 @@
 //
 //   - **Profile / tool validation**: the user
 //     specified an unknown profile or unsupported
-//     AI tool. Constructors: [UnknownProfile],
-//     [InvalidTool], [UnsupportedTool],
-//     [UnknownUpdateType].
+//     AI tool, or an invalid loop flag. Constructors:
+//     [UnknownProfile], [InvalidTool],
+//     [UnsupportedTool], [UnknownUpdateType],
+//     [InvalidRegime], [NegativeMaxTurns],
+//     [MaxTurnsUnsupported].
 //   - **Settings files**: the local or golden
 //     settings file is missing, or marshaling
 //     failed. Constructors: [SettingsNotFound],

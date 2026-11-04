@@ -2380,7 +2380,7 @@ start time, duration, turn count, and token usage.</p>
 </tr>
 <tr>
 <td><code>--grep</code></td>
-<td>Search session turns matching a regex pattern</td>
+<td>Search session turns for case-insensitive literal text</td>
 </tr>
 <tr>
 <td><code>--max-chars</code></td>
@@ -2396,22 +2396,37 @@ start time, duration, turn count, and token usage.</p>
 </tr>
 </tbody>
 </table>
-<p>The session ID can be a full UUID, partial match, or session slug name.</p>
+<p>The session ID can be a full UUID, partial match, or session slug name.
+An exact session ID always wins over prefix and slug matches.</p>
 <p>When <code>--turns</code> is passed, output begins and ends with a continuation header:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>[session abc12345 turns 1:8 of 42] next: ctx journal source --show abc12345 --turns 9:23
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>[session abc12345-6789-4def-8abc-0123456789ab turns 1:8 of 42 | 5873 chars] next: ctx journal source --show abc12345-6789-4def-8abc-0123456789ab --turns 9:23
 </span></code></pre></div>
-<p>If <code>--max-chars</code> (default <code>6000</code> in <code>--turns</code> mode) is reached before <code>&lt;end&gt;</code>,
-rendering stops on a turn boundary and the <code>next:</code> pointer starts at the first
-unrendered turn. When <code>--grep</code> and <code>--turns</code> are combined, only turns within
-the slice are searched.</p>
+<p>If <code>--max-chars</code> (default <code>6000</code> in <code>--turns</code> mode, counted in characters) is
+reached before <code>&lt;end&gt;</code>, rendering stops on a turn boundary and the <code>next:</code>
+pointer starts at the first unrendered turn. A single turn longer than the
+budget is shown as its beginning and end, with a marker in place of the middle
+that gives the command for the whole turn (<code>--turns N --max-chars 0</code>). The
+<code>next:</code> command and the <code>--grep</code> hint repeat <code>--all-projects</code> and a
+non-default <code>--max-chars</code>. When <code>--grep</code> and <code>--turns</code> are combined, only
+turns within the slice are searched.</p>
+<p>With <code>--grep</code>, each match is one line: turn, role, time, the <code>--turns</code> window
+around it, and a snippet of at most 200 characters that starts just before the
+match. <code>--max-chars</code> (default <code>6000</code>) caps this list too. At least one match is
+always shown, and a cut list ends with the number of matches left out and a
+<code>next:</code> command that lists the rest: it names the session by its full ID (so a
+newer session cannot take over an implicit <code>--latest</code>), repeats the query in
+single quotes for a POSIX shell, and repeats <code>--all-projects</code> and a non-default
+<code>--max-chars</code>.</p>
+<p>An invalid <code>--turns</code> or a negative <code>--max-chars</code> is rejected before the session
+is looked up, so no session metadata is printed.</p>
 <p><strong>Example</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>gleaming-wobbling-sutherland
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>--latest
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123<span class="w"> </span>--grep<span class="w"> </span><span class="s2">"EoCC|handover"</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--latest
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123<span class="w"> </span>--grep<span class="w"> </span>handover
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123<span class="w"> </span>--turns<span class="w"> </span><span class="m">1</span>:15
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123<span class="w"> </span>--turns<span class="w"> </span><span class="m">16</span>:30<span class="w"> </span>--max-chars<span class="w"> </span><span class="m">8000</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>--latest<span class="w"> </span>--full
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--latest<span class="w"> </span>--full
 </span></code></pre></div>
 <h4 id="ctx-journal-import"><code>ctx journal import</code><a class="headerlink" href="#ctx-journal-import" title="Permanent link">&para;</a></h4>
 <p>Import sessions to editable journal files in <code>.context/journal/</code>.</p>

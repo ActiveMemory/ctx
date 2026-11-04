@@ -98,4 +98,7 @@ const (
 	// DescKeyCheckContextSizeSilencedEoCCLog is the text key for check
 	// context size silenced EoCC log messages.
 	DescKeyCheckContextSizeSilencedEoCCLog = "check-context-size.silenced-eocc-log"
+	// DescKeyCheckContextSizeSkippedEoCCLog is the text key for check
+	// context size skipped EoCC log messages.
+	DescKeyCheckContextSizeSkippedEoCCLog = "check-context-size.skipped-eocc-log"
 )

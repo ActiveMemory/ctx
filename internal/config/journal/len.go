@@ -23,9 +23,6 @@ const (
 	// SessionIDShortLen is the prefix length for short session IDs
 	// in summary output.
 	SessionIDShortLen = 8
-	// SessionIDHintLen is the prefix length for session IDs in
-	// disambiguation hints (longer than short for uniqueness).
-	SessionIDHintLen = 12
 	// DefaultSelectiveMaxChars is the default character budget for
 	// selective turn reading (--turns / --grep) in journal source.
 	DefaultSelectiveMaxChars = 6000

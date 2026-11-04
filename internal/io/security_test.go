@@ -7,6 +7,7 @@
 package io
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -86,5 +87,23 @@ func TestSafeWriteFileAtomic_AppliesPerm(t *testing.T) {
 	}
 	if got := info.Mode().Perm(); got != 0o600 {
 		t.Errorf("perm = %o, want 0600", got)
+	}
+}
+
+func TestSafeWriteNewFile_RefusesExisting(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "h.md")
+	if err := SafeWriteNewFile(target, []byte("first"), 0o600); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	err := SafeWriteNewFile(target, []byte("second"), 0o600)
+	if !errors.Is(err, os.ErrExist) {
+		t.Fatalf("want os.ErrExist; got %v", err)
+	}
+	got, readErr := os.ReadFile(target)
+	if readErr != nil {
+		t.Fatalf("read back: %v", readErr)
+	}
+	if string(got) != "first" {
+		t.Errorf("existing file changed: %q", got)
 	}
 }

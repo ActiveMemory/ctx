@@ -64,6 +64,20 @@ For significant decisions:
 
 -->
 
+## [2026-12-08-090439] The closeouts queue, not a handover time cursor, decides what a handover folds
+
+**Status**: Accepted
+
+**Context**: A folding handover took only the closeouts whose generated-at was later than the newest handover's (handover.Latest plus a timestamp filter in the closeout package), and /ctx-remember compared the same timestamps. The fold archives every closeout it consumes, so .context/ingest/closeouts/ already held exactly the passes no handover had folded, and the time cursor drifted from that state. A closeout was orphaned whenever its timestamp was not after the cursor: written before a --no-fold checkpoint, written in the same second as the newest handover, malformed and fixed after a fold skipped it, or left queued by a partial archive failure.
+
+**Decision**: The closeouts queue, not a handover time cursor, decides what a handover folds
+
+**Rationale**: Archived means folded and queued means unfolded, so the queue is the single source of truth and the cursor was duplicate state. Consuming the whole queue fixes all four orphaning cases with no schema change and no migration, deletes handover.Latest and the closeout timestamp filter, and spares the skills any date comparison. A kind field marking checkpoint handovers was rejected: it still needs a rule for legacy checkpoints and leaves the same-second, malformed-then-fixed and partial-archive cases open. This reverses the original design, in which the handover time cursor was the source of truth (specs/kb-editorial-pipeline.md).
+
+**Consequence**: A handover written without --no-fold folds and archives every closeout still under .context/ingest/closeouts/, and /ctx-remember reads every closeout still there. --no-fold still consumes nothing; its closeouts wait for the next folding handover. The first folding handover after the upgrade folds any closeouts the cursor had orphaned, all at once. A closeout that fails to archive stays queued and is listed again by the next fold: a duplicate, not a loss. Spec: specs/handover-execution-brief.md.
+
+---
+
 ## [2026-11-30-221058] OpenCode 2 plugin keeps the context pointer in a session instruction entry written on the first prompt, with no compaction hook and no session.created subscription
 
 **Status**: Accepted
@@ -92,17 +106,17 @@ For significant decisions:
 
 ---
 
-## [2026-11-04-230927] SSSM Short-Context Semantic State Regime (EoCC, SAC, and Execution Brief Handovers)
+## [2026-11-04-230927] Short-Context Semantic State Regime (End-of-Conversation Compaction, Single-Action Compaction, and Execution Brief Handovers)
 
 **Status**: Accepted
 
-**Context**: Belcak et al. (arXiv:2611.05306, NVIDIA 2026) show that long-context agent traces suffer from attention dilution and O(N^2) KV-cache growth, while End-of-Conversation Compaction (EoCC) into a 5-field execution brief (task summary, established facts, applied changes & verification, dead ends, next steps) at ~16k-20k tokens plus selective reading matches or beats full-context performance. In ctx, handover write only required --summary and --next, ctx agent did not surface the latest handover after compaction, ctx journal source dumped whole sessions without turn-range or grep slicing, and ctx loop had no bounded EoCC/SAC state-reset mode.
+**Context**: Belcak et al. (arXiv:2611.05306, NVIDIA 2026) show that long-context agent traces suffer from attention dilution and O(N^2) KV-cache growth, while End-of-Conversation Compaction (EoCC) into a 5-field execution brief (task summary, established facts, applied changes & verification, dead ends, next steps) at 18K-36K tokens plus selective reading matches or beats full-context performance. In ctx, handover write took only --summary and --next (plus --highlights and --open-questions), with no place for established facts, verification or dead ends; check-context-size nudged only at 60% and 90% of the window, far past that range on 200K and 1M models; ctx agent did not surface the latest handover after compaction; ctx journal source dumped whole sessions without turn-range or grep slicing; and ctx loop had no bounded EoCC or Single-Action Compaction (SAC) state-reset mode.
 
-**Decision**: SSSM Short-Context Semantic State Regime (EoCC, SAC, and Execution Brief Handovers)
+**Decision**: Short-Context Semantic State Regime (End-of-Conversation Compaction, Single-Action Compaction, and Execution Brief Handovers)
 
-**Rationale**: Adding the 5-field execution brief to ctx handover write (--summary, --facts, --verified, --dead-ends, --next) prevents lossy prose handovers and stops agents from repeating dead ends after compaction. Surfacing the latest handover as Tier 1.5 in ctx agent (and fixing OpenCode session.compacting to run ctx agent --budget 4000) closes the EoCC loop across harnesses without LLM calls inside ctx. Adding --turns, --grep, and --max-chars to ctx journal source provides selective reading over past transcripts, and adding --regime standard|eocc|sac with --max-turns to ctx loop enables bounded-context autonomous loops.
+**Rationale**: Adding the 5-field execution brief to ctx handover write (--summary, --facts, --verified, --dead-ends, --next) prevents lossy prose handovers and stops agents from repeating dead ends after compaction. An eocc_threshold_tokens nudge in check-context-size (off by default) asks for that brief at an absolute token count, which the 60% checkpoint cannot express. Letting ctx agent carry the newest handover when asked (--include-handover or agent_include_handover), headed by its source line and skipped when written on another branch, gives the eocc/sac loop the brief in every iteration's packet without LLM calls inside ctx (and adding ctx agent --budget 4000 next to ctx system bootstrap in the OpenCode 1 session.compacting hook brings the packet to OpenCode 1 compaction). It is opt-in because hooks and plugins assemble a packet at every session start (Claude Code on every tool call), where the newest handover is often from an earlier session or another branch and would take up to 15% of every budget. Adding --turns, --grep, and --max-chars to ctx journal source provides selective reading over past transcripts, and adding --regime standard|eocc|sac with --max-turns to ctx loop enables bounded-context autonomous loops.
 
-**Consequence**: --summary and --next stay required and placeholder-checked; --facts, --verified and --dead-ends are recommended, written verbatim and omitted when empty, and the CLI warns on stderr when one is missing, so callers written before the brief keep working. ctx agent includes the latest handover by default (--no-handover opts out). ctx journal source remains unchanged when no selective-reading flags are passed. ctx loop --regime standard remains byte-identical to existing output.
+**Consequence**: --summary and --next stay required and placeholder-checked; --facts, --verified and --dead-ends are recommended, written verbatim and omitted when empty, and the CLI warns on stderr when one is missing, so callers written before the brief keep working. The EoCC nudge reads only the Claude Code session transcript; it fires once per climb over the threshold, re-arms on a nonzero reading back under it (for example after /compact), is skipped and logged when the session starts at or above the threshold, and takes the 60% checkpoint's place, consuming its guard, only when both are due on the same turn; it asks for a ctx handover write --no-fold brief that a fresh session resumes with /ctx-remember. ctx agent includes the newest handover only with --include-handover or agent_include_handover, labelled with its source line and skipped with a warning when it was written on another branch or cannot be read; the eocc/sac loop passes the flag, other hooks and plugins honour the rc key, and an interactive session resumes from a brief with /ctx-remember. OpenCode 2 is unchanged: it has no compaction hook, per [2026-11-30-221058]; its ctx instruction entry and AGENTS.md tell the agent to run ctx agent, which carries the handover when agent_include_handover is set, and /ctx-remember reads it in full. ctx journal source remains unchanged when no selective-reading flags are passed, and --grep matches case-insensitive literal text, so nothing is compiled at run time. ctx loop --regime standard remains byte-identical to existing output.
 
 ---
 

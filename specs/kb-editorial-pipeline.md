@@ -18,6 +18,13 @@
 > could conflict: frozen contracts in `docs/` > recorded decisions
 > in `DECISIONS.md` > the brief at `ideas/003-...` > inference
 > labeled `TBD` here. Do not invert.
+>
+> Fold rule (2026-12-08): a folding handover takes every closeout
+> still queued under `.context/ingest/closeouts/`; the earlier
+> time cursor (the newest handover's `generated-at`) is gone. See
+> DECISIONS.md "The closeouts queue, not a handover time cursor,
+> decides what a handover folds" and
+> `specs/handover-execution-brief.md`.
 
 ## Problem
 
@@ -86,9 +93,12 @@ The shape:
 
 Pair the editorial pipeline with a per-session **handover
 artifact**. The closeout/fold mechanism is the integration
-point: every editorial pass writes a closeout with
-`generated-at` frontmatter; the next `/ctx-handover` folds
-postdated closeouts and archives the sources.
+point: every editorial pass queues a closeout under
+`.context/ingest/closeouts/`; the next folding `/ctx-handover`
+folds every closeout still queued and archives the sources.
+Archiving is what marks a closeout folded, so the queue holds
+exactly the passes no handover has consumed, including those
+written before a `--no-fold` checkpoint.
 
 **Two organizing principles** (carried forward verbatim from
 the brief because they explain why this is rationally bold
@@ -179,18 +189,20 @@ fold KB state into the readback."
 5. `/ctx-handover` (wrap-up's handover step) collects
    `--summary` (past tense, what happened) and `--next`
    (future tense, specific first action), runs
-   `ctx handover write`, which folds postdated closeouts into
+   `ctx handover write`, which folds every closeout still
+   queued under `.context/ingest/closeouts/` into
    `## Folded closeouts`, archives the source closeouts to
    `.context/archive/closeouts/`, and writes
    `.context/handovers/<TS>-<slug>.md`. The filename is
    timestamped so concurrent agent runs never overwrite one
    another.
-6. User opens a fresh session next morning. The session-start
-   hook reads the latest handover. User asks "do you
-   remember?". `/ctx-remember` reads canonical files +
-   latest handover + any closeouts whose `generated-at`
-   postdates the handover (none, in the happy case) and
-   presents structured readback citing Summary + Next session.
+6. User opens a fresh session next morning and asks "do you
+   remember?". `/ctx-remember` reads canonical files + the
+   latest handover (through `ctx agent --include-handover`,
+   which leaves it out when another branch wrote it) + every
+   closeout still queued (none, in the happy case: the
+   wrap-up's handover folded them) and presents structured
+   readback citing Summary + Next session.
 7. User runs `ctx kb site serve` to browse the rendered KB at
    `localhost:8000`. Render output lands in `.context/site/kb/`
    via a shell-out to `zensical` (already used for
@@ -352,8 +364,8 @@ Document the life-stage call in the closeout's frontmatter
 | Empty `grounding-sources.md` on `ctx kb ground` | Skill prompts once for sources before running; `NONE` on a line is a per-pass skip (re-prompts next invocation). |
 | Concurrent ingest writers producing duplicate `EV-###` | Doctor advisory detects duplicates on next `ctx doctor` run; LLM cleanup pass renumbers and rewrites cross-references (P1). Documented as single-writer convention. |
 | Temporal misordering: ingest today's transcript before last week's | Pipeline detects date-stamped filename; demotion policy applies temporal-precedence rule (newer-occurred carries forward over older-occurred even if older was extracted later); doctor warns when `dated:` source has rows missing `occurred:`. |
-| Mid-session checkpoint via handover | `ctx handover write --no-fold` writes the handover without consuming closeouts (rare; default is fold). |
-| Session aborted before wrap-up | Closeouts stay in place; next session's `/ctx-remember` reads handover **plus** unfolded postdated closeouts. Editorial work survives. |
+| Mid-session checkpoint via handover | `ctx handover write --no-fold` writes the handover without consuming closeouts (default is fold); they stay queued and the next folding handover takes them. |
+| Session aborted before wrap-up | Closeouts stay in place; next session's `/ctx-remember` reads handover **plus** every closeout still queued. Editorial work survives. |
 | Mid-pass mode-switching detected | Skill aborts with partial closeout citing the mismatch; recommends re-invocation under the correct mode. **Never** silent-switches. |
 | Cold-reader rubric returns `Result: fail` | Pass reports `topic-page: deferred` AND `validation: deferred (cold-reader orientation failed)`; ledger advances to `topic-page-drafted` (not `comprehensive`); closeout names which rubric items returned `no`. |
 | Adjacency pre-flight surfaces zero matches | Closeout records explicit *"no incomplete adjacent topics surfaced"* and response-contract field reads `none surfaced`. Silence is not allowed. |
@@ -485,11 +497,12 @@ Trigger phrases (per-skill):
 summary before delegating. KB presence affects what gets
 folded, not whether the handover is written.
 
-`/ctx-remember` skill is updated to: always read the latest
-handover (orthogonal to KB; it is the former-agent-to-next-agent
-note left by the previous wrap-up); when `.context/kb/`
-exists, additionally fold any postdated unfolded closeouts
-into the readback.
+`/ctx-remember` skill is updated to: read the latest handover
+(orthogonal to KB; it is the former-agent-to-next-agent note
+left by the previous wrap-up) through
+`ctx agent --include-handover`, which leaves out one written on
+another branch; and read every closeout still queued under
+`.context/ingest/closeouts/` into the readback.
 
 ## Implementation
 
@@ -502,8 +515,8 @@ into the readback.
 | `internal/cli/handover/` | **NEW**: parent + `cmd/write/cmd.go`. `MarkFlagRequired` on `--summary`, `--next` with placeholder rejection (Phase SK pattern, already in `internal/validate/`). |
 | `internal/cli/kb/` | **NEW**: parent `cmd.go`, `doc.go`, `run.go`. Subcommand subdirs: `cmd/ingest/`, `cmd/ask/`, `cmd/sitereview/`, `cmd/ground/`, `cmd/note/`, `cmd/topicnew/`, `cmd/reindex/`, `cmd/site/build/`, `cmd/site/serve/`, `cmd/site/customize/`. Refuse-on-empty for ingest/ask/ground. |
 | `internal/cli/kb/core/` | **NEW**: shared helpers (`path/path.go` for KB path constants, `passmode/` for mode declaration + validation, `circuitbreaker/`, `ledger/` for source-coverage state machine, `adjacency/`, `coldreader/`, `lifestage/`). |
-| `internal/write/handover/` | **NEW**: `WriteHandover`, `LatestHandoverCursor`, `UnconsumedCloseouts`, `ArchiveCloseouts`. Mirrors the upstream shape. |
-| `internal/write/closeout/` | **NEW**: `WriteCloseout` with required frontmatter (`sha`, `branch`, `mode`, `pass-mode`, `life-stage`, `generated-at`); cursor-extracting reader. |
+| `internal/write/handover/` | **NEW**: `Write` (folds every queued closeout unless `Entry.NoFold`, set by `--no-fold`), `LatestFile`. Mirrors the upstream shape. |
+| `internal/write/closeout/` | **NEW**: `Write` with required frontmatter (`sha`, `branch`, `mode`, `pass-mode`, `life-stage`, `generated-at`); queue reader (`List`) returning every closeout still queued, malformed ones apart; `Archive`. |
 | `internal/write/kb/` | **NEW**: per-artifact writers (evidence-index append-never-renumber; glossary; contradictions; outstanding-questions; domain-decisions; timeline; source-map; relationship-map; source-coverage state-machine API); demotion API; `EvidenceRow` includes `occurred:` field; `TopicScaffold` writer (called only by `ctx kb topic new`). |
 | `internal/cli/initialize/core/kb/` | **NEW**: scaffolding helper for `ctx init` to lay down `.context/kb/topics/.gitkeep`, `.context/ingest/`, `.context/handovers/`, `.context/site/`. |
 | `internal/cli/initialize/cmd/root/cmd.go` | Modify: add `--upgrade` flag (idempotent on byte-identical content; refuse on divergent). |
@@ -519,7 +532,7 @@ into the readback.
 | `internal/assets/claude/skills/ctx-kb-ground/SKILL.md` | **NEW**: external grounding; reads `grounding-sources.md`. |
 | `internal/assets/claude/skills/ctx-kb-note/SKILL.md` | **NEW**: lightweight capture. |
 | `internal/assets/claude/skills/ctx-wrap-up/SKILL.md` | Modify: branch on `.context/kb/` existence; mandatorily drive `/ctx-handover` as final step. |
-| `internal/assets/claude/skills/ctx-remember/SKILL.md` | Modify: read latest handover + any postdated unfolded closeouts; fold KB state into readback if `.context/kb/` exists. |
+| `internal/assets/claude/skills/ctx-remember/SKILL.md` | Modify: read latest handover (through `ctx agent --include-handover`, skipped when another branch wrote it) + every closeout still queued; fold KB state into readback if `.context/kb/` exists. |
 | `internal/cli/doctor/core/advisory.go` (or equivalent) | Extend: duplicate-`EV-###` detection; `dated:` sources missing `occurred:` check; malformed-closeout-frontmatter detection; **source-coverage-ledger-mismatch** detection (row's Updated vs. file mtime); **closeout-missing-pass-mode-body-block** detection; **illegal-ledger-state-transition** detection. |
 | `internal/cli/setup/cmd.go` | Already walks skills dir; new skill subdirs picked up automatically. |
 | `internal/cli/wrapup/run.go` (or equivalent) | Modify: `if KBExists() { printPendingCloseouts; printOutstandingQuestionsCount }`. Mandatory handover wording remains in skill, not CLI. |
@@ -537,23 +550,23 @@ func RequireGitTree(projectRoot string) error
 type HeadRef struct{ SHA, Branch string }
 func ResolveHead(projectRoot string) (HeadRef, error) // honors CTX_TASK_COMMIT, GITHUB_SHA
 
-// internal/write/handover/handover.go
-type HandoverEntry struct {
-    Title           string
-    Summary         string
-    Next            string
-    Highlights      string
-    OpenQuestions   string
-    Commit          string
-    Branch          string
-    FoldedCloseouts []closeout.File
+// internal/write/handover/types.go, write.go
+type Entry struct {
+    Title, Summary, Facts, Verified, DeadEnds, Next string
+    Highlights, OpenQuestions, CommitOverride       string
+    NoFold                                          bool
 }
-func WriteHandover(projectRoot string, e HandoverEntry) (Result, error)
-func LatestHandoverCursor(projectRoot string) (cursor time.Time, file string, err error)
-func UnconsumedCloseouts(projectRoot string, cursor time.Time) (consumed []closeout.File, malformed []string, err error)
-func ArchiveCloseouts(projectRoot string, files []closeout.File) error
+type Result struct {
+    File               File
+    FoldedCloseouts    []closeout.File
+    MalformedCloseouts []string
+}
+// Folds every closeout closeout.List returns (the whole queue,
+// no time cursor) unless entry.NoFold is set, then archives
+// them with closeout.Archive.
+func Write(handoversDir, closeoutsDir, archiveDir, projectRoot string, entry Entry) (Result, error)
 
-// internal/write/closeout/closeout.go
+// internal/write/closeout/types.go, write.go, read.go, archive.go
 type Frontmatter struct {
     SHA, Branch, Mode, PassMode, LifeStage string
     GeneratedAt                             time.Time
@@ -563,7 +576,11 @@ type File struct {
     Frontmatter Frontmatter
     Body        string
 }
-func WriteCloseout(projectRoot, mode, passMode, lifeStage string, body string) (File, error)
+func Write(closeoutsDir, projectRoot, mode, passMode, lifeStage, body string) (File, error)
+// List returns every closeout still queued under closeoutsDir;
+// archiving one is what marks it folded.
+func List(closeoutsDir string) (queued []File, malformed []string, err error)
+func Archive(archiveDir string, files []File) error
 
 // internal/write/kb/evidence.go
 type EvidenceRow struct {
@@ -693,8 +710,10 @@ from PATH per the existing journal-site convention.
   override via `CTX_TASK_COMMIT`; `GITHUB_SHA` honored only
   with `GITHUB_ACTIONS=true`.
 - `internal/write/handover/handover_test.go`:
-  `WriteHandover` happy path; rejects empty summary/next;
-  rejects placeholder bodies; closeout fold cursor logic;
+  `handover.Write` happy path; rejects empty summary/next;
+  rejects placeholder bodies; the fold takes every queued
+  closeout, including one written before a `--no-fold`
+  checkpoint;
   archive moves files atomically.
 - `internal/write/closeout/closeout_test.go`: frontmatter
   parse (all required fields including `pass-mode`,

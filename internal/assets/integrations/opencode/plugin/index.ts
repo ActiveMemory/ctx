@@ -19,8 +19,8 @@
 // agent-side ctx commands to resolve.
 // ctx also requires the project to be a git worktree
 // (specs/require-git.md): in a non-git directory `ctx system
-// bootstrap` exits 1, so the compaction-preservation branch and
-// the session.created bootstrap deliberately no-op there.
+// bootstrap` and `ctx agent` exit 1, so the compaction-preservation
+// branch and the session.created calls deliberately no-op there.
 // Stdin-reading ctx hooks are invoked with `< /dev/null` so a
 // host-held pipe can never cost the 2s stdin-read timeout per call.
 // All ctx.$ invocations use .nothrow().quiet(): nothrow swallows
@@ -39,9 +39,10 @@
 // because its background service can hold a stale PATH; OpenCode 1
 // is started from the user's shell and has the current one.
 // specs/opencode-v2-ctx-binary.md)
-// experimental.session.compacting pushes to output.context (does
-// NOT set output.prompt) so it composes additively with other
-// compaction-aware plugins like oh-my-openagent.
+// experimental.session.compacting pushes the bootstrap output and
+// the agent packet to output.context (does NOT set output.prompt)
+// so it composes additively with other compaction-aware plugins
+// like oh-my-openagent.
 // If the upstream renames a hook or changes a signature, the
 // corresponding branch silently no-ops; verify against the
 // OpenCode plugin SDK type definitions when bumping.
@@ -149,9 +150,16 @@ export default (async (ctx) => {
         await callCtxHook(["system", "check-task-completion"])
       }
     },
+    // Compaction keeps the bootstrap output (context_dir and the rules)
+    // and adds the agent packet. The packet carries the newest handover
+    // only when .ctxrc sets agent_include_handover: true.
     "experimental.session.compacting": async (_input, output) => {
-      const result = await callCtx(["agent", "--budget", "4000"])
-      if (result !== undefined && result.exitCode === 0) {
+      const results = [
+        await callCtx(["system", "bootstrap"]),
+        await callCtx(["agent", "--budget", "4000"]),
+      ]
+      for (const result of results) {
+        if (result === undefined || result.exitCode !== 0) continue
         const text = result.stdout.toString().trim()
         if (text.length > 0) {
           output.context.push(`ctx context state (preserved across compaction):\n${text}`)

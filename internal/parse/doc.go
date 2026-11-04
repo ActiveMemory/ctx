@@ -30,6 +30,10 @@
 //     `text: ```code` without proper line spacing around
 //     the fence; this function normalizes the spacing so
 //     the renderer treats it as a code block.
+//   - **[FenceAfter](open, line)**: reads one line the way
+//     CommonMark reads code fences and returns the fence
+//     left open after it. Used by the handover writer and
+//     by `ctx agent`'s handover fitting.
 //   - **[WordSet](words)**: builds a `map[string]struct{}`
 //     from a slice for O(1) membership; used by the
 //     classifier and several lint helpers.

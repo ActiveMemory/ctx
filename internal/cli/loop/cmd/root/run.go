@@ -31,7 +31,7 @@ import (
 //   - promptFile: Path to the prompt file for the AI
 //   - tool: AI tool to use (claude, aider, or generic)
 //   - regime: Context regime (standard, eocc, or sac)
-//   - maxTurns: Per-iteration turn cap (0=tool default)
+//   - maxTurns: Per-iteration turn cap, claude only (0=no cap)
 //   - maxIterations: Maximum loop iterations (0=unlimited)
 //   - completionMsg: Signal string for loop completion
 //   - outputFile: Path for the generated script
@@ -55,6 +55,9 @@ func Run(
 	}
 	if maxTurns < 0 {
 		return config.NegativeMaxTurns()
+	}
+	if maxTurns > 0 && tool != cfgLoop.DefaultTool {
+		return config.MaxTurnsUnsupported(tool)
 	}
 
 	s, genErr := script.Generate(script.Opts{
