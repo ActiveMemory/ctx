@@ -20,6 +20,18 @@ type Entry struct {
 	// Summary records what happened this session in past tense.
 	// Required and validated non-placeholder at the CLI layer.
 	Summary string
+	// Facts records established observations separated from
+	// unverified assumptions. Optional; written verbatim;
+	// section omitted when empty.
+	Facts string
+	// Verified records applied changes and verification checks
+	// run with outcomes. Optional; written verbatim; section
+	// omitted when empty.
+	Verified string
+	// DeadEnds records failed approaches that must not be
+	// repeated. Optional; written verbatim; section omitted
+	// when empty.
+	DeadEnds string
 	// Next records what the next agent should do FIRST. Future
 	// tense, specific. Required and validated non-placeholder
 	// at the CLI layer.

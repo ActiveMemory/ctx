@@ -19,15 +19,34 @@ handover's `## Folded Closeouts` section and archives them.
 ```bash
 ctx handover write "Cursor Hooks deep dive" \
   --summary "Drafted topic-page; minted EV-018..EV-024; cold-reader passed." \
+  --facts "Hook events fire synchronously; verified in v1.0 schema." \
+  --verified "Updated topics/cursor-hooks/index.md; site-review clean." \
+  --dead-ends "No failed approaches in this stretch." \
   --next "Re-ingest the v1.1 release notes URL once you have it."
 ```
 
 **Required flags**:
 
-| Flag        | Description                                                                                              |
-|-------------|----------------------------------------------------------------------------------------------------------|
-| `--summary` | What happened this session (past tense). Placeholder values (`TBD`, `see chat`, `n/a`) are rejected.     |
-| `--next`    | What the next agent should do FIRST (future tense, specific). Same placeholder rejection.                |
+| Flag        | Description                                                                                                                        |
+|-------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `--summary` | What happened this session (past tense, retaining core goal). Placeholder values (`TBD`, `see chat`, `n/a`, `none`) are rejected. |
+| `--next`    | What the next agent should do FIRST (future tense, specific, with completion criteria). Same placeholder rejection.               |
+
+**Recommended flags** (written verbatim; the section of a flag
+left empty is omitted):
+
+| Flag          | Description                                                                                      |
+|---------------|--------------------------------------------------------------------------------------------------|
+| `--facts`     | Established facts (exact paths, symbols, observed values) separated from unverified assumptions. |
+| `--verified`  | Applied file changes and exact verification checks run with outcomes.                            |
+| `--dead-ends` | Failed approaches and obstacles that must not be repeated.                                       |
+
+When any of the three is missing, the handover is still
+written and one warning on stderr names the missing flags:
+
+```text
+warning: handover written without --facts, --verified, --dead-ends; if a skill made this call it predates the execution brief: update the ctx plugin or rerun ctx setup <tool> --write
+```
 
 **Optional flags**:
 
@@ -40,8 +59,10 @@ ctx handover write "Cursor Hooks deep dive" \
 
 **Writes**: `.context/handovers/<TS>-<slug>.md` with frontmatter
 (`sha`, `branch`, `generated-at`, `title`) and body sections
-(`## Summary`, `## Next Session`, optionally `## Highlights`,
-`## Open Questions`, `## Folded Closeouts`). The
+(`## Summary`; `## Established facts`,
+`## Applied changes and verification` and `## Dead ends` when
+given; `## Next session`; optionally `## Highlights`,
+`## Open questions`, `## Folded closeouts`). The
 `<TS>-<slug>.md` filename is timestamped so multiple concurrent
 agent runs never overwrite one another's handover.
 

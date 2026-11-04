@@ -46,6 +46,8 @@ func composeMarkdown(fm Frontmatter, body string) (string, error) {
 }
 
 // renderBody composes the handover's markdown body sections.
+// The facts, verification and dead-ends sections are omitted
+// when the writer left them empty.
 //
 // Parameters:
 //   - entry: caller-supplied content fields.
@@ -59,6 +61,18 @@ func renderBody(entry Entry, folded []entity.CloseoutFile) string {
 	sb.WriteString(token.DoubleNewline)
 	sb.WriteString(strings.TrimSpace(entry.Summary))
 	sb.WriteString(token.DoubleNewline)
+	for _, sec := range [][2]string{
+		{cfgHandover.SectionFacts, entry.Facts},
+		{cfgHandover.SectionVerified, entry.Verified},
+		{cfgHandover.SectionDeadEnds, entry.DeadEnds},
+	} {
+		if v := strings.TrimSpace(sec[1]); v != "" {
+			sb.WriteString(sec[0])
+			sb.WriteString(token.DoubleNewline)
+			sb.WriteString(v)
+			sb.WriteString(token.DoubleNewline)
+		}
+	}
 	sb.WriteString(cfgHandover.SectionNext)
 	sb.WriteString(token.DoubleNewline)
 	sb.WriteString(strings.TrimSpace(entry.Next))

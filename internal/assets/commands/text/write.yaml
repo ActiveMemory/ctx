@@ -1229,6 +1229,8 @@ write.handover.malformed-warning:
   short: "warning: %d malformed closeout(s) skipped during fold:\n"
 write.handover.malformed-line:
   short: "  %s\n"
+write.handover.brief-missing:
+  short: "warning: handover written without %s; if a skill made this call it predates the execution brief: update the ctx plugin or rerun ctx setup <tool> --write\n"
 write.kb.finding-line:
   short: "- [%s] %s\n"
 write.kb.reindexed:
