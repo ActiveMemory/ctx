@@ -85,7 +85,7 @@ type Result struct {
 	File File
 	// FoldedCloseouts lists closeouts folded into the handover
 	// and archived. Empty when NoFold is true or no closeouts
-	// were postdated.
+	// were queued.
 	FoldedCloseouts []entity.CloseoutFile
 	// MalformedCloseouts lists paths of closeout files that
 	// failed to parse during fold. Non-fatal; surfaced for the

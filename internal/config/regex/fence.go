@@ -26,6 +26,29 @@ var CodeFenceClose = regexp.MustCompile("(```+) *(\\S)")
 // tildes, optionally followed by a language tag).
 var CodeFenceLine = regexp.MustCompile("^\\s*(`{3,}|~{3,})(.*)$")
 
+// CodeFenceOpener matches a CommonMark code fence opener: up to three
+// spaces and an optional list item marker with one to four spaces
+// after it, then 3+ backticks whose info string holds no backtick, or
+// 3+ tildes. A line such as "```make test``` passed" is not one.
+//
+// Groups:
+//   - 1: the indent, list item marker and spaces, or empty
+//   - 2: the backtick run, or empty
+//   - 3: the tilde run, or empty
+var CodeFenceOpener = regexp.MustCompile(
+	"^(?:( {0,3}(?:[-*+]|[0-9]{1,9}[.)]) {1,4})| {0,3})" +
+		"(?:(`{3,})[^`]*|(~{3,}).*)$",
+)
+
+// CodeFenceCloser matches a line that can close a CommonMark code
+// fence: up to three spaces, 3+ backticks or tildes, then only spaces
+// or tabs. It closes an open fence of the same character that is no
+// longer than its run.
+//
+// Groups:
+//   - 1: the fence run
+var CodeFenceCloser = regexp.MustCompile("^ {0,3}(`{3,}|~{3,})[ \t]*$")
+
 // CodeFencePath matches file paths in Markdown backticks.
 //
 // Groups:

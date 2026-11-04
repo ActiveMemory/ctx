@@ -161,3 +161,17 @@ func NegativeMaxTurns() error {
 		desc.Text(text.DescKeyErrConfigNegativeMaxTurns),
 	)
 }
+
+// MaxTurnsUnsupported returns an error when --max-turns is set for a
+// loop tool whose generated command has no turn cap.
+//
+// Parameters:
+//   - tool: the loop tool that cannot apply the cap
+//
+// Returns:
+//   - error: "--max-turns can only be used with --tool claude (got <tool>)"
+func MaxTurnsUnsupported(tool string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrConfigMaxTurnsUnsupported), tool,
+	)
+}

@@ -140,14 +140,10 @@ func ToolUse(t entity.ToolUse) string {
 func SessionMatchLines(matches []*entity.Session) []string {
 	lines := make([]string, 0, len(matches))
 	for _, m := range matches {
-		shortID := m.ID
-		if len(shortID) > journal.SessionIDShortLen {
-			shortID = shortID[:journal.SessionIDShortLen]
-		}
 		lines = append(lines, fmt.Sprintf(
 			tpl.SessionMatch,
 			m.Slug,
-			shortID,
+			m.ID,
 			m.StartTime.Format(time.DateTimeFmt)),
 		)
 	}

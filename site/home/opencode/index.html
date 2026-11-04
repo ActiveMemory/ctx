@@ -2391,7 +2391,7 @@ do anything; it just works.</p>
 <td>Context compaction</td>
 <td><code>experimental.session.compacting</code></td>
 <td>none</td>
-<td>OpenCode 1: adds <code>ctx system bootstrap</code> output to the compaction context. OpenCode 2: nothing runs, because the instruction entry stored on the first prompt survives compaction</td>
+<td>OpenCode 1: adds <code>ctx system bootstrap</code> output and the <code>ctx agent --budget 4000</code> packet to the compaction context. OpenCode 2: nothing runs, because the instruction entry stored on the first prompt survives compaction; the entry tells the agent to run <code>ctx agent</code></td>
 </tr>
 </tbody>
 </table>
@@ -2409,15 +2409,20 @@ compaction agent summarizes older messages and drops the originals. Without
 inventory) stays available:</p>
 <ul>
 <li><strong>OpenCode 1</strong>: the plugin hooks <code>experimental.session.compacting</code> and
-  appends the bootstrap output to the compaction context on every
-  compaction, so the compressed summary retains it.</li>
+  appends the bootstrap output and the <code>ctx agent --budget 4000</code> packet
+  to the compaction context on every compaction, so the compressed
+  summary retains them.</li>
 <li><strong>OpenCode 2</strong>: the plugin stores the bootstrap output once per
   session as a session instruction entry under the key <code>ctx</code>. OpenCode 2
   keeps instruction entries in the session's instructions and carries
   them across compaction and into forked sessions itself. The plugin
   runs nothing when a session compacts, and the pointer does not depend
-  on what the summary kept.</li>
+  on what the summary kept. The packet is not pushed: the entry tells
+  the agent to run <code>ctx agent</code>.</li>
 </ul>
+<p>The packet carries the newest handover (the note a session leaves for
+the next one) only when <code>.ctxrc</code> sets <code>agent_include_handover: true</code>;
+<code>/ctx-remember</code> reads it in full.</p>
 <p>The result: the agent keeps the breadcrumbs it needs to re-read tasks,
 decisions, learnings, and conventions on demand, even though the
 original messages that loaded them are gone.</p>

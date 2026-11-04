@@ -123,6 +123,9 @@ const (
 	// DescKeyWriteJournalSourceGrepLine is the text key for a single grep
 	// match line.
 	DescKeyWriteJournalSourceGrepLine = "write.journal-source-grep-line"
+	// DescKeyWriteJournalSourceGrepTruncated is the text key for the notice
+	// that closes a --grep listing cut at the --max-chars budget.
+	DescKeyWriteJournalSourceGrepTruncated = "write.journal-source-grep-truncated"
 	// DescKeyWriteJournalSourceGrepHint is the text key for the grep
 	// follow-up --turns hint.
 	DescKeyWriteJournalSourceGrepHint = "write.journal-source-grep-hint"

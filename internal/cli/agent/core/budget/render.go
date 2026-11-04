@@ -53,10 +53,10 @@ func RenderMarkdownPacket(pkt *AssembledPacket) string {
 		sb.WriteString(nl)
 	}
 
-	// Latest Handover (Tier 1.5)
+	// Latest Handover, its headings nested one level under it
 	if pkt.Handover != "" {
 		sb.WriteString(desc.Text(text.DescKeyAgentSectionHandover) + nl)
-		sb.WriteString(pkt.Handover + nl + nl)
+		sb.WriteString(nestHeadings(pkt.Handover) + nl + nl)
 	}
 
 	// Tasks

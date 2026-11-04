@@ -194,51 +194,8 @@ func ParseLastUsageAndModel(path string) (entity.TokenInfo, error) {
 	// Scan lines in reverse for the last assistant message with usage
 	lines := bytes.Split(tail, []byte(token.NewlineLF))
 	for i := len(lines) - 1; i >= 0; i-- {
-		line := bytes.TrimSpace(lines[i])
-		if len(line) == 0 {
-			continue
-		}
-
-		// Quick check: skip lines that can't contain usage data
-		hasUsage := bytes.Contains(line, []byte(claude.FieldUsage))
-		hasInputTokens := bytes.Contains(line, []byte(claude.FieldInputTokens))
-		if !hasInputTokens {
-			continue
-		}
-
-		var msg jsonlMessage
-		if jsonErr := json.Unmarshal(line, &msg); jsonErr != nil {
-			continue
-		}
-
-		if hasUsage && msg.Message.Role == claude.RoleAssistant {
-			u := msg.Message.Usage
-			total := u.InputTokens + u.CacheCreationInputTokens +
-				u.CacheReadInputTokens
-			if total > 0 {
-				return entity.TokenInfo{
-					Tokens: total,
-					Model:  msg.Message.Model,
-				}, nil
-			}
-		}
-
-		// Antigravity reports input_tokens and cache_read_tokens as
-		// separate buckets (its own usage totals add them), so the sum
-		// is the prompt size. The step's model is the one that ran; the
-		// hook's modelName can be a selection such as "auto".
-		if msg.Type == agy.StepTypePlannerResponse || msg.InputTokens > 0 {
-			total := msg.InputTokens + msg.CacheReadTokens
-			if total > 0 {
-				model := msg.Model
-				if model == "" {
-					model = AgyModelName()
-				}
-				return entity.TokenInfo{
-					Tokens: total,
-					Model:  model,
-				}, nil
-			}
+		if usage := assistantUsage(lines[i]); usage.Tokens > 0 {
+			return usage, nil
 		}
 	}
 
@@ -249,6 +206,30 @@ func ParseLastUsageAndModel(path string) (entity.TokenInfo, error) {
 	}
 
 	return entity.TokenInfo{}, nil
+}
+
+// StartTokens returns the size of the session's first request: the
+// total input token count of the first assistant message in its
+// JSONL. A fresh session starts from about the same size, so a
+// compaction threshold at or below it cannot be reached by a reset.
+//
+// Parameters:
+//   - sessionID: The Claude Code session ID
+//
+// Returns:
+//   - int: Total input tokens of the first request, or 0 if unknown
+//   - error: Non-nil only on unexpected I/O errors
+func StartTokens(sessionID string) (int, error) {
+	if sessionID == "" || sessionID == session.IDUnknown {
+		return 0, nil
+	}
+
+	path, findErr := FindJSONLPath(sessionID)
+	if findErr != nil || path == "" {
+		return 0, findErr
+	}
+
+	return firstUsage(path)
 }
 
 // ModelContextWindow returns the context window size for a known model:

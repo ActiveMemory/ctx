@@ -154,10 +154,9 @@ machine.
 | "re-ground the kb" / "check upstream"                | `/ctx-kb-ground`       |
 | "drop a note" / "park this finding"                  | `/ctx-kb-note`         |
 
-When `.context/kb/` exists, `/ctx-remember` additionally folds
-any closeouts under `.context/ingest/closeouts/` whose
-`generated-at` postdates the latest handover (unfolded passes
-the last handover did not consume); `/ctx-wrap-up` surfaces
+When `.context/kb/` exists, `/ctx-remember` additionally reads
+every closeout still under `.context/ingest/closeouts/` (passes
+no handover has folded yet); `/ctx-wrap-up` surfaces
 pending closeouts and the outstanding-questions count before
 delegating to `/ctx-handover`. `SESSION_LOG.md` is mid-flight
 working memory and is not read at session start.

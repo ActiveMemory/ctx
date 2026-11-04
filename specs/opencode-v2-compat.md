@@ -90,9 +90,10 @@ runs for every session including ones older than the plugin, and is
 awaited before the model request.
 
 **Context across compaction is a session instruction entry.** The
-v1 plugin re-runs `ctx system bootstrap` on every compaction and
-pushes the output into the compaction prompt, where it survives only
-if the summary keeps it. The v2 plugin writes the bootstrap output
+v1 plugin re-runs `ctx system bootstrap` (and, since
+specs/eocc-short-context-regime.md, `ctx agent --budget 4000`) on
+every compaction and pushes the output into the compaction prompt,
+where it survives only if the summary keeps it. The v2 plugin writes the bootstrap output
 once per session with `ctx.session.instructions.entry.put`, under
 the key `ctx`. OpenCode 2 renders the entry as `<context key="ctx">`
 in the session's instructions on every request, makes it part of the

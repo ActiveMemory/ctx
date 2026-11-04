@@ -36,9 +36,10 @@ Breaking any one of them silently corrupts the knowledge base.
    regardless of whether `.context/kb/` exists). Handovers live
    at `.context/handovers/<TS>-<slug>.md` (timestamped so
    concurrent agent runs never overwrite). `Do you remember?`
-   reads the latest handover unconditionally; when
-   `.context/kb/` exists, it additionally folds any closeouts
-   whose `generated-at` postdates the handover.
+   reads the latest handover unless another branch wrote it;
+   when `.context/kb/` exists, it additionally folds every
+   closeout still queued under `.context/ingest/closeouts/`
+   (passes no handover has folded yet).
    `SESSION_LOG.md` is mid-flight working memory; it is **not**
    read on session start.
 

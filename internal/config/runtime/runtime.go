@@ -45,7 +45,4 @@ const (
 	// DefaultEoCCThresholdTokens is the default EoCC compaction token
 	// threshold (0 = disabled).
 	DefaultEoCCThresholdTokens = 0
-	// DefaultMinEoCCThresholdTokens is the minimum allowed positive
-	// EoCC compaction token threshold.
-	DefaultMinEoCCThresholdTokens = 4000
 )

@@ -2473,11 +2473,13 @@ action:</p>
 </span></code></pre></div>
 <p>The handover artifact lands at
 <code>.context/handovers/&lt;TS&gt;-&lt;slug&gt;.md</code> (timestamped so concurrent
-agent runs never overwrite). It <strong>folds postdated closeouts</strong>
+agent runs never overwrite). It <strong>folds every queued closeout</strong>
 into a <code>## Folded closeouts</code> section and <strong>archives the source
 closeout files</strong> under <code>.context/archive/closeouts/</code>. The next
-session's <code>/ctx-remember</code> reads the latest handover and folds
-any closeouts whose <code>generated-at</code> postdates it.</p>
+session's <code>/ctx-remember</code> reads the latest handover (through
+<code>ctx agent --include-handover</code>, which leaves it out when
+another branch wrote it) and folds every closeout still under
+<code>.context/ingest/closeouts/</code> into the readback.</p>
 <p>The legitimate direct-invocation cases for <code>/ctx-handover</code>
 are <code>--no-fold</code> for a mid-session checkpoint, or recovery
 when a prior session ended before its wrap-up step. For the
@@ -2506,7 +2508,7 @@ underlying CLI, see
 </span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>                  .context/archive/closeouts/
 </span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>                               │
 </span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>                               ▼
-</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>                  /ctx-remember reads handover + postdated
+</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>                  /ctx-remember reads handover + still-queued
 </span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a>                  unfolded closeouts as the recall surface
 </span></code></pre></div>
 <h2 id="bootstrap-vs-steady-state-ingest-first-ground-later">Bootstrap vs Steady State: Ingest First, Ground Later<a class="headerlink" href="#bootstrap-vs-steady-state-ingest-first-ground-later" title="Permanent link">&para;</a></h2>

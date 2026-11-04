@@ -14,7 +14,7 @@ type Opts struct {
 	Tool string
 	// Regime is the context regime ("standard", "eocc", or "sac").
 	Regime string
-	// MaxTurns is the per-iteration turn cap (0 for tool default).
+	// MaxTurns is the claude per-iteration turn cap (0 for no cap).
 	MaxTurns int
 	// MaxIterations is the maximum loop iterations (0 for unlimited).
 	MaxIterations int

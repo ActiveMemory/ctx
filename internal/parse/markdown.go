@@ -87,6 +87,46 @@ func FenceForContent(content string) string {
 	return fence
 }
 
+// FenceAfter returns the code fence left open after line, given the
+// fence open before it, or "" when none. An open fence is the
+// opener's backtick or tilde run, after one space per column of the
+// list item marker the opener sits on: "- ```sh" leaves "  ```" open.
+//
+// Fences follow CommonMark: an opener is indented at most three
+// spaces, after an optional list item marker, and a backtick opener's
+// info string holds no backtick. A closer uses the opener's
+// character, is at least as long and has nothing but spaces or tabs
+// after it. In a list item it is indented by the item's content
+// column plus at most three spaces, and a non-blank line indented
+// less ends the item and its fence and is then read on its own.
+// Block quote markers are not read.
+//
+// Parameters:
+//   - open: Fence open before line, or ""
+//   - line: Next Markdown line, without its line ending
+//
+// Returns:
+//   - string: Fence open after line, or ""
+func FenceAfter(open, line string) string {
+	if open == "" {
+		m := regex.CodeFenceOpener.FindStringSubmatch(line)
+		if m == nil {
+			return ""
+		}
+		return strings.Repeat(token.Space, len(m[1])) + m[2] + m[3]
+	}
+	run := strings.TrimLeft(open, token.Space)
+	rest, inItem := strings.CutPrefix(line, open[:len(open)-len(run)])
+	if !inItem && strings.TrimSpace(line) != "" {
+		return FenceAfter("", line)
+	}
+	m := regex.CodeFenceCloser.FindStringSubmatch(rest)
+	if m != nil && m[1][0] == run[0] && len(m[1]) >= len(run) {
+		return ""
+	}
+	return open
+}
+
 // SplitFrontmatter separates YAML frontmatter from a
 // markdown body. Frontmatter must start with a ---
 // line and end with a second --- line.

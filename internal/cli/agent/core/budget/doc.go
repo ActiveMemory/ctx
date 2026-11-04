@@ -32,6 +32,15 @@
 // first step of every session") translates into "the
 // constitution is always in the packet, no exceptions".
 //
+// When `ctx agent` includes the latest handover
+// (`--include-handover` or `.ctxrc` `agent_include_handover`),
+// it follows the constitution with up to 15% of the budget.
+// [FitHandover] fits it section by section: Next session and
+// Dead ends keep their share first and long sections are cut
+// at a word boundary. The Markdown render nests the
+// handover's headings one level under its Latest Handover
+// section.
+//
 // # Two-Tier Degradation
 //
 // [FillSection] handles the per-section degradation: when full

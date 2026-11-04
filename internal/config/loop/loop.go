@@ -23,12 +23,15 @@ const (
 	RegimeStandard = "standard"
 	// RegimeEoCC is the End-of-Conversation Compaction loop regime.
 	RegimeEoCC = "eocc"
-	// RegimeSAC is the Single-Action Compaction (SSSM cycle) loop regime.
+	// RegimeSAC is the Single-Action Compaction loop regime.
 	RegimeSAC = "sac"
 	// DefaultRegime is the default loop context regime.
 	DefaultRegime = RegimeStandard
-	// DefaultSACMaxTurns is the default per-iteration turn cap for SAC on Claude.
-	DefaultSACMaxTurns = 2
+	// DefaultSACMaxTurns is the default per-iteration turn cap for SAC on
+	// Claude: one read, the single action, the ctx handover write, and the
+	// final text-only reply. Claude Code counts that reply as a turn, so a
+	// cap below 3 ends every acting iteration with error_max_turns.
+	DefaultSACMaxTurns = 4
 )
 
 // ValidTools is the set of supported tool identifiers for loop scripts.

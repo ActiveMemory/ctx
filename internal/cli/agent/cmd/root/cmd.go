@@ -7,23 +7,20 @@
 package root
 
 import (
-	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
+	coreHandover "github.com/ActiveMemory/ctx/internal/cli/agent/core/handover"
 	coreHub "github.com/ActiveMemory/ctx/internal/cli/agent/core/hub"
 	coreSteering "github.com/ActiveMemory/ctx/internal/cli/agent/core/steering"
 	"github.com/ActiveMemory/ctx/internal/config/embed/cmd"
 	"github.com/ActiveMemory/ctx/internal/config/embed/flag"
 	cFlag "github.com/ActiveMemory/ctx/internal/config/flag"
 	"github.com/ActiveMemory/ctx/internal/config/fmt"
-	cfgHandover "github.com/ActiveMemory/ctx/internal/config/handover"
 	"github.com/ActiveMemory/ctx/internal/flagbind"
 	"github.com/ActiveMemory/ctx/internal/rc"
-	"github.com/ActiveMemory/ctx/internal/write/handover"
 )
 
 // Cmd returns the "ctx agent" command for generating AI-ready context packets.
@@ -38,18 +35,20 @@ import (
 //   - --cooldown: Suppress repeated output within this duration (default 10m)
 //   - --session: Session identifier for cooldown tombstone isolation
 //   - --skill: Include named skill content in context packet
+//   - --include-handover: Include the newest handover (default from
+//     .ctxrc agent_include_handover)
 //
 // Returns:
 //   - *cobra.Command: Configured agent command with flags registered
 func Cmd() *cobra.Command {
 	var (
-		budget       int
-		format       string
-		cooldown     time.Duration
-		session      string
-		skillName    string
-		includeShare bool
-		noHandover   bool
+		budget          int
+		format          string
+		cooldown        time.Duration
+		session         string
+		skillName       string
+		includeShare    bool
+		includeHandover bool
 	)
 
 	short, long := desc.Command(cmd.DescKeyAgent)
@@ -93,14 +92,13 @@ func Cmd() *cobra.Command {
 				}
 			}
 
+			// Latest handover, only when asked for.
+			if !cmd.Flags().Changed(cFlag.IncludeHandover) {
+				includeHandover = rc.AgentIncludeHandover()
+			}
 			var handoverBody string
-			if !noHandover {
-				latest, ok, hErr := handover.LatestFile(
-					filepath.Join(ctxDir, cfgHandover.Subdir),
-				)
-				if hErr == nil && ok {
-					handoverBody = strings.TrimSpace(latest.Body)
-				}
+			if includeHandover {
+				handoverBody = coreHandover.Load(ctxDir)
 			}
 
 			return Run(
@@ -139,9 +137,9 @@ func Cmd() *cobra.Command {
 		flag.DescKeyAgentIncludeHub,
 	)
 	flagbind.BoolFlag(
-		c, &noHandover,
-		cFlag.NoHandover,
-		flag.DescKeyAgentNoHandover,
+		c, &includeHandover,
+		cFlag.IncludeHandover,
+		flag.DescKeyAgentIncludeHandover,
 	)
 
 	return c

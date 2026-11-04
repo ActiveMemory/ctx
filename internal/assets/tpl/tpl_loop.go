@@ -46,10 +46,15 @@ const (
 
 	// LoopCmdAiderIterPrompt is the shell command template for Aider in
 	// EoCC/SAC regimes using a temporary message file for $ITER_PROMPT.
-	LoopCmdAiderIterPrompt = `ITER_PROMPT_FILE=$(mktemp) && ` +
+	// The brace group makes the loop template's trailing 2>&1 apply to
+	// the whole list, so aider's stderr is captured into $OUTPUT. The
+	// group's exit leaves only the command substitution's subshell, with
+	// aider's status rather than rm's, so the loop can report a failure.
+	LoopCmdAiderIterPrompt = `{ ITER_PROMPT_FILE=$(mktemp) && ` +
 		`printf '%s\n' "$ITER_PROMPT" > "$ITER_PROMPT_FILE" && ` +
 		`aider --message-file "$ITER_PROMPT_FILE"; ` +
-		`rm -f "$ITER_PROMPT_FILE"`
+		`AIDER_STATUS=$?; rm -f "$ITER_PROMPT_FILE"; ` +
+		`exit "$AIDER_STATUS"; }`
 
 	// LoopCmdGeneric is the shell command placeholder for custom tools.
 	// Args: promptFile.

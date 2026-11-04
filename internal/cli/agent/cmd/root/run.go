@@ -38,7 +38,8 @@ import (
 //   - steeringBodies: pre-loaded steering file bodies (may be nil)
 //   - skillBody: pre-loaded skill content (empty to omit)
 //   - hubBodies: pre-loaded hub entry bodies (may be nil)
-//   - handoverBody: latest handover execution brief body (empty to omit)
+//   - handoverBody: newest handover headed by its source line (empty
+//     to omit)
 //
 // Returns:
 //   - error: Non-nil if context loading fails or .context/ is not found

@@ -322,9 +322,10 @@ func TestEmbeddedPluginBinary_V1(t *testing.T) {
 
 // TestEmbeddedPluginCompaction pins how each plugin keeps the ctx
 // context pointer across compaction. OpenCode 1 can only re-add it
-// on every compaction. OpenCode 2 stores it once as a session
-// instruction entry, so a compaction hook there would spend a ctx
-// call and prompt tokens on every compaction for nothing.
+// on every compaction, and adds the agent packet next to it.
+// OpenCode 2 stores it once as a session instruction entry, so a
+// compaction hook there would spend a ctx call and prompt tokens on
+// every compaction for nothing.
 func TestEmbeddedPluginCompaction(t *testing.T) {
 	v1, v1Err := agent.OpenCodePlugin(asset.DirIntegrationsOpenCodePlugin)
 	if v1Err != nil {
@@ -336,8 +337,21 @@ func TestEmbeddedPluginCompaction(t *testing.T) {
 	}
 	v1Src := string(v1[cfgHook.FileIndexTs])
 	v2Src := string(v2[cfgHook.FileIndexTs])
-	if !strings.Contains(v1Src, `"experimental.session.compacting"`) {
+	// The session.created branch runs both calls too, so look only at
+	// the source from the compaction hook on.
+	_, v1Hook, found := strings.Cut(
+		v1Src, `"experimental.session.compacting"`,
+	)
+	if !found {
 		t.Error("v1 plugin must hook experimental.session.compacting")
+	}
+	for _, want := range []string{
+		`callCtx(["system", "bootstrap"])`,
+		`callCtx(["agent", "--budget", "4000"])`,
+	} {
+		if found && !strings.Contains(v1Hook, want) {
+			t.Errorf("v1 compaction hook missing %s", want)
+		}
 	}
 	for _, want := range []string{
 		"ctx.session.instructions.entry.put(",

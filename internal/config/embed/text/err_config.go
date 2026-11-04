@@ -44,4 +44,7 @@ const (
 	// DescKeyErrConfigNegativeMaxTurns is the text key for negative --max-turns
 	// errors.
 	DescKeyErrConfigNegativeMaxTurns = "err.config.negative-max-turns"
+	// DescKeyErrConfigMaxTurnsUnsupported is the text key for --max-turns
+	// used with a loop tool that has no turn cap.
+	DescKeyErrConfigMaxTurnsUnsupported = "err.config.max-turns-unsupported"
 )

@@ -1,4 +1,5 @@
 ⚠ Session tokens (~{{.TokenCount}}) reached your eocc_threshold_tokens ({{.Threshold}}).
-Short-context regime active: stop calling tools, persist the execution brief via
+Hand the task off: it is not finished, and nothing is dropped. Before any other work,
+persist the execution brief, with the pending request in --next, via
 ctx handover write "<title>" --no-fold --summary ... --facts ... --verified ... --dead-ends ... --next ...,
-then reset or start a fresh session.
+then continue in a fresh session and run /ctx-remember there to resume the task from that brief.

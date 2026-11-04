@@ -98,17 +98,20 @@ check-context-size.eocc-box-title:
 check-context-size.eocc-fallback:
   short: |-
     ⚠ Session tokens (~%s) reached your eocc_threshold_tokens (%s).
-    Short-context regime active: stop calling tools, persist the execution brief via
+    Hand the task off: it is not finished, and nothing is dropped. Before any other work,
+    persist the execution brief, with the pending request in --next, via
     ctx handover write "<title>" --no-fold --summary ... --facts ... --verified ... --dead-ends ... --next ...,
-    then reset or start a fresh session.
+    then continue in a fresh session and run /ctx-remember there to resume the task from that brief.
 check-context-size.eocc-log-format:
   short: prompt#%d EOCC-COMPACT tokens=%d threshold=%d
 check-context-size.eocc-relay-format:
   short: EoCC threshold reached (%s tokens >= %s)
 check-context-size.eocc-relay-prefix:
-  short: 'IMPORTANT: Relay this EoCC compaction notice to the user VERBATIM and write a handover execution brief before continuing.'
+  short: 'IMPORTANT: Relay this EoCC compaction notice to the user VERBATIM, then write the execution brief it asks for before any other work.'
 check-context-size.silenced-eocc-log:
   short: prompt#%d eocc-silenced tokens=%d threshold=%d
+check-context-size.skipped-eocc-log:
+  short: prompt#%d eocc-skipped tokens=%d start=%d threshold=%d
 check-context-size.checkpoint-box-title:
   short: 'Context Checkpoint (prompt #%d)'
 check-context-size.checkpoint-fallback:

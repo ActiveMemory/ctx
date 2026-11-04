@@ -45,7 +45,7 @@ type LoopData struct {
 	// PromptFile is the absolute path to the loop's prompt file.
 	PromptFile string
 	// CompletionSignal is the string that, when seen in tool output,
-	// ends the loop.
+	// ends the loop; eocc and sac require it alone on a line.
 	CompletionSignal string
 	// MaxIter is the iteration cap; 0 means unlimited (the
 	// iteration-limit block is omitted).
@@ -54,16 +54,15 @@ type LoopData struct {
 	AICommand string
 	// LoopComplete is the completion banner line.
 	LoopComplete string
+	// BriefWarning is the line printed when the AI tool exits non-zero
+	// in an EoCC/SAC iteration, followed by the exit status.
+	BriefWarning string
 	// Regime is the context regime ("standard", "eocc", or "sac").
 	Regime string
 	// IsEoCC is true when Regime is "eocc".
 	IsEoCC bool
 	// IsSAC is true when Regime is "sac".
 	IsSAC bool
-	// MaxTurns is the per-iteration turn cap (0 means tool default).
-	MaxTurns int
-	// SupportsMaxTurns is true when the tool CLI supports --max-turns.
-	SupportsMaxTurns bool
 }
 
 // DecisionData is the render data for [Decision].

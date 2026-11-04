@@ -30,6 +30,10 @@ agent.section-handover:
   short: '## Latest Handover'
 agent.handover-truncated:
   short: '… (truncated to fit handover budget; read .context/handovers/ for full brief)'
+agent.handover-source:
+  short: 'Source: %s (generated %s, branch %s, commit %s)'
+agent.handover-head-moved:
+  short: '; HEAD is now %s'
 agent.section-conventions:
   short: '## Key Conventions'
 agent.section-decisions:

@@ -19,7 +19,7 @@ package source
 //   - Until: Show sessions before this date
 //   - AllProjects: Include all projects
 //   - Turns: 1-based inclusive turn range START:END
-//   - Grep: Case-insensitive regex pattern to search turns
+//   - Grep: Case-insensitive literal text to search turns for
 //   - MaxChars: Maximum characters to emit in bounded show mode
 type Opts struct {
 	ShowID      string

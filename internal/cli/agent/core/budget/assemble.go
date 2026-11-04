@@ -25,6 +25,7 @@ import (
 //
 // Allocation tiers:
 //   - Tier 1 (always): constitution, read order, instruction
+//   - Latest handover (15%, only when passed): see [FitHandover]
 //   - Tier 2 (40%): active tasks
 //   - Tier 3 (20%): conventions
 //   - Tier 4+5 (remaining): decisions and learnings, scored by relevance
@@ -37,7 +38,7 @@ import (
 //   - steeringBodies: Pre-filtered steering file bodies to include
 //   - skillBody: Skill content to include (empty string if none)
 //   - hubBodies: Shared hub entries to include (may be nil)
-//   - handover: Optional latest handover execution brief body
+//   - handover: Optional newest handover headed by its source line
 //
 // Returns:
 //   - *AssembledPacket: Assembled packet within budget
@@ -71,8 +72,8 @@ func AssemblePacket(
 		return pkt
 	}
 
-	// Tier 1.5: Latest handover execution brief (up to 15% of budget,
-	// clamped to remaining).
+	// Latest handover, when included (up to 15% of budget, clamped to
+	// remaining, fitted section by section).
 	var handoverTokens int
 	if len(handover) > 0 && handover[0] != "" {
 		handoverCap := min(

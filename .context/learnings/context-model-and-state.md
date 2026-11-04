@@ -71,7 +71,7 @@ choke point so nothing is written on refusal.
 
 ---
 
-## [2026-05-20-214830] Handover filenames are archaeology; parse by generated-at, not filename
+## [2026-05-20-214830] Handover filenames are archaeology; only timestamp-prefixed names are read
 
 **Context**: User observed three coexisting handover filename shapes:
 .context/HANDOVER-2026-04-22.md (pre-skill root file),
@@ -84,16 +84,19 @@ directory contract entirely (the body even said 'delete this file after
 reading'). The YYYY-MM-DD-HHMMSS shape was an earlier skill iteration writing
 free-form before ctx handover write existed (commit 60543e46, 2026-05-17,
 introduced the CLI as sole writer per the anti-pattern note in /ctx-handover
-SKILL.md). The current parser at internal/write/handover/parse.go:75-107 keys on
-the 'generated-at' YAML frontmatter, not the filename — so legacy shapes still
-sort correctly via LatestHandoverCursor. Only files without frontmatter (the
-root April file) are invisible.
+SKILL.md). handover.LatestFile (internal/write/handover/latest.go) orders
+handovers by file name and reads only the Markdown files whose name starts
+with an RFC3339Compact or RFC3339CompactMilli timestamp; it takes the last
+such file and never falls back to an older one. Legacy
+YYYY-MM-DD-HHMMSS-slug.md files and the root HANDOVER-* file are ignored,
+never parsed. No handover time cursor exists any more: the closeouts queue
+decides what a handover folds (DECISIONS: "The closeouts queue, not a
+handover time cursor, decides what a handover folds").
 
-**Application**: When unifying filename shapes across history, use git mv to
-preserve rename detection. Derive the canonical timestamp from the file's own
-generated-at frontmatter rather than from the filename — that's the source of
-truth the parser uses anyway. If a handover predates frontmatter entirely (rare,
-pre-skill era), it's safe to delete because the parser never read it.
+**Application**: To keep a legacy handover readable, git mv it (to preserve
+rename detection) to <generated-at as RFC3339Compact>-<slug>.md, taking the
+timestamp from its own generated-at frontmatter. A handover with no
+frontmatter (pre-skill era) is safe to delete: nothing reads it.
 
 ---
 

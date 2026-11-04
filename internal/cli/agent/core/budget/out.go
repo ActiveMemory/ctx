@@ -28,7 +28,8 @@ import (
 //   - steeringBodies: Pre-filtered steering file bodies
 //   - skillBody: Skill content (empty if none)
 //   - hubBodies: Shared hub entries (may be nil)
-//   - handoverBody: Latest handover execution brief (empty if none)
+//   - handoverBody: Newest handover headed by its source line (empty
+//     if none)
 //
 // Returns:
 //   - error: Non-nil if JSON encoding fails
@@ -83,7 +84,8 @@ func OutputAgentJSON(
 //   - steeringBodies: Pre-filtered steering file bodies
 //   - skillBody: Skill content (empty if none)
 //   - hubBodies: Shared hub entries (may be nil)
-//   - handoverBody: Latest handover execution brief (empty if none)
+//   - handoverBody: Newest handover headed by its source line (empty
+//     if none)
 //
 // Returns:
 //   - error: Always nil (included for interface consistency)

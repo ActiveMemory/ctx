@@ -21,7 +21,8 @@ import (
 // with the same prompt file until a completion signal is
 // detected in the output. When opts.Regime is "eocc" or "sac",
 // each iteration injects the assembled ctx agent state packet
-// and execution-brief handover contract.
+// and execution-brief handover contract. A positive
+// opts.MaxTurns becomes claude's --max-turns; 0 leaves it out.
 //
 // Parameters:
 //   - opts: Loop script generation options
@@ -42,14 +43,8 @@ func Generate(opts Opts) (string, error) {
 	isEoCC := regime == cfgLoop.RegimeEoCC
 	isSAC := regime == cfgLoop.RegimeSAC
 
-	maxTurns := opts.MaxTurns
-	if isSAC && maxTurns == 0 && opts.Tool == cfgLoop.DefaultTool {
-		maxTurns = cfgLoop.DefaultSACMaxTurns
-	}
-
-	supportsMaxTurns := opts.Tool == cfgLoop.DefaultTool
 	aiCommand := buildAICommand(
-		opts.Tool, absPrompt, isEoCC || isSAC, maxTurns,
+		opts.Tool, absPrompt, isEoCC || isSAC, opts.MaxTurns,
 	)
 
 	return tpl.Render(tpl.LoopScript, tpl.LoopData{
@@ -58,10 +53,9 @@ func Generate(opts Opts) (string, error) {
 		MaxIter:          opts.MaxIterations,
 		AICommand:        aiCommand,
 		LoopComplete:     desc.Text(text.DescKeyLabelLoopComplete),
+		BriefWarning:     desc.Text(text.DescKeyLabelLoopBriefWarning),
 		Regime:           regime,
 		IsEoCC:           isEoCC,
 		IsSAC:            isSAC,
-		MaxTurns:         maxTurns,
-		SupportsMaxTurns: supportsMaxTurns,
 	})
 }

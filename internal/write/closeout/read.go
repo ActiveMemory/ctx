@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"time"
 
 	cfgKB "github.com/ActiveMemory/ctx/internal/config/kb"
 	errCloseout "github.com/ActiveMemory/ctx/internal/err/closeout"
@@ -56,8 +55,10 @@ func Read(path string) (File, error) {
 //
 // Files that fail to parse are returned in the second slice
 // (their paths) so the caller can surface a doctor-style
-// warning. List returns nil error on file-level parse failures;
-// only directory-walk failures bubble up.
+// warning. A file that disappears between the directory read
+// and its parse (archived by a concurrent handover writer) is
+// skipped, not reported. List returns nil error on file-level
+// parse failures; only directory-walk failures bubble up.
 //
 // Parameters:
 //   - closeoutsDir: absolute path to scan.
@@ -87,6 +88,9 @@ func List(closeoutsDir string) ([]File, []string, error) {
 		}
 		path := filepath.Join(closeoutsDir, name)
 		f, parseErr := Read(path)
+		if errors.Is(parseErr, os.ErrNotExist) {
+			continue
+		}
 		if parseErr != nil {
 			bad = append(bad, path)
 			continue
@@ -99,25 +103,4 @@ func List(closeoutsDir string) ([]File, []string, error) {
 		)
 	})
 	return ok, bad, nil
-}
-
-// PostdatedBy returns the subset of files whose GeneratedAt is
-// strictly after cursor. Used by the handover-fold mechanism
-// to find closeouts produced since the last handover.
-//
-// Parameters:
-//   - files: pre-parsed closeouts (typically from List).
-//   - cursor: handover-fold cursor (latest handover's
-//     generated-at, or zero value for "fold everything").
-//
-// Returns:
-//   - []File: files with GeneratedAt > cursor, order preserved.
-func PostdatedBy(files []File, cursor time.Time) []File {
-	var out []File
-	for _, f := range files {
-		if f.Frontmatter.GeneratedAt.After(cursor) {
-			out = append(out, f)
-		}
-	}
-	return out
 }

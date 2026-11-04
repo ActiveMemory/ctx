@@ -790,22 +790,6 @@ func TestFormatJournalEntryPart_Entrypoint(t *testing.T) {
 	}
 }
 
-func TestSessionMatchLines_ShortIDs(t *testing.T) {
-	lines := SessionMatchLines([]*entity.Session{
-		{ID: "a", Slug: "short"},
-		{ID: "0123456789abcdef", Slug: "long"},
-	})
-	if len(lines) != 2 {
-		t.Fatalf("len(lines) = %d, want 2", len(lines))
-	}
-	if !strings.Contains(lines[0], "(a)") {
-		t.Errorf("lines[0] = %q, want the whole short ID", lines[0])
-	}
-	if !strings.Contains(lines[1], "(01234567)") {
-		t.Errorf("lines[1] = %q, want an 8-char ID prefix", lines[1])
-	}
-}
-
 func TestFormatJournalEntryPart_ToolUsageSortedByName(t *testing.T) {
 	ts := time.Date(2026, 3, 1, 8, 0, 0, 0, time.UTC)
 	s := &entity.Session{
@@ -830,6 +814,15 @@ func TestFormatJournalEntryPart_ToolUsageSortedByName(t *testing.T) {
 		got := JournalEntryPart(s, s.Messages, 0, 1, 1, "b", "")
 		if !strings.Contains(got, want) {
 			t.Fatalf("tool usage not sorted by name:\n%s", got)
+		}
+	}
+}
+
+func TestSessionMatchLines_FullID(t *testing.T) {
+	for _, id := range []string{"a1", "01a03001-0374-7603-8c61-787b22366b4f"} {
+		lines := SessionMatchLines([]*entity.Session{{ID: id}})
+		if len(lines) != 1 || !strings.Contains(lines[0], "("+id+")") {
+			t.Errorf("SessionMatchLines(%q) = %q, want full ID", id, lines)
 		}
 	}
 }

@@ -136,7 +136,7 @@ Before exporting everything, inspect a single session to see its metadata and
 conversation summary:
 
 ```bash
-ctx journal source --show --latest
+ctx journal source --latest
 ```
 
 Or look up a specific session by its slug, partial ID, or UUID:
@@ -150,7 +150,7 @@ ctx journal source --show abc123
 Add `--full` to see the complete message content instead of the summary view:
 
 ```bash
-ctx journal source --show --latest --full
+ctx journal source --latest --full
 ```
 
 This is useful for checking what happened before deciding whether to export and
