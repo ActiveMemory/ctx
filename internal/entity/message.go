@@ -7,6 +7,7 @@
 package entity
 
 import (
+	"strings"
 	"time"
 
 	"github.com/ActiveMemory/ctx/internal/config/claude"
@@ -110,8 +111,12 @@ func (m *Message) UsesTools() bool {
 
 // Preview returns a truncated preview of the message text.
 //
+// The cut is made at maxLen bytes; a rune split by the cut is
+// dropped, so the preview stays valid UTF-8.
+//
 // Parameters:
-//   - maxLen: Maximum length before truncation (adds "..." if exceeded)
+//   - maxLen: Maximum length in bytes before truncation (adds "..."
+//     if exceeded)
 //
 // Returns:
 //   - string: The text, truncated with "..." suffix if longer than maxLen
@@ -119,5 +124,5 @@ func (m *Message) Preview(maxLen int) string {
 	if len(m.Text) <= maxLen {
 		return m.Text
 	}
-	return m.Text[:maxLen] + token.Ellipsis
+	return strings.ToValidUTF8(m.Text[:maxLen], "") + token.Ellipsis
 }
