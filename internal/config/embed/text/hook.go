@@ -30,6 +30,34 @@ const (
 
 // DescKeys for hook write output.
 const (
+	// DescKeyWriteHookAgyCreated is the text key for write hook agy
+	// created messages.
+	DescKeyWriteHookAgyCreated = "write.hook-agy-created"
+	// DescKeyWriteHookAgyMerged is the text key for write hook agy
+	// merged messages.
+	DescKeyWriteHookAgyMerged = "write.hook-agy-merged"
+	// DescKeyWriteHookAgySkipped is the text key for write hook agy
+	// skipped messages.
+	DescKeyWriteHookAgySkipped = "write.hook-agy-skipped"
+	// DescKeyWriteHookAgyRejected is the text key for write hook agy
+	// rejected (foreign file) messages.
+	DescKeyWriteHookAgyRejected = "write.hook-agy-rejected"
+	// DescKeyWriteHookAgyPluginActive is the text key for the notice
+	// printed when the ctx Antigravity plugin is already enabled.
+	DescKeyWriteHookAgyPluginActive = "write.hook-agy-plugin-active"
+	// DescKeyWriteHookAgyProjectAlso is the text key for the warning
+	// that project-local hooks coexist with the enabled plugin.
+	DescKeyWriteHookAgyProjectAlso = "write.hook-agy-project-also"
+	// DescKeyWriteHookAgySummary is the text key for write hook agy
+	// summary messages.
+	DescKeyWriteHookAgySummary = "write.hook-agy-summary"
+	// DescKeyWriteHookAgySummaryPlugin is the text key for the
+	// summary printed when the ctx Antigravity plugin provides
+	// hooks/MCP/skills and only AGENTS.md was deployed.
+	DescKeyWriteHookAgySummaryPlugin = "write.hook-agy-summary-plugin"
+	// DescKeyWriteHookAgyState is the text key for the detection state
+	// line printed by `ctx setup agy`.
+	DescKeyWriteHookAgyState = "write.hook-agy-state"
 	// DescKeyWriteHookAgentsSummary is the text key for write hook agents summary
 	// messages.
 	DescKeyWriteHookAgentsSummary = "write.hook-agents-summary"
