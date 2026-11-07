@@ -18,7 +18,6 @@ import (
 	coreJournal "github.com/ActiveMemory/ctx/internal/cli/system/core/journal"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/message"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/config/dir"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/env"
@@ -26,14 +25,16 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/journal"
 	internalIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/journal/parser"
 	"github.com/ActiveMemory/ctx/internal/notify"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
 // Run executes the check-journal hook logic.
 //
-// Checks for unimported Claude Code sessions and unenriched journal
-// entries, then emits a journal reminder nudge if either is found.
+// Checks for unimported Claude Code and Antigravity sessions and
+// unenriched journal entries, then emits a journal reminder nudge if
+// either is found. Stays silent when neither session source exists.
 // Throttled to once per day.
 //
 // Parameters:
@@ -43,10 +44,7 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, _, ctxDir, tmpDir, ok := coreCheck.FullPreamble(stdin)
-	if coreSession.Agy() {
-		defer writeSetup.FlushAgySteps(cmd)
-	}
+	input, _, ctxDir, tmpDir, ok := coreCheck.FullPreamble(cmd, stdin)
 	bailSilently := !ok
 	if bailSilently {
 		return nil
@@ -61,22 +59,22 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 		return nil
 	}
 
-	// Bail out if journal or Claude projects directories don't exist
+	// Bail out if the journal directory or every session source is missing
 	jDir := filepath.Join(ctxDir, dir.Journal)
 	if _, statErr := os.Stat(jDir); os.IsNotExist(statErr) {
 		return nil
 	}
 	if _, statErr := internalIo.SafeStat(
 		claudeProjectsDir,
-	); os.IsNotExist(statErr) {
+	); os.IsNotExist(statErr) && len(parser.AgySessionDirs()) == 0 {
 		return nil
 	}
 
-	// Stage 1: Unimported sessions
+	// Stage 1: Unimported sessions (Claude Code and Antigravity)
 	newestJournal := coreJournal.NewestMtime(jDir, file.ExtMarkdown)
 	unimported := coreJournal.CountNewerFiles(
 		claudeProjectsDir, file.ExtJSONL, newestJournal,
-	)
+	) + coreJournal.CountNewerAgyTranscripts(newestJournal)
 
 	// Stage 2: Unenriched entries
 	unenriched := coreJournal.CountUnenriched(jDir)

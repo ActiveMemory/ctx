@@ -14,11 +14,14 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/ActiveMemory/ctx/internal/agy"
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	coreBudget "github.com/ActiveMemory/ctx/internal/cli/agent/core/budget"
+	coreSteering "github.com/ActiveMemory/ctx/internal/cli/agent/core/steering"
 	"github.com/ActiveMemory/ctx/internal/cli/change/core/detect"
 	"github.com/ActiveMemory/ctx/internal/cli/change/core/render"
 	changeCore "github.com/ActiveMemory/ctx/internal/cli/change/core/scan"
+	coreCheck "github.com/ActiveMemory/ctx/internal/cli/system/core/check"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/health"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/load"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
@@ -48,6 +51,10 @@ import (
 // exceed the configured threshold. Full context files are loaded
 // on-demand via CLAUDE.md instructions.
 //
+// In Antigravity mode it runs on SessionStart and PreInvocation and
+// prepends the `ctx agent` packet (with `inclusion: always` steering,
+// at the default budget); the packet's tokens count toward the totals.
+//
 // Parameters:
 //   - cmd: Cobra command for output
 //   - stdin: standard input for hook JSON
@@ -55,10 +62,7 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input := coreSession.ReadInput(stdin)
-	if coreSession.Agy() {
-		defer writeSetup.EmitAgyEmpty(cmd)
-	}
+	input := coreCheck.ReadInput(cmd, stdin)
 
 	initialized, initErr := state.Initialized()
 	if initErr != nil {
@@ -111,15 +115,23 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 
 	if coreSession.Agy() {
 		if ctxObj, ctxLoadErr := ctxLoad.Do(""); ctxLoadErr == nil {
-			budgetTokens := rc.TokenBudget()
+			// Same inputs as `ctx agent`; the budget is pinned like the
+			// Claude hook's `ctx agent --budget 8000`, because
+			// token_budget sizes manual runs, not auto-injection.
 			pkt := coreBudget.AssemblePacket(
-				ctxObj, budgetTokens, nil, "", nil,
+				ctxObj, rc.DefaultTokenBudget,
+				coreSteering.LoadBodies(), "", nil,
 			)
 			if pkt != nil {
 				agentText := coreBudget.RenderMarkdownPacket(pkt)
 				if agentText != "" {
 					content.WriteString(agentText)
 					content.WriteString(token.NewlineLF + token.NewlineLF)
+					tokens := ctxToken.EstimateString(agentText)
+					totalTokens += tokens
+					perFile = append(perFile, entity.FileTokenEntry{
+						Name: loadgate.AgentPacketEntry, Tokens: tokens,
+					})
 				}
 			}
 		}
@@ -170,15 +182,9 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	internalIo.SafeFprintf(&content, desc.Text(text.DescKeyContextLoadGateFooter),
 		filesLoaded, totalTokens)
 
-	if coreSession.Agy() {
-		writeSetup.EmitAgyInjectSteps(cmd, []string{content.String()})
-	} else {
-		writeSetup.Context(
-			cmd,
-			coreSession.FormatContext(
-				hook.EventPreToolUse, content.String(),
-			),
-		)
+	writeSetup.Context(cmd, hook.EventPreToolUse, content.String())
+	if coreSession.Agy() && agy.BothRoutes() {
+		writeSetup.Nudge(cmd, desc.Text(text.DescKeyHookAgyBothRoutes))
 	}
 
 	// Webhook: metadata only - never send file content externally.

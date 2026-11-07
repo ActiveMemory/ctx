@@ -8,82 +8,153 @@ package setup
 
 import (
 	"bytes"
+	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
 
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
-	"github.com/ActiveMemory/ctx/internal/config/agy"
+	"github.com/ActiveMemory/ctx/internal/agy"
+	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
+	"github.com/ActiveMemory/ctx/internal/config/hook"
 )
 
-func TestEmitAgyHelpers(t *testing.T) {
-	defer coreSession.SetAgyMode(false, "", "", "")
+// TestAgyRespond checks the single Antigravity responder: hooks only
+// record steps or a deny, and AgyRespond writes at most one JSON
+// object at exit, chosen by the payload's hookEventName. Steps it
+// cannot inject are returned for the pending queue.
+func TestAgyRespond(t *testing.T) {
+	t.Cleanup(func() { agy.SetActive(false) })
+	const (
+		injectAB = `{"injectSteps":[` +
+			`{"systemMessage":{"systemMessage":"a"}},` +
+			`{"systemMessage":{"systemMessage":"b"}}]}`
+		deny = `{"decision":"deny","reason":"blocked"}`
+	)
+	boom := errors.New("boom")
 
-	// 1. EmitAgyAllow
-	coreSession.SetAgyMode(true, "sess-1", "", "")
+	tests := []struct {
+		name      string
+		event     string
+		record    func(cmd *cobra.Command)
+		runErr    error
+		wantOut   string
+		wantSteps []string
+	}{
+		{
+			name:  "inject event injects",
+			event: cfgAgy.EventPreInvocation,
+			record: func(cmd *cobra.Command) {
+				Nudge(cmd, "a")
+				Context(cmd, hook.EventPreToolUse, "b")
+			},
+			wantOut: injectAB,
+		},
+		{
+			name:   "inject event with nothing is silent",
+			event:  cfgAgy.EventSessionStart,
+			record: func(*cobra.Command) {},
+		},
+		{
+			name:  "tool event queues",
+			event: cfgAgy.EventPostToolUse,
+			record: func(cmd *cobra.Command) {
+				Context(cmd, hook.EventPostToolUse, "a")
+			},
+			wantSteps: []string{"a"},
+		},
+		{
+			name:   "PreToolUse without a deny is silent",
+			event:  cfgAgy.EventPreToolUse,
+			record: func(*cobra.Command) {},
+		},
+		{
+			name:  "missing event queues",
+			event: "",
+			record: func(cmd *cobra.Command) {
+				NudgeBlock(cmd, "a")
+			},
+			wantSteps: []string{"a"},
+		},
+		{
+			name:  "run error queues",
+			event: cfgAgy.EventPostInvocation,
+			record: func(cmd *cobra.Command) {
+				Nudge(cmd, "a")
+			},
+			runErr:    boom,
+			wantSteps: []string{"a"},
+		},
+		{
+			name:  "deny wins over steps",
+			event: cfgAgy.EventPreToolUse,
+			record: func(cmd *cobra.Command) {
+				Context(cmd, hook.EventPreToolUse, "a")
+				Block(cmd, "blocked")
+			},
+			wantOut:   deny,
+			wantSteps: []string{"a"},
+		},
+		{
+			name:  "deny survives a run error",
+			event: cfgAgy.EventPreToolUse,
+			record: func(cmd *cobra.Command) {
+				Block(cmd, "blocked")
+			},
+			runErr:  boom,
+			wantOut: deny,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			agy.SetActive(true)
+			agy.SetEvent(tt.event)
+			var buf bytes.Buffer
+			cmd := &cobra.Command{}
+			cmd.SetOut(&buf)
+
+			tt.record(cmd)
+			if buf.Len() != 0 {
+				t.Fatalf("written before exit: %q", buf.String())
+			}
+			steps := AgyRespond(cmd, tt.runErr)
+
+			out := buf.String()
+			if strings.Count(out, "\n") > 1 {
+				t.Errorf("more than one line: %q", out)
+			}
+			if got := strings.TrimSpace(out); got != tt.wantOut {
+				t.Errorf("stdout = %q, want %q", got, tt.wantOut)
+			}
+			if !reflect.DeepEqual(steps, tt.wantSteps) {
+				t.Errorf("returned steps = %q, want %q", steps, tt.wantSteps)
+			}
+			if left := agy.DrainSteps(); left != nil {
+				t.Errorf("steps left after exit: %q", left)
+			}
+		})
+	}
+}
+
+// TestHookWritersClaudeMode checks that outside Antigravity mode the
+// writers print Claude hook JSON at once and AgyRespond does nothing.
+func TestHookWritersClaudeMode(t *testing.T) {
+	agy.SetActive(false)
 	var buf bytes.Buffer
 	cmd := &cobra.Command{}
 	cmd.SetOut(&buf)
 
-	EmitAgyAllow(cmd)
-	out := strings.TrimSpace(buf.String())
-	if out != `{"decision":"allow"}` {
-		t.Errorf("EmitAgyAllow output = %q, want %q", out, `{"decision":"allow"}`)
-	}
-	// Calling again should be no-op because agyOutputWritten is true
-	buf.Reset()
-	EmitAgyAllow(cmd)
-	if buf.Len() != 0 {
-		t.Errorf("expected no-op on second EmitAgyAllow, got: %q", buf.String())
+	Context(cmd, hook.EventPostToolUse, "drift")
+	Block(cmd, "no")
+	if steps := AgyRespond(cmd, errors.New("boom")); steps != nil {
+		t.Errorf("AgyRespond returned %q outside agy mode", steps)
 	}
 
-	// 2. EmitAgyEmpty
-	coreSession.SetAgyMode(true, "sess-2", "", "")
-	buf.Reset()
-	EmitAgyEmpty(cmd)
-	out = strings.TrimSpace(buf.String())
-	if out != "{}" {
-		t.Errorf("EmitAgyEmpty output = %q, want %q", out, "{}")
-	}
-
-	// 3. FlushAgySteps with steps
-	coreSession.SetAgyMode(true, "sess-3", "", "")
-	buf.Reset()
-	coreSession.AddAgyStep("step one")
-	coreSession.AddAgyStep("step two")
-	FlushAgySteps(cmd)
-	out = strings.TrimSpace(buf.String())
-	if !strings.Contains(out, "step one") ||
-		!strings.Contains(out, "step two") {
-		t.Errorf("FlushAgySteps output = %q, expected steps", out)
-	}
-
-	// 4. FlushAgySteps with no steps -> emits "{}"
-	coreSession.SetAgyMode(true, "sess-4", "", "")
-	buf.Reset()
-	FlushAgySteps(cmd)
-	out = strings.TrimSpace(buf.String())
-	if out != "{}" {
-		t.Errorf("FlushAgySteps empty output = %q, want %q", out, "{}")
-	}
-
-	// 5. EmitAgyDecision
-	coreSession.SetAgyMode(true, "sess-5", "", "")
-	buf.Reset()
-	EmitAgyDecision(cmd, agy.DecisionDeny, "blocked reason")
-	out = strings.TrimSpace(buf.String())
-	if !strings.Contains(out, `"decision":"deny"`) ||
-		!strings.Contains(out, `"reason":"blocked reason"`) {
-		t.Errorf("EmitAgyDecision output = %q", out)
-	}
-
-	// 6. EmitAgyInjectSteps
-	coreSession.SetAgyMode(true, "sess-6", "", "")
-	buf.Reset()
-	EmitAgyInjectSteps(cmd, []string{"injected content"})
-	out = strings.TrimSpace(buf.String())
-	if !strings.Contains(out, "injected content") {
-		t.Errorf("EmitAgyInjectSteps output = %q", out)
+	want := `{"hookSpecificOutput":{"hookEventName":"PostToolUse",` +
+		`"additionalContext":"drift"}}` + "\n" +
+		`{"decision":"block","reason":"no"}` + "\n"
+	if got := buf.String(); got != want {
+		t.Errorf("stdout = %q, want %q", got, want)
 	}
 }

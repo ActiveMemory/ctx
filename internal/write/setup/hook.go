@@ -7,20 +7,26 @@
 package setup
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/spf13/cobra"
 
+	"github.com/ActiveMemory/ctx/internal/agy"
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
-	"github.com/ActiveMemory/ctx/internal/config/agy"
+	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
+	"github.com/ActiveMemory/ctx/internal/config/hook"
+	"github.com/ActiveMemory/ctx/internal/config/warn"
+	"github.com/ActiveMemory/ctx/internal/entity"
+	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
 )
 
 // Nudge prints a pre-built nudge box to stdout.
 //
 // Used by system hooks to emit nudge messages through the write layer
-// rather than calling cmd.Println directly.
+// rather than calling cmd.Println directly. In Antigravity mode the
+// box is recorded for [AgyRespond].
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
@@ -29,15 +35,16 @@ func Nudge(cmd *cobra.Command, nudgeBox string) {
 	if cmd == nil {
 		return
 	}
-	if coreSession.Agy() {
-		coreSession.AddAgyStep(nudgeBox)
+	if agy.Active() {
+		agy.AddStep(nudgeBox)
 		return
 	}
 	cmd.Println(nudgeBox)
 }
 
 // NudgeBlock prints a nudge box followed by an empty line.
-// Empty box or nil cmd is a no-op.
+// Empty box or nil cmd is a no-op. In Antigravity mode the box is
+// recorded for [AgyRespond].
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
@@ -46,108 +53,132 @@ func NudgeBlock(cmd *cobra.Command, nudgeBox string) {
 	if cmd == nil || nudgeBox == "" {
 		return
 	}
-	if coreSession.Agy() {
-		coreSession.AddAgyStep(nudgeBox)
+	if agy.Active() {
+		agy.AddStep(nudgeBox)
 		return
 	}
 	cmd.Println(nudgeBox)
 	cmd.Println()
 }
 
-// Context prints a JSON hook response line. Nil cmd is a no-op.
+// Context delivers a message the agent must process. Nil cmd is a
+// no-op.
+//
+// Claude Code and Codex get one JSON hook response line carrying
+// msg as additionalContext (plain text would be ignored). In
+// Antigravity mode msg is recorded for [AgyRespond].
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-//   - response: JSON-encoded hook response.
-func Context(cmd *cobra.Command, response string) {
+//   - event: Claude hook event name, such as hook.EventPostToolUse
+//   - msg: message text
+func Context(cmd *cobra.Command, event, msg string) {
 	if cmd == nil {
 		return
 	}
-	if coreSession.Agy() {
-		coreSession.AddAgyStep(response)
+	if agy.Active() {
+		agy.AddStep(msg)
 		return
 	}
-	cmd.Println(response)
+	data, marshalErr := json.Marshal(response{
+		Output: &responseOutput{HookEventName: event, AdditionalContext: msg},
+	})
+	if marshalErr != nil {
+		logWarn.Warn(warn.Marshal, marshalErr)
+		return
+	}
+	cmd.Println(string(data))
 }
 
-// BlockResponse prints a JSON block response line. Nil cmd is a no-op.
+// Block blocks the tool call the hook checks. Nil cmd is a no-op.
+//
+// Claude Code gets a block response line at once. In Antigravity
+// mode the deny is recorded for [AgyRespond].
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-//   - response: JSON-encoded block response.
-func BlockResponse(cmd *cobra.Command, response string) {
+//   - reason: explanation shown to the agent
+func Block(cmd *cobra.Command, reason string) {
 	if cmd == nil {
 		return
 	}
-	if coreSession.Agy() {
-		EmitAgyEmpty(cmd)
+	if agy.Active() {
+		agy.Deny(reason)
 		return
 	}
-	cmd.Println(response)
+	data, marshalErr := json.Marshal(entity.BlockResponse{
+		Decision: hook.DecisionBlock, Reason: reason,
+	})
+	if marshalErr != nil {
+		logWarn.Warn(warn.Marshal, marshalErr)
+		return
+	}
+	cmd.Println(string(data))
 }
 
-// EmitAgyDecision writes an Antigravity decision to stdout.
+// Deny denies the tool call of a GitHub Copilot CLI tool event. Nil
+// cmd is a no-op.
+//
+// Copilot CLI's preToolUse reads permissionDecision and not the keys
+// of a block response, so it gets an [entity.PermissionResponse]
+// line. In Antigravity mode the deny is recorded for [AgyRespond],
+// as in [Block].
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-//   - decision: decision value (e.g. agy.DecisionAllow or agy.DecisionDeny).
-//   - reason: explanation if decision is deny.
-func EmitAgyDecision(cmd *cobra.Command, decision, reason string) {
-	if cmd == nil || !coreSession.Agy() {
+//   - reason: explanation shown to the agent
+func Deny(cmd *cobra.Command, reason string) {
+	if cmd == nil {
 		return
 	}
-	cmd.Println(coreSession.FormatAgyDecision(decision, reason))
-	coreSession.SetAgyOutputWritten(true)
+	if agy.Active() {
+		agy.Deny(reason)
+		return
+	}
+	data, marshalErr := json.Marshal(entity.PermissionResponse{
+		Decision: hook.DecisionDeny, Reason: reason,
+	})
+	if marshalErr != nil {
+		logWarn.Warn(warn.Marshal, marshalErr)
+		return
+	}
+	cmd.Println(string(data))
 }
 
-// EmitAgyAllow writes an Antigravity allow decision to stdout.
+// AgyRespond writes the one Antigravity response of a hook run, when
+// the `ctx system` command returns (error paths included). Outside
+// Antigravity mode it does nothing.
+//
+// A recorded deny is written as a decision, also after a failed run,
+// so a blocked call never fails open. Otherwise the recorded steps
+// become injectSteps when the run succeeded and the payload's event
+// accepts them ([cfgAgy.InjectEvents]). Stdout stays empty in every
+// other case: Antigravity reads that as no opinion, whereas `{}`
+// would deny a PreToolUse call.
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-func EmitAgyAllow(cmd *cobra.Command) {
-	if cmd == nil || !coreSession.Agy() || coreSession.AgyOutputWritten() {
-		return
-	}
-	cmd.Println(coreSession.FormatAgyDecision(agy.DecisionAllow, ""))
-	coreSession.SetAgyOutputWritten(true)
-}
-
-// EmitAgyEmpty writes an empty JSON object to stdout.
+//   - runErr: error the hook run returned, or nil
 //
-// Parameters:
-//   - cmd: Cobra command for output. Nil is a no-op.
-func EmitAgyEmpty(cmd *cobra.Command) {
-	if cmd == nil || !coreSession.Agy() || coreSession.AgyOutputWritten() {
-		return
+// Returns:
+//   - []string: recorded steps that were not written, for the caller
+//     to queue for the next inject event; nil when there are none
+func AgyRespond(cmd *cobra.Command, runErr error) []string {
+	if cmd == nil || !agy.Active() {
+		return nil
 	}
-	cmd.Println(agy.EmptyJSON)
-	coreSession.SetAgyOutputWritten(true)
-}
-
-// FlushAgySteps drains and emits any accumulated Antigravity steps.
-//
-// Parameters:
-//   - cmd: Cobra command for output. Nil is a no-op.
-func FlushAgySteps(cmd *cobra.Command) {
-	if cmd == nil || !coreSession.Agy() || coreSession.AgyOutputWritten() {
-		return
+	steps := agy.DrainSteps()
+	if deny := agy.DenyReason(); deny != "" {
+		cmd.Println(agy.FormatDecision(cfgAgy.DecisionDeny, deny))
+		return steps
 	}
-	steps := coreSession.DrainAgySteps()
-	cmd.Println(coreSession.FormatAgyInjectSteps(steps))
-	coreSession.SetAgyOutputWritten(true)
-}
-
-// EmitAgyInjectSteps writes Antigravity injectSteps to stdout.
-//
-// Parameters:
-//   - cmd: Cobra command for output. Nil is a no-op.
-//   - steps: list of message bodies to inject.
-func EmitAgyInjectSteps(cmd *cobra.Command, steps []string) {
-	if cmd == nil || !coreSession.Agy() {
-		return
+	if runErr != nil || !cfgAgy.InjectEvents[agy.Event()] {
+		return steps
 	}
-	cmd.Println(coreSession.FormatAgyInjectSteps(steps))
-	coreSession.SetAgyOutputWritten(true)
+	if len(steps) > 0 {
+		cmd.Println(agy.FormatInjectSteps(steps))
+	}
+	return nil
 }
 
 // InfoTool prints a tool integration section to stdout.
@@ -438,6 +469,35 @@ func InfoAgyState(cmd *cobra.Command, stateLabel string) {
 	cmd.Println()
 	cmd.Println(fmt.Sprintf(
 		desc.Text(text.DescKeyWriteHookAgyState), stateLabel))
+}
+
+// InfoAgyPluginPreview reports where `ctx setup agy --plugin` would
+// install the embedded plugin, without writing it.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - dir: target plugin directory
+//   - files: number of embedded plugin files
+func InfoAgyPluginPreview(cmd *cobra.Command, dir string, files int) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookAgyPluginPreview), files, dir))
+}
+
+// InfoAgyPluginWritten reports the result of installing the
+// embedded plugin.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - dir: plugin directory written
+//   - written: files created or updated
+//   - unchanged: files already up to date
+//   - removed: stale skill files removed
+func InfoAgyPluginWritten(
+	cmd *cobra.Command, dir string, written, unchanged, removed int,
+) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookAgyPluginWritten),
+		dir, written, unchanged, removed))
 }
 
 // InfoCodexCreated reports that a Codex integration file was created.

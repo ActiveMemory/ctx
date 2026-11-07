@@ -450,23 +450,19 @@ check-pi-skills:
 	rm -rf "$$TMPDIR" && \
 	echo "Pi skills are in sync."
 
-## sync-agy-skills: Sync Antigravity plugin skills from canonical ctx skills
-sync-agy-skills:
+## sync-agy-skills: Sync Antigravity plugin skills (a byte copy of the Codex skills)
+sync-agy-skills: sync-codex-skills
 	@./hack/sync-agy-skills.sh
 
-## check-agy-skills: Verify Antigravity plugin skills match ctx source skills
+## check-agy-skills: Verify Antigravity plugin skills are a byte copy of the Codex skills
 check-agy-skills:
 	@TMPDIR=$$(mktemp -d) && \
 	cp -r internal/assets/agy/skills/ "$$TMPDIR/before" && \
-	cp internal/assets/agy/rules/AGENTS.md "$$TMPDIR/AGENTS.md" && \
 	./hack/sync-agy-skills.sh > /dev/null && \
-	if ! diff -rq "$$TMPDIR/before" internal/assets/agy/skills/ > /dev/null 2>&1 || \
-	   ! diff -q "$$TMPDIR/AGENTS.md" internal/assets/agy/rules/AGENTS.md > /dev/null 2>&1; then \
-		echo "FAIL: Antigravity skills or rules are stale — run 'make sync-agy-skills'"; \
+	if ! diff -rq "$$TMPDIR/before" internal/assets/agy/skills/ > /dev/null 2>&1; then \
+		echo "FAIL: Antigravity skills are stale — run 'make sync-agy-skills'"; \
 		diff -rq "$$TMPDIR/before" internal/assets/agy/skills/ || true; \
-		diff -q "$$TMPDIR/AGENTS.md" internal/assets/agy/rules/AGENTS.md || true; \
 		rm -rf internal/assets/agy/skills && cp -r "$$TMPDIR/before" internal/assets/agy/skills; \
-		cp "$$TMPDIR/AGENTS.md" internal/assets/agy/rules/AGENTS.md; \
 		rm -rf "$$TMPDIR"; \
 		exit 1; \
 	fi && \

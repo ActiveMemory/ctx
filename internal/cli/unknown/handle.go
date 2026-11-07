@@ -13,9 +13,9 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
+	coreCheck "github.com/ActiveMemory/ctx/internal/cli/system/core/check"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/message"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/entity"
@@ -33,14 +33,16 @@ var relay = nudge.Relay
 // handle is [HandlerFor]'s closure body with the stdin source and the
 // per-group [Config] injected for testability. Bare invocation prints
 // help; an unknown verb emits the verbatim relay box (through the write
-// layer), best-effort records the relay event when a session is
-// present, suppresses cobra's help dump, and returns the
+// layer; in Antigravity mode it is recorded, and the failed run queues
+// it and leaves stdout empty), best-effort records the relay event when
+// a session is present, suppresses cobra's help dump, and returns the
 // unknown-subcommand error.
 //
 // Parameters:
-//   - cmd: the group command (for output and SilenceUsage)
+//   - cmd: the group command (for output, --caller and SilenceUsage)
 //   - args: leftover args; non-empty means an unknown subcommand
-//   - stdin: hook-input source; ReadID is TTY-safe and timeout-guarded
+//   - stdin: hook-input source; the read is TTY-safe and
+//     timeout-guarded
 //   - cfg: the group's text keys and relay ref
 //
 // Returns:
@@ -55,17 +57,24 @@ func handle(
 	}
 	verb := args[0]
 
+	// Read stdin before writing: the hook input selects the output
+	// protocol. The read is TTY-safe and timeout-guarded, so a manual
+	// typo at a terminal yields no session without blocking.
+	sid := coreCheck.ReadInput(cmd, stdin).SessionID
+	if sid == "" {
+		sid = cfgSession.IDUnknown
+	}
+
 	prefix := desc.Text(cfg.RelayPrefixKey)
 	title := desc.Text(cfg.BoxTitleKey)
 	body := fmt.Sprintf(desc.Text(cfg.BodyKey), verb)
-	writeSetup.Nudge(cmd, message.NudgeBox(prefix, title, body))
+	box := message.NudgeBox(prefix, title, body)
+	writeSetup.Nudge(cmd, box)
 
 	// Best-effort relay leg: only when a hook supplied a session on
-	// stdin. ReadID is TTY-safe and timeout-guarded, so a manual typo
-	// at a terminal returns IDUnknown without blocking. A relay
-	// failure is logged, not returned: the stdout box already reached
-	// the agent, and the user's real problem is the unknown verb.
-	if sid := coreSession.ReadID(stdin); sid != cfgSession.IDUnknown {
+	// stdin. A relay failure is logged, not returned: the box already
+	// went out, and the user's real problem is the unknown verb.
+	if sid != cfgSession.IDUnknown {
 		msg := fmt.Sprintf(desc.Text(cfg.RelayMessageKey), verb)
 		ref := entity.NewTemplateRef(cfg.HookName, cfg.Variant, nil)
 		if relayErr := relay(msg, sid, ref); relayErr != nil {

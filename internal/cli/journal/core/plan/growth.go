@@ -11,27 +11,34 @@ import (
 	"path/filepath"
 
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/extract"
+	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/io"
 	"github.com/ActiveMemory/ctx/internal/journal/state"
 )
 
 // sourceStat returns the mtime (Unix seconds) and byte size of a
-// session's source transcript, and whether the stat succeeded. A
-// missing or unreadable source disables growth detection for that
-// session, which then degrades to skip-existing.
+// session's source transcript, and whether the stat succeeded. It
+// prefers the stat the parser took just before reading the file
+// (entity.Session.SourceStat), so growth that lands mid-parse is never
+// recorded as imported; an unstamped session is stat'd now. A missing
+// or unreadable source disables growth detection for that session,
+// which then degrades to skip-existing.
 //
 // Parameters:
-//   - path: absolute path to the source transcript
+//   - s: the parsed session
 //
 // Returns:
 //   - mtime: Unix mtime in seconds (0 when ok is false)
 //   - size: byte size (0 when ok is false)
 //   - ok: true if the file was stat-able
-func sourceStat(path string) (mtime, size int64, ok bool) {
-	if path == "" {
+func sourceStat(s *entity.Session) (mtime, size int64, ok bool) {
+	if st := s.SourceStat; st != nil {
+		return st.Mtime, st.Size, true
+	}
+	if s.SourceFile == "" {
 		return 0, 0, false
 	}
-	info, err := os.Stat(path)
+	info, err := os.Stat(s.SourceFile)
 	if err != nil {
 		return 0, 0, false
 	}

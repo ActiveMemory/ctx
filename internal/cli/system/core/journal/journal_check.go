@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"github.com/ActiveMemory/ctx/internal/config/warn"
+	internalIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/journal/parser"
 	"github.com/ActiveMemory/ctx/internal/journal/state"
 	ctxLog "github.com/ActiveMemory/ctx/internal/log/warn"
 )
@@ -77,6 +79,28 @@ func CountNewerFiles(dir, ext string, refTime int64) int {
 			return nil
 		}); walkErr != nil {
 		ctxLog.Warn(warn.Walk, dir, walkErr)
+	}
+	return count
+}
+
+// CountNewerAgyTranscripts counts the Antigravity conversations whose
+// canonical transcript ([parser.AgyTranscripts]) is newer than the
+// reference timestamp. One file per conversation is stat'd; the rest
+// of the brain tree is never walked.
+//
+// Parameters:
+//   - refTime: Unix timestamp threshold; only transcripts newer than
+//     this are counted
+//
+// Returns:
+//   - int: number of conversations with a newer transcript
+func CountNewerAgyTranscripts(refTime int64) int {
+	count := 0
+	for _, path := range parser.AgyTranscripts() {
+		info, statErr := internalIo.SafeStat(path)
+		if statErr == nil && info.ModTime().Unix() > refTime {
+			count++
+		}
 	}
 	return count
 }

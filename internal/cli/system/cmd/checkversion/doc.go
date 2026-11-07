@@ -18,9 +18,16 @@
 // warning about the version mismatch and suggesting
 // an upgrade.
 //
+// Under Antigravity the hook instead reads the
+// plugin.json of the installed plugin copy that fired
+// it, which Antigravity names in PLUGIN_ROOT, and uses
+// the agy-mismatch message. Without PLUGIN_ROOT (hooks
+// from a project-local .agents/hooks.json) the
+// comparison is skipped.
+//
 // Dev builds (version string "dev") are silently
-// skipped. If the plugin version cannot be read, an
-// error nudge is emitted instead.
+// skipped. If the embedded plugin version cannot be
+// read, an error nudge is emitted instead.
 //
 // As a secondary check, the hook piggybacks a key
 // rotation age check on the daily version check cycle.
@@ -46,7 +53,8 @@
 //
 // [Cmd] builds the hidden cobra command. [Run] reads
 // stdin via [core/check.Preamble], reads the plugin
-// version from [assets/read/claude.PluginVersion],
+// version from [assets/read/claude.PluginVersion]
+// (under Antigravity, [agy.InstalledPluginVersion]),
 // parses major.minor via [core/version.ParseMajorMinor],
 // loads the mismatch message via [core/message.Load],
 // and emits the nudge through [write/setup.Nudge].

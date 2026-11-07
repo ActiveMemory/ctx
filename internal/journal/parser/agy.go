@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
-	"github.com/ActiveMemory/ctx/internal/config/file"
 	cfgParser "github.com/ActiveMemory/ctx/internal/config/parser"
 	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
 	cfgWarn "github.com/ActiveMemory/ctx/internal/config/warn"
@@ -44,8 +43,11 @@ func (p *Agy) Tool() string {
 
 // Matches returns true if the file appears to be an Antigravity transcript.
 //
-// Checks if the file has a .jsonl extension, is not transcript_full.jsonl,
-// and its first non-empty line contains an Antigravity step.
+// Only the canonical brain/<id>/.system_generated/logs/transcript.jsonl
+// is accepted (see resolveSessionID), and one of its first non-empty
+// lines must contain an Antigravity step. transcript_full.jsonl, the
+// chunks/ copies, and any other .jsonl under brain/ are rejected. A
+// read error is logged and the file is not claimed.
 //
 // Parameters:
 //   - path: file path to check
@@ -53,11 +55,7 @@ func (p *Agy) Tool() string {
 // Returns:
 //   - bool: true if this parser can handle the file
 func (p *Agy) Matches(path string) bool {
-	if !strings.HasSuffix(path, file.ExtJSONL) {
-		return false
-	}
-
-	if filepath.Base(path) == cfgAgy.FileTranscriptFullJSONL {
+	if resolveSessionID(path) == "" {
 		return false
 	}
 
@@ -92,6 +90,10 @@ func (p *Agy) Matches(path string) bool {
 		}
 	}
 
+	if scanErr := scanner.Err(); scanErr != nil {
+		logWarn.Warn(cfgWarn.JournalScanFile, path, scanErr)
+	}
+
 	return false
 }
 
@@ -101,9 +103,15 @@ func (p *Agy) Matches(path string) bool {
 //   - path: path to the transcript JSONL file
 //
 // Returns:
-//   - []*entity.Session: the parsed session (at most one), or nil
+//   - []*entity.Session: the parsed session (at most one), or nil when
+//     path is not a canonical transcript or holds no user prose
 //   - error: non-nil if the file cannot be opened or read
 func (p *Agy) ParseFile(path string) ([]*entity.Session, error) {
+	id := resolveSessionID(path)
+	if id == "" {
+		return nil, nil
+	}
+
 	f, scanner, openErr := openScanner(path, cfgParser.BufMaxSizeSchema)
 	if openErr != nil {
 		return nil, errParser.OpenFile(openErr)
@@ -152,8 +160,11 @@ func (p *Agy) ParseFile(path string) ([]*entity.Session, error) {
 		return nil, nil
 	}
 
-	s.ID = resolveSessionID(path)
-	s.CWD = resolveWorkspace(path, s.ID)
+	s.ID = id
+	s.CWD = p.resolveWorkspace(path, id)
+	if s.CWD != "" {
+		s.Project = filepath.Base(s.CWD)
+	}
 
 	if !s.StartTime.IsZero() && !s.EndTime.IsZero() {
 		s.Duration = s.EndTime.Sub(s.StartTime)
@@ -185,7 +196,7 @@ func (p *Agy) ParseLine(line []byte) (*entity.Message, string, error) {
 
 	switch raw.Type {
 	case cfgAgy.StepTypeUserInput:
-		text, ok := cleanUserContent(raw.Content)
+		text, ok := cleanUserContent(raw)
 		if !ok || text == "" {
 			return nil, "", nil
 		}

@@ -9,6 +9,7 @@ package parser
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -16,11 +17,8 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/agy"
 	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
-	"github.com/ActiveMemory/ctx/internal/config/file"
-	cfgHttp "github.com/ActiveMemory/ctx/internal/config/http"
 	cfgParser "github.com/ActiveMemory/ctx/internal/config/parser"
 	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
-	"github.com/ActiveMemory/ctx/internal/config/token"
 	cfgWarn "github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/io"
@@ -35,7 +33,7 @@ import (
 func (p *Agy) applyStep(s *entity.Session, raw agyRawStep) {
 	switch raw.Type {
 	case cfgAgy.StepTypeUserInput:
-		text, ok := cleanUserContent(raw.Content)
+		text, ok := cleanUserContent(raw)
 		if !ok {
 			return
 		}
@@ -114,31 +112,31 @@ func convertToolCalls(calls []agyRawToolCall) []entity.ToolUse {
 
 // cleanUserContent extracts user text from a USER_INPUT step.
 //
+// Only steps from source USER_EXPLICIT carry user prose. Steps from
+// any other source, such as messages injected by hooks (SYSTEM_SDK),
+// are skipped however their content is wrapped. A <USER_REQUEST>
+// body runs to the last closing tag, so a literal closing tag typed
+// inside the request is kept.
+//
 // Parameters:
-//   - content: raw content string from the transcript step
+//   - raw: transcript step
 //
 // Returns:
 //   - string: cleaned user prose
 //   - bool: true if the step represents user content, false to skip
-func cleanUserContent(content string) (string, bool) {
-	if strings.Contains(content, cfgAgy.TagUserRequestOpen) &&
-		strings.Contains(content, cfgAgy.TagUserRequestClose) {
-		start := strings.Index(content, cfgAgy.TagUserRequestOpen) +
-			len(cfgAgy.TagUserRequestOpen)
-		end := strings.Index(content, cfgAgy.TagUserRequestClose)
-		if end > start {
-			text := strings.TrimSpace(content[start:end])
-			text = stripAdditionalMetadata(text)
-			return text, true
-		}
-	}
-
-	if strings.Contains(content, cfgAgy.TagSystemMessageOpen) {
+func cleanUserContent(raw agyRawStep) (string, bool) {
+	if raw.Source != cfgAgy.SourceUserExplicit {
 		return "", false
 	}
 
-	text := stripAdditionalMetadata(content)
-	return strings.TrimSpace(text), true
+	content := raw.Content
+	start := strings.Index(content, cfgAgy.TagUserRequestOpen)
+	end := strings.LastIndex(content, cfgAgy.TagUserRequestClose)
+	if start >= 0 && end >= start+len(cfgAgy.TagUserRequestOpen) {
+		content = content[start+len(cfgAgy.TagUserRequestOpen) : end]
+	}
+
+	return stripAdditionalMetadata(content), true
 }
 
 // stripAdditionalMetadata strips <ADDITIONAL_METADATA> tags and content.
@@ -189,61 +187,70 @@ func validStepType(stepType string) bool {
 		stepType == cfgAgy.StepTypeGeneric
 }
 
-// resolveSessionID resolves the session ID from path.
+// resolveSessionID returns the conversation ID of a canonical transcript
+// path, brain/<id>/.system_generated/logs/transcript.jsonl.
+//
+// Any other path yields "": transcript_full.jsonl and the
+// logs/chunks/ copies duplicate the canonical transcript, and their
+// numeric file stems are not conversation IDs.
 //
 // Parameters:
 //   - path: transcript file path
 //
 // Returns:
-//   - string: resolved session identifier
+//   - string: conversation ID, or empty when path is not canonical
 func resolveSessionID(path string) string {
 	logsDir := filepath.Dir(path)
-	if filepath.Base(logsDir) == cfgAgy.DirLogs {
-		sysGenDir := filepath.Dir(logsDir)
-		if filepath.Base(sysGenDir) == cfgAgy.DirSystemGenerated {
-			idDir := filepath.Dir(sysGenDir)
-			base := filepath.Base(idDir)
-			if base != "" && base != token.Dot {
-				return base
-			}
-		}
+	sysGenDir := filepath.Dir(logsDir)
+	idDir := filepath.Dir(sysGenDir)
+	if filepath.Base(path) != cfgAgy.FileTranscriptJSONL ||
+		filepath.Base(logsDir) != cfgAgy.DirLogs ||
+		filepath.Base(sysGenDir) != cfgAgy.DirSystemGenerated ||
+		filepath.Base(filepath.Dir(idDir)) != cfgAgy.DirBrain {
+		return ""
 	}
-	return strings.TrimSuffix(filepath.Base(path), file.ExtJSONL)
+	return filepath.Base(idDir)
 }
 
-// findHistoryFile locates history.jsonl in ancestor directories or home.
+// findHistoryFile locates the history.jsonl that maps a transcript's
+// conversation to its workspace: the one in the antigravity-cli
+// directory that holds the transcript's brain/, else the one under the
+// Antigravity home.
 //
 // Parameters:
-//   - sessionPath: path to the transcript file
+//   - sessionPath: path to the canonical transcript file
 //
 // Returns:
-//   - string: path to history.jsonl, or empty if not found
-func findHistoryFile(sessionPath string) string {
-	d4 := filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(sessionPath))))
-	c4 := filepath.Join(d4, cfgAgy.FileHistoryJSONL)
-	if info, statErr := io.SafeStat(c4); statErr == nil && !info.IsDir() {
-		return c4
-	}
-
-	d5 := filepath.Dir(d4)
-	c5 := filepath.Join(d5, cfgAgy.FileHistoryJSONL)
-	if info, statErr := io.SafeStat(c5); statErr == nil && !info.IsDir() {
-		return c5
-	}
-
+//   - string: path to history.jsonl, or empty if none exists
+//   - os.FileInfo: its stat result, or nil if none exists
+func findHistoryFile(sessionPath string) (string, os.FileInfo) {
+	// brain/<id>/.system_generated/logs/transcript.jsonl: five levels
+	// up is the antigravity-cli directory.
+	cliDir := filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(
+		filepath.Dir(sessionPath),
+	))))
+	candidates := []string{filepath.Join(cliDir, cfgAgy.FileHistoryJSONL)}
 	if home := agy.Home(); home != "" {
-		cHome := filepath.Join(
+		candidates = append(candidates, filepath.Join(
 			home, cfgAgy.DirAntigravityCLI, cfgAgy.FileHistoryJSONL,
-		)
-		if info, statErr := io.SafeStat(cHome); statErr == nil && !info.IsDir() {
-			return cHome
+		))
+	}
+
+	for _, candidate := range candidates {
+		if info, statErr := io.SafeStat(candidate); statErr == nil {
+			return candidate, info
 		}
 	}
 
-	return ""
+	return "", nil
 }
 
-// resolveWorkspace extracts the workspace for sessionID from history.jsonl.
+// resolveWorkspace returns the workspace history.jsonl records for
+// sessionID.
+//
+// The decoded history is kept on the parser and reused while the
+// file's path, size and modification time are unchanged, so a scan
+// reads history.jsonl once instead of once per transcript.
 //
 // Parameters:
 //   - sessionPath: path to the transcript file
@@ -251,15 +258,47 @@ func findHistoryFile(sessionPath string) string {
 //
 // Returns:
 //   - string: resolved workspace directory or empty
-func resolveWorkspace(sessionPath, sessionID string) string {
-	histPath := findHistoryFile(sessionPath)
+func (p *Agy) resolveWorkspace(sessionPath, sessionID string) string {
+	histPath, info := findHistoryFile(sessionPath)
 	if histPath == "" {
 		return ""
 	}
 
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	h := &p.history
+	if h.workspaces == nil || h.path != histPath ||
+		h.size != info.Size() || !h.modTime.Equal(info.ModTime()) {
+		*h = agyHistoryIndex{
+			path:       histPath,
+			size:       info.Size(),
+			modTime:    info.ModTime(),
+			workspaces: readHistory(histPath),
+		}
+	}
+
+	return h.workspaces[sessionID]
+}
+
+// readHistory maps each conversation ID in history.jsonl to the last
+// workspace recorded for it.
+//
+// A read error is logged and the records read before it still count.
+// A file that cannot be opened is logged and yields an empty map, so
+// the error is reported once per file version, not once per transcript.
+//
+// Parameters:
+//   - histPath: path to history.jsonl
+//
+// Returns:
+//   - map[string]string: conversation ID to workspace; never nil
+func readHistory(histPath string) map[string]string {
+	workspaces := make(map[string]string)
 	f, scanner, openErr := openScanner(histPath, cfgParser.BufMaxSizeSchema)
 	if openErr != nil {
-		return ""
+		logWarn.Warn(cfgWarn.JournalScanFile, histPath, openErr)
+		return workspaces
 	}
 	defer func() {
 		if closeErr := f.Close(); closeErr != nil {
@@ -267,68 +306,18 @@ func resolveWorkspace(sessionPath, sessionID string) string {
 		}
 	}()
 
-	var lastWorkspace string
 	for scanner.Scan() {
-		line := bytes.TrimSpace(scanner.Bytes())
-		if len(line) == 0 {
-			continue
-		}
-
 		var entry agyRawHistory
-		if unmarshalErr := json.Unmarshal(line, &entry); unmarshalErr != nil {
+		line := bytes.TrimSpace(scanner.Bytes())
+		if json.Unmarshal(line, &entry) != nil ||
+			entry.ConversationID == "" || entry.Workspace == "" {
 			continue
 		}
-
-		if entry.ConversationID != sessionID {
-			continue
-		}
-
-		ws := extractWorkspace(entry)
-		if ws != "" {
-			lastWorkspace = ws
-		}
+		workspaces[entry.ConversationID] = WorkspacePath(entry.Workspace)
+	}
+	if scanErr := scanner.Err(); scanErr != nil {
+		logWarn.Warn(cfgWarn.JournalScanFile, histPath, scanErr)
 	}
 
-	return lastWorkspace
-}
-
-// extractWorkspace reads the workspace path from a history entry.
-//
-// Parameters:
-//   - entry: history entry
-//
-// Returns:
-//   - string: extracted workspace path or empty
-func extractWorkspace(entry agyRawHistory) string {
-	if entry.Workspace != "" {
-		return parseWorkspacePath(entry.Workspace)
-	}
-
-	if len(entry.Workspaces) > 0 {
-		var wsList []string
-		if json.Unmarshal(entry.Workspaces, &wsList) == nil &&
-			len(wsList) > 0 && wsList[0] != "" {
-			return parseWorkspacePath(wsList[0])
-		}
-		var single string
-		if json.Unmarshal(entry.Workspaces, &single) == nil && single != "" {
-			return parseWorkspacePath(single)
-		}
-	}
-
-	return ""
-}
-
-// parseWorkspacePath normalizes a workspace path or file URI.
-//
-// Parameters:
-//   - raw: raw workspace string
-//
-// Returns:
-//   - string: normalized local filesystem path
-func parseWorkspacePath(raw string) string {
-	if strings.HasPrefix(raw, cfgHttp.PrefixFile) {
-		return fileURIToPath(raw)
-	}
-	return filepath.Clean(raw)
+	return workspaces
 }

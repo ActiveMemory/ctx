@@ -25,6 +25,9 @@ const (
 	DescKeyInitializeCaller = "initialize.caller"
 	// DescKeySetupWrite is the description key for the setup write flag.
 	DescKeySetupWrite = "setup.write"
+	// DescKeySetupPlugin is the description key for the setup plugin
+	// flag.
+	DescKeySetupPlugin = "setup.plugin"
 	// DescKeySteeringSyncAll is the description key for the steering sync all
 	// flag.
 	DescKeySteeringSyncAll = "steering.sync.all"

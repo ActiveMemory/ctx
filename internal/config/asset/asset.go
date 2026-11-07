@@ -11,7 +11,6 @@ import "path"
 // Embedded asset directory names.
 const (
 	DirAgy                        = "agy"
-	DirAgyRules                   = "agy/rules"
 	DirAgySkills                  = "agy/skills"
 	DirClaude                     = "claude"
 	DirClaudePlugin               = "claude/.claude-plugin"
@@ -61,7 +60,6 @@ const (
 
 // Embedded asset file names (leaf names only).
 const (
-	FileAGENTSUpperMd         = "AGENTS.md"
 	FileAllowTxt              = "allow.txt"
 	FileCLAUDEMd              = "CLAUDE.md"
 	FileCommandsYAML          = "commands.yaml"
@@ -102,7 +100,6 @@ var (
 	PathAgyHooksJSON        = path.Join(DirAgy, FileHooksJSON)
 	PathAgyMCPJSON          = path.Join(DirAgy, FileMCPConfigJSON)
 	PathAgyPluginJSON       = path.Join(DirAgy, FilePluginJSON)
-	PathAgyRulesAgentsMd    = path.Join(DirAgyRules, FileAGENTSUpperMd)
 	PathCLAUDEMd            = path.Join(DirClaude, FileCLAUDEMd)
 	PathPluginJSON          = path.Join(DirClaudePlugin, FilePluginJSON)
 	PathCodexPluginJSON     = path.Join(DirCodexPlugin, FilePluginJSON)

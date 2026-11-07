@@ -13,7 +13,9 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/agy"
+	mcpDeploy "github.com/ActiveMemory/ctx/internal/cli/setup/core/mcp"
 	cfgAsset "github.com/ActiveMemory/ctx/internal/config/asset"
+	"github.com/ActiveMemory/ctx/internal/config/fs"
 	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
 	errInit "github.com/ActiveMemory/ctx/internal/err/initialize"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
@@ -44,7 +46,9 @@ func ensureMCPConfig(cmd *cobra.Command) error {
 		return errFs.FileRead(target, readErr)
 	}
 
-	out, outcome, mergeErr := agy.EnsureMCPConfig(existing)
+	out, outcome, mergeErr := agy.EnsureMCPConfig(
+		existing, mcpDeploy.Binary(),
+	)
 	if mergeErr != nil {
 		return mergeErr
 	}
@@ -53,7 +57,9 @@ func ensureMCPConfig(cmd *cobra.Command) error {
 		return nil
 	}
 
-	if writeFileErr := writeManaged(target, out); writeFileErr != nil {
+	if writeFileErr := writeManaged(
+		target, out, fs.PermSecret,
+	); writeFileErr != nil {
 		return writeFileErr
 	}
 	if outcome == agy.OutcomeMerged {

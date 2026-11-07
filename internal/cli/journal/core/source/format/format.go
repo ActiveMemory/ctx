@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -137,10 +139,14 @@ func ToolUse(t entity.ToolUse) string {
 func SessionMatchLines(matches []*entity.Session) []string {
 	lines := make([]string, 0, len(matches))
 	for _, m := range matches {
+		shortID := m.ID
+		if len(shortID) > journal.SessionIDShortLen {
+			shortID = shortID[:journal.SessionIDShortLen]
+		}
 		lines = append(lines, fmt.Sprintf(
 			tpl.SessionMatch,
 			m.Slug,
-			m.ID[:journal.SessionIDShortLen],
+			shortID,
 			m.StartTime.Format(time.DateTimeFmt)),
 		)
 	}
@@ -307,9 +313,9 @@ func JournalEntryPart(
 			for _, t := range tools {
 				toolCounts[t.Name]++
 			}
-			for name, count := range toolCounts {
+			for _, name := range slices.Sorted(maps.Keys(toolCounts)) {
 				io.SafeFprintf(&sb,
-					tpl.RecallToolCount+nl, name, count)
+					tpl.RecallToolCount+nl, name, toolCounts[name])
 			}
 			sb.WriteString(nl + sep + nl + nl)
 		}

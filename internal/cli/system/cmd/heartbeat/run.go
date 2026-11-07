@@ -25,13 +25,11 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/heartbeat"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
-	"github.com/ActiveMemory/ctx/internal/config/stats"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/log/event"
 	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
 	"github.com/ActiveMemory/ctx/internal/notify"
 	"github.com/ActiveMemory/ctx/internal/rc"
-	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
 // Run executes the heartbeat hook logic.
@@ -48,10 +46,7 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	_, sessionID, paused := coreCheck.Preamble(stdin)
-	if coreSession.Agy() {
-		defer writeSetup.FlushAgySteps(cmd)
-	}
+	input, sessionID, paused := coreCheck.Preamble(cmd, stdin)
 
 	initialized, initErr := state.Initialized()
 	if initErr != nil {
@@ -70,6 +65,11 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 		for _, p := range pending {
 			coreSession.AddAgyStep(p)
 		}
+	}
+	if !coreSession.AgyTurnStart(
+		hook.Heartbeat, sessionID, input.InvocationNum,
+	) {
+		return nil
 	}
 
 	tmpDir, dirErr := state.Dir()
@@ -107,6 +107,7 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	info, _ := coreSession.ReadTokenInfo(sessionID)
 	tokens := info.Tokens
 	window := coreSession.EffectiveContextWindow(info.Model)
+	pct := coreSession.UsagePct(tokens, window)
 
 	// Build and send notification.
 	vars := map[string]any{
@@ -115,7 +116,6 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 		heartbeat.VarContextModified: contextModified,
 	}
 	if tokens > 0 {
-		pct := tokens * stats.PercentMultiplier / window
 		vars[heartbeat.VarTokens] = tokens
 		vars[heartbeat.VarContextWindow] = window
 		vars[heartbeat.VarUsagePct] = pct
@@ -124,7 +124,6 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 
 	var msg string
 	if tokens > 0 {
-		pct := tokens * stats.PercentMultiplier / window
 		msg = fmt.Sprintf(desc.Text(text.DescKeyHeartbeatNotifyTokens),
 			count, contextModified, coreSession.FormatTokenCount(tokens), pct)
 	} else {
@@ -150,7 +149,6 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 
 	var logLine string
 	if tokens > 0 {
-		pct := tokens * stats.PercentMultiplier / window
 		logLine = fmt.Sprintf(desc.Text(text.DescKeyHeartbeatLogTokens),
 			count, contextModified, coreSession.FormatTokenCount(tokens), pct)
 	} else {

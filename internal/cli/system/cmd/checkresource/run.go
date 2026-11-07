@@ -20,7 +20,6 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/stats"
 	"github.com/ActiveMemory/ctx/internal/config/token"
 	"github.com/ActiveMemory/ctx/internal/sysinfo"
-	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
 // Run executes the check-resources hook logic.
@@ -36,12 +35,11 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, _, _, _, ok := coreCheck.FullPreamble(stdin)
-	if coreSession.Agy() {
-		defer writeSetup.FlushAgySteps(cmd)
-	}
+	input, sessionID, _, _, ok := coreCheck.FullPreamble(cmd, stdin)
 	bailSilently := !ok
-	if bailSilently {
+	if bailSilently || !coreSession.AgyTurnStart(
+		hook.CheckResource, sessionID, input.InvocationNum,
+	) {
 		return nil
 	}
 

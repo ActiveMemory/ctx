@@ -59,7 +59,7 @@ Each session page includes the following sections:
 |--------------|--------------------------------------------------|
 | Metadata     | Date, time, duration, model, project, git branch |
 | Summary      | Space for your notes (editable)                  |
-| Tool Usage   | Which tools were used and how often              |
+| Tool Usage   | Each tool used and how often, sorted by name     |
 | Conversation | Full transcript with timestamps                  |
 
 ## The Workflow

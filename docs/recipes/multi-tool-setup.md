@@ -36,6 +36,10 @@ codex plugin marketplace add ActiveMemory/ctx
 codex plugin add ctx@activememory-ctx
 # then in codex: /hooks, trust the ctx entries
 
+# ## Antigravity (plugin once per machine; skip it for project-local files) ##
+ctx setup agy --plugin --write
+ctx setup agy --write && ctx init
+
 # ## OpenCode ##
 ctx setup opencode --write && ctx init
 
@@ -180,6 +184,34 @@ the project to be trusted in `~/.codex/config.toml`. See
     transcript is imported into the journal at `SessionEnd`. Pick one
     route per project; the plugin and `.codex/hooks.json` together run
     every hook twice.
+
+#### Antigravity
+
+Install the `ctx` plugin once (every project gets hooks, skills, and the
+MCP server):
+
+```bash
+ctx setup agy --plugin --write
+```
+
+The plugin carries no agent instructions. Add them in each project;
+with the plugin enabled, this writes `AGENTS.md` only:
+
+```bash
+ctx setup agy --write && ctx init
+```
+
+Or skip the plugin and keep everything inside the repository: the same
+command then also writes `.agents/hooks.json`, the skills under
+`.agents/skills/` (shared with Codex), and the `ctx` entry in
+`~/.gemini/config/mcp_config.json`. Pick one route per project: with
+both, every hook runs twice, and `ctx setup agy` warns about it.
+
+The hooks pass flags that an older `ctx` rejects, so re-run
+`ctx setup agy --plugin --write` (or `ctx setup agy --write` without the
+plugin) after upgrading `ctx`. See
+[Google Antigravity](../operations/integrations.md#google-antigravity-agy)
+for the full walkthrough.
 
 #### OpenCode
 
@@ -343,12 +375,13 @@ confirming that hooks are loading context.
 
 If context is not loading, check the basics:
 
-| Symptom                         | Fix                                                           |
-|---------------------------------|---------------------------------------------------------------|
-| `ctx: command not found`        | Ensure `ctx` is in your PATH: `which ctx`                       |
-| Hook errors                     | Verify plugin is installed: `claude /plugin list`             |
-| Codex hooks never fire          | Run `/hooks` in `codex` and trust the `ctx` entries           |
-| Context not refreshing          | Cooldown may be active; wait 10 minutes or set `--cooldown 0` |
+| Symptom                                   | Fix                                                                                                                    |
+|-------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
+| `ctx: command not found`                  | Ensure `ctx` is in your PATH: `which ctx`                                                                              |
+| Hook errors                               | Verify plugin is installed: `claude /plugin list`                                                                      |
+| Codex hooks never fire                    | Run `/hooks` in `codex` and trust the `ctx` entries                                                                    |
+| Antigravity tools blocked or hooks silent | Re-run `ctx setup agy --plugin --write` (or `ctx setup agy --write`) so the hooks and `ctx` come from the same release |
+| Context not refreshing                    | Cooldown may be active; wait 10 minutes or set `--cooldown 0`                                                          |
 
 ### Step 5: Enable Watch Mode for Non-Native Tools
 
@@ -398,10 +431,11 @@ ctx journal import --all
 ```
 
 This converts raw session data into editable Markdown files in
-`.context/journal/`. Claude Code and Codex transcripts are discovered
-automatically (`~/.claude/projects/` and `$CODEX_HOME/sessions/`). You
-can then enrich them with metadata using `/ctx-journal-enrich-all`
-inside your AI assistant.
+`.context/journal/`. Claude Code, Codex and Antigravity transcripts are
+discovered automatically (`~/.claude/projects/`, `$CODEX_HOME/sessions/`
+and `$AGY_HOME/antigravity-cli/brain/`, where `$AGY_HOME` defaults to
+`~/.gemini`). You can then enrich them with metadata using
+`/ctx-journal-enrich-all` inside your AI assistant.
 
 ## Putting It All Together
 
@@ -419,6 +453,10 @@ source <(ctx completion zsh)       # or bash/fish
 # ## Codex ##
 codex plugin marketplace add ActiveMemory/ctx && codex plugin add ctx@activememory-ctx
 # Start codex, run /hooks and trust the ctx entries, then ask: "Do you remember?"
+
+# ## Antigravity ##
+ctx setup agy --plugin --write && ctx setup agy --write
+# Start Antigravity, then ask: "Do you remember?"
 
 # ## OpenCode ##
 ctx setup opencode --write

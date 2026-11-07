@@ -404,6 +404,7 @@ sequenceDiagram
     participant State as .context/state/
     participant Journal as Journal dir
     participant Claude as Claude projects dir
+    participant Agy as Antigravity brain dir
     participant Tpl as Message Template
 
     CC->>Hook: stdin {session_id}
@@ -417,11 +418,13 @@ sequenceDiagram
     end
     Hook->>Journal: Check dir exists
     Hook->>Claude: Check dir exists
-    alt either dir missing
+    Hook->>Agy: Check dir exists
+    alt journal dir missing, or both session dirs missing
         Hook-->>CC: (silent exit)
     end
     Hook->>Journal: Get newest entry mtime
     Hook->>Claude: Count .jsonl files newer than journal
+    Hook->>Agy: Count conversations with transcript.jsonl newer than journal
     Hook->>Journal: Count unenriched entries
     alt unimported == 0 and unenriched == 0
         Hook-->>CC: (silent exit)

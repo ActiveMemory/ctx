@@ -85,6 +85,8 @@ trigger.test.tool:
   short: Tool name for mock input
 setup.write:
   short: Write the configuration file instead of printing
+setup.plugin:
+  short: Install the ctx plugin embedded in this binary into Antigravity's plugins directory (agy only; previews unless --write)
 initialize.reset:
   short: Reset an existing context to fresh templates (interactive only; first backs up every context file and entry template it overwrites to .context/.backup-init-<ISO>/)
 initialize.merge:
@@ -263,6 +265,8 @@ usage.last:
   short: Show last N entries
 usage.session:
   short: Filter by session ID (prefix match)
+system.caller:
+  short: Hook runner invoking this command; agy selects the Antigravity hook protocol
 system.checkknowledge.report:
   short: Print current knowledge-health findings on demand (skills), bypassing the daily throttle
 system.markjournal.check:
@@ -288,7 +292,7 @@ trace.tag.note:
 task.archive.dry-run:
   short: Preview changes without modifying files
 tool:
-  short: 'Override active AI tool (e.g., claude, cursor, cline, kiro, codex)'
+  short: 'Override active AI tool (e.g., claude, cursor, cline, kiro, codex, agy)'
 connection.token:
   short: Admin credential from hub startup
 hub.start.daemon:

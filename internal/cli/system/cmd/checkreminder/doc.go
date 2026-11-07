@@ -39,6 +39,12 @@
 // No daily throttle; reminders are checked on every
 // session start. The provenance output is also
 // unconditional and fires even when hooks are paused.
+// In Antigravity mode, where PreInvocation fires before
+// every model call, the whole hook (provenance included)
+// runs only in an initialized project, on the first call
+// of each turn ([core/session.AgyTurnStart]): the
+// plugin's hooks run in every workspace, and the turn
+// marker lives in .context/state/.
 //
 // # Delegation
 //

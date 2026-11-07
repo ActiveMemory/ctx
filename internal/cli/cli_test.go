@@ -7,14 +7,18 @@
 package cli
 
 import (
+	"bytes"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/ActiveMemory/ctx/internal/config/env"
 )
 
 // TestBinaryIntegration is an integration test that
@@ -43,6 +47,9 @@ func TestBinaryIntegration(t *testing.T) {
 
 	// Build the binary
 	binaryPath := filepath.Join(tmpDir, "ctx-test-binary")
+	if runtime.GOOS == env.OSWindows {
+		binaryPath += ".exe"
+	}
 	//nolint:gosec // test builds local binary
 	buildCmd := exec.Command(
 		"go", "build", "-o", binaryPath, "./cmd/ctx")
@@ -104,6 +111,52 @@ func TestBinaryIntegration(t *testing.T) {
 			if _, err := os.Stat(path); os.IsNotExist(err) {
 				t.Errorf("required file %s was not created", name)
 			}
+		}
+	})
+
+	// runHook runs a hook command in testDir with stdin and returns
+	// its stdout, stderr and exit error.
+	runHook := func(stdin string, args ...string) (string, string, error) {
+		hookCmd := exec.Command(binaryPath, args...) //nolint:gosec // test binary
+		hookCmd.Dir = testDir
+		hookCmd.Stdin = strings.NewReader(stdin)
+		var stdout, stderr bytes.Buffer
+		hookCmd.Stdout, hookCmd.Stderr = &stdout, &stderr
+		runErr := hookCmd.Run()
+		return stdout.String(), stderr.String(), runErr
+	}
+
+	// Subtest: a failing Antigravity hook exits 0, because Antigravity
+	// discards a failed hook's stdout and fails PreToolUse closed. A
+	// failed run that recorded no deny writes nothing (empty stdout is
+	// no opinion); the error is on stderr.
+	t.Run("agy hook error exits zero with empty stdout", func(t *testing.T) {
+		stdout, stderr, runErr := runHook(`{"conversationId":"c1"}`,
+			"system", "session-event", "--type", "bogus", "--caller", "agy")
+		if runErr != nil {
+			t.Fatalf("exit: %v, want 0\nstderr: %s", runErr, stderr)
+		}
+		if stdout != "" {
+			t.Errorf("stdout = %q, want nothing", stdout)
+		}
+		if stderr == "" {
+			t.Error("stderr is empty, want the error")
+		}
+	})
+
+	// Subtest: any other failing hook exits non-zero, and its stdout
+	// carries no usage text.
+	t.Run("hook error exits non-zero without usage", func(t *testing.T) {
+		stdout, stderr, runErr := runHook("{}",
+			"system", "session-event", "--type", "bogus", "--caller", "claude")
+		if runErr == nil {
+			t.Fatal("exit 0, want non-zero")
+		}
+		if stdout != "" {
+			t.Errorf("stdout = %q, want nothing", stdout)
+		}
+		if strings.Contains(stderr, "Usage:") {
+			t.Errorf("usage text printed:\n%s", stderr)
 		}
 	})
 

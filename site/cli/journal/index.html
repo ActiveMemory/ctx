@@ -2489,7 +2489,7 @@ parser:</p>
 </tr>
 <tr>
 <td><code>agy</code></td>
-<td><code>~/.gemini/antigravity-cli/brain/&lt;id&gt;/.system_generated/logs/transcript.jsonl</code> (or <code>$AGY_HOME</code>)</td>
+<td><code>~/.gemini/antigravity-cli/brain/&lt;id&gt;/.system_generated/logs/transcript.jsonl</code> (or <code>$AGY_HOME/antigravity-cli/brain/</code>)</td>
 </tr>
 <tr>
 <td><code>markdown</code></td>
@@ -2504,10 +2504,28 @@ a rollout with no real user message is skipped. The Codex <code>SessionEnd</code
 hook runs <code>ctx journal import --all -y</code> with a 3-second cap (Codex's
 limit); because the sweep is incremental, a timeout only defers the
 import to the next sweep.</p>
-<p>Antigravity transcripts are matched to the project working directory via
-<code>~/.gemini/antigravity-cli/history.jsonl</code>. <code>&lt;USER_REQUEST&gt;</code> blocks are extracted,
-internal system notifications are dropped, and <code>PLANNER_RESPONSE</code> text,
-reasoning, and tool calls are parsed.</p>
+<p>Only the canonical <code>transcript.jsonl</code> of each conversation is read;
+<code>transcript_full.jsonl</code> and the <code>logs/chunks/</code> copies duplicate it, and
+the rest of the <code>brain/</code> tree (plans and other Markdown artifacts) is
+never imported.
+Antigravity transcripts are matched to the project working directory via
+<code>~/.gemini/antigravity-cli/history.jsonl</code> (its <code>conversationId</code> and
+<code>workspace</code> keys). Only conversations started from a typed prompt have a
+record there. Subagent conversations, <code>agy --print</code>/ACP runs and older
+conversations no longer in the file are imported only with
+<code>--all-projects</code>. User prose is read only from <code>USER_EXPLICIT</code> steps,
+with the <code>&lt;USER_REQUEST&gt;</code> block extracted; system notifications and
+hook-injected steps are dropped, and <code>PLANNER_RESPONSE</code> text, reasoning,
+and tool calls are parsed. Antigravity has no session-end hook: its
+<code>Stop</code> hook, which runs at the end of every turn, starts a detached
+<code>ctx journal import --all --yes</code> in the workspace, so the turn does not
+wait for it; because the sweep is incremental, each run only picks up
+new or grown transcripts.</p>
+<p>One import runs at a time: an import holds <code>.context/journal/.import.lock</code>
+from loading the import state to saving it. An import that finds the
+lock held prints a note and exits without writing; the next import picks
+up what it skipped. A lock older than 10 minutes, left behind by a
+killed import, is taken over.</p>
 <p>The <code>journal/</code> directory should be gitignored (like <code>sessions/</code>) since it
 contains raw conversation data.</p>
 <p><strong>Example</strong>:</p>

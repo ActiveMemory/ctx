@@ -12,6 +12,7 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/lookup"
 	"github.com/ActiveMemory/ctx/internal/bootstrap"
+	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	writeErr "github.com/ActiveMemory/ctx/internal/write/err"
 )
 
@@ -22,6 +23,13 @@ func main() {
 
 	if err := cmd.Execute(); err != nil {
 		writeErr.With(cmd, err)
+		// Antigravity discards a failed hook's stdout and fails a
+		// PreToolUse hook closed. Exit 0 so what the hook already
+		// printed (one JSON object, or nothing) stays its answer; the
+		// error above goes to stderr, which Antigravity logs.
+		if coreSession.Agy() {
+			return
+		}
 		os.Exit(1)
 	}
 }

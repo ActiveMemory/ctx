@@ -35,7 +35,9 @@ never rewrites history; it only gains lines. Therefore:
 - a partial import is not a mistake to avoid but an intermediate
   state that a later import completes;
 - re-rendering a grown session reproduces everything the earlier
-  render produced, plus the new tail.
+  render produced, plus the new tail. The render is deterministic
+  for this to hold: summary lists such as Tool Usage are sorted by
+  name, never left in map order.
 
 Truncation stops being a hazard the moment import becomes
 growth-aware. No active-session exclusion is needed anywhere —
@@ -76,14 +78,15 @@ existing per-file stage entries:
 
 ### 2. Growth-aware planning: New / Grown / Unchanged
 
-`plan.Import` replaces its exists-check with a three-way decision
+`plan.Import` replaces its exists-check with a four-way decision
 from state:
 
-| Decision  | Condition                                | Action              |
-|-----------|------------------------------------------|---------------------|
-| New       | session id absent from state.sessions    | render all parts    |
-| Grown     | recorded mtime or size differs           | re-render affected  |
-| Unchanged | recorded mtime and size match            | skip                |
+| Decision  | Condition                             | Action                               |
+|-----------|---------------------------------------|--------------------------------------|
+| New       | session id absent from state.sessions | render all parts                     |
+| Grown     | recorded mtime or size differs        | re-render affected                   |
+| Rewritten | same file, smaller than recorded      | regenerate (confirmed interactively) |
+| Unchanged | recorded mtime and size match         | skip                                 |
 
 Part-awareness makes Grown cheap: growth only *appends* messages,
 so earlier parts' message ranges are unchanged by construction —
@@ -123,7 +126,10 @@ A transcript read mid-write may end in a partial JSONL line. The
 parser treats a trailing incomplete line as end-of-input (truncate
 to the last complete line) rather than an error or warning. The
 missing record is captured on the next sweep — growth-awareness
-makes the cut lossless.
+makes the cut lossless. This holds because the stat recorded for
+a session is the one taken just before its file was parsed, never
+a later one: bytes appended after that stat always register as
+growth on the next sweep.
 
 ### 5. Delivery: hook first, ceremony as backup
 

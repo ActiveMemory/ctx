@@ -15,7 +15,6 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/check"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/health"
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/config/architecture"
 	cfgTime "github.com/ActiveMemory/ctx/internal/config/time"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
@@ -38,10 +37,7 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, _, ctxDir, stateDir, ok := check.FullPreamble(stdin)
-	if coreSession.Agy() {
-		defer writeSetup.FlushAgySteps(cmd)
-	}
+	input, _, ctxDir, stateDir, ok := check.FullPreamble(cmd, stdin)
 	bailSilently := !ok
 	if bailSilently {
 		return nil

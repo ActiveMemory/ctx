@@ -184,6 +184,12 @@ setup hint print this; the docs repeat it.
   `internal/assets/claude/skills/` by `hack/sync-codex-skills.sh`
   (strip `allowed-tools:`; exclude the Claude-only list);
   `make check-codex-skills` fails when stale.
+- A generated `SKILL.md` over 22,000 bytes is split at the last `## `
+  heading outside a code fence that keeps it within that size; the
+  rest moves to `references/extended.md`, behind an
+  `## Extended Reference` pointer (today `ctx-architecture` and
+  `ctx-kb-ingest`). Antigravity reads the same `.agents/skills/` and
+  caps a skill body at 24,000 bytes.
 - Deploy targets are validated to stay inside the project root
   (`validate.ManagedTarget` in `internal/validate`).
 

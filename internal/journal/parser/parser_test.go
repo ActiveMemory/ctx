@@ -332,6 +332,13 @@ func TestScanDirectory(t *testing.T) {
 	if sessions[1].ID != "s1" {
 		t.Errorf("expected oldest session last (s1), got %s", sessions[1].ID)
 	}
+
+	// Each session carries its file's stat, taken before parsing.
+	if got := sessions[1].SourceStat; got == nil ||
+		got.SourceFile != file1 || got.Size != int64(len(content1)) {
+		t.Errorf("s1 SourceStat = %+v, want size %d of %s",
+			got, len(content1), file1)
+	}
 }
 
 func TestParseFile_AutoDetect(t *testing.T) {

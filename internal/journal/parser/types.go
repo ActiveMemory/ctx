@@ -8,6 +8,7 @@ package parser
 
 import (
 	"encoding/json"
+	"sync"
 	"time"
 )
 
@@ -353,14 +354,38 @@ type codexRawTokenUsage struct {
 // ~/.gemini/antigravity-cli/brain/<conversation-id>/
 // .system_generated/logs/transcript.jsonl
 // with workspace mapping in history.jsonl.
-type Agy struct{}
+//
+// Fields:
+//   - mu: guards history
+//   - history: decoded history.jsonl, reused across transcripts
+type Agy struct {
+	mu      sync.Mutex
+	history agyHistoryIndex
+}
+
+// agyHistoryIndex is one decoded history.jsonl. The path, size and
+// modification time identify the file version it was built from.
+//
+// Fields:
+//   - path: history.jsonl the index was built from
+//   - size: file size when decoded
+//   - modTime: file modification time when decoded
+//   - workspaces: conversation ID to its last recorded workspace
+type agyHistoryIndex struct {
+	path       string
+	size       int64
+	modTime    time.Time
+	workspaces map[string]string
+}
 
 // agyRawStep represents a single step in an Antigravity transcript JSONL.
 //
 // Fields:
 //   - StepIndex: ordinal step index in the session
-//   - Source: step origin (USER_EXPLICIT, MODEL, SYSTEM)
-//   - Type: step discriminator (USER_INPUT, PLANNER_RESPONSE, GENERIC)
+//   - Source: step origin (USER_EXPLICIT, MODEL, SYSTEM, or SYSTEM_SDK
+//     for hook-injected steps); only USER_EXPLICIT is user prose
+//   - Type: step discriminator (USER_INPUT, PLANNER_RESPONSE, GENERIC,
+//     SYSTEM_MESSAGE)
 //   - Status: step execution status
 //   - CreatedAt: when the step occurred
 //   - Content: step prose or textual content
@@ -393,14 +418,16 @@ type agyRawToolCall struct {
 	Args json.RawMessage `json:"args"`
 }
 
-// agyRawHistory represents an entry in Antigravity's history.jsonl.
+// agyRawHistory represents a record in Antigravity's history.jsonl, the
+// CLI's prompt history: one record per prompt typed in an interactive
+// session. Records also carry display, timestamp and an optional type,
+// which the parser ignores. There is no title.
 //
 // Fields:
-//   - ConversationID: conversation identifier matching session ID
-//   - Workspace: workspace root directory
-//   - Workspaces: optional workspace list or raw workspace object
+//   - ConversationID: conversation identifier (the brain/<id> directory
+//     name); absent on some records
+//   - Workspace: workspace root as a plain absolute path
 type agyRawHistory struct {
-	ConversationID string          `json:"conversationId"`
-	Workspace      string          `json:"workspace"`
-	Workspaces     json.RawMessage `json:"workspaces"`
+	ConversationID string `json:"conversationId"`
+	Workspace      string `json:"workspace"`
 }

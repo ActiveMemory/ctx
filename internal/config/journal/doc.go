@@ -29,7 +29,9 @@
 //   - StageLocked   : read-only, processing complete
 //
 // Stage state is persisted in File (".state.json")
-// inside .context/journal/.
+// inside .context/journal/. An import holds FileLock
+// (".import.lock") from loading File to saving it; a
+// lock older than LockStaleAge is taken over.
 //
 // # Site Generation
 //
@@ -53,6 +55,12 @@
 // fixed strings emitted by Claude Code. The journal
 // parser matches them verbatim to strip tool noise
 // from exported conversations.
+//
+// # Detached Import
+//
+// ArgJournal and ArgImport are the tokens the
+// Antigravity Stop hook passes when it re-executes
+// ctx as a detached "journal import --all --yes".
 //
 // # Template Variables
 //

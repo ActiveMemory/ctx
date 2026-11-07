@@ -361,32 +361,101 @@ session transcripts.
 
 ### Setup
 
-Install the native plugin once (available to every project):
+Install the native plugin once (available to every project); re-run the
+command after upgrading `ctx` to refresh it:
 
 ```bash
-# From a local clone of the ctx repository
-agy plugin install ./internal/assets/agy
+ctx setup agy --plugin --write
 ```
 
-Or deploy project-local files instead:
+This writes the plugin embedded in the `ctx` binary to
+`~/.gemini/config/plugins/ctx/` and prints `agy plugin enable ctx` when the
+plugin is not enabled. From a local clone of the ctx repository,
+`agy plugin install ./internal/assets/agy` installs the same files.
+
+The plugin brings hooks, MCP, and skills to every project, but no agent
+instructions. Add them to each `ctx` project:
 
 ```bash
 ctx setup agy --write
 ctx init
 ```
 
-This creates:
+With the plugin enabled, `ctx setup agy --write` deploys `AGENTS.md` only
+and skips hooks, MCP, and skills, so no hook runs twice. If both routes are
+active anyway (for example, a committed `.agents/hooks.json` plus the
+plugin), `ctx setup agy` reports it and the session-start hook warns once
+per session: remove the `"ctx"` group from `.agents/hooks.json`, or disable
+the plugin.
+
+Or skip the plugin: without it, the same two commands deploy the
+project-local integration. This creates:
 
 | File | Purpose |
 |------|---------|
 | `.agents/hooks.json` | Lifecycle hooks (named group `"ctx"`) |
-| `~/.gemini/config/mcp_config.json` | Registers `mcpServers.ctx` (`ctx mcp serve`) |
+| `~/.gemini/config/mcp_config.json` | Registers `mcpServers.ctx` (`ctx mcp serve`, by absolute path) |
 | `AGENTS.md` | Universal agent instructions (marker-merged) |
 | `.agents/skills/ctx-*/SKILL.md` | `ctx` skills and references |
 
-When the `ctx` plugin is installed and enabled in
-`~/.gemini/config/plugins/ctx/`, `ctx setup agy --write` skips hooks, MCP, and
-skills (preventing duplicate hook execution) and deploys `AGENTS.md` only.
+`.agents/skills/` is shared with Codex: `ctx setup agy` and
+`ctx setup codex` deploy the same skill files, so a project set up for
+both keeps one copy of each skill.
+
+The project-local MCP entry names `ctx` by absolute path, because
+Antigravity started from a desktop launcher may not see your shell's
+`PATH`. If you move `ctx`, re-run `ctx setup agy --write` to refresh the
+entry. The plugin's MCP entry, like every hook, runs `ctx` from `PATH`.
+
+### Hook Output and Upgrades
+
+Every hook runs as `ctx system <hook> --caller agy`. Antigravity reads hook
+output strictly: a hook exits 0 and prints nothing or exactly one JSON object,
+and a non-zero exit discards its output. Before a tool call, ctx prints a deny
+when it blocks a command and nothing otherwise, so your approval settings still
+decide; it never auto-approves a tool call. Nudges raised before or after a
+tool call are queued and delivered by the next `PreInvocation` or
+`PostInvocation` hook. Antigravity runs those two before and after every
+model call, so one turn can run them several times; the checks that count
+prompts or repeat reminders, and the heartbeat, act once per turn. At the
+end of each turn, the `Stop` hook starts a detached
+`ctx journal import --all --yes`, so Antigravity sessions reach
+`.context/journal/` without a manual import. When a hook hits an error, ctx
+writes it to stderr, which Antigravity logs, and still exits 0.
+
+Keep the hooks and the `ctx` binary on the same release: after upgrading ctx,
+re-run `ctx setup agy --plugin --write` (plugin route) or
+`ctx setup agy --write` (project-local hooks). A plugin installed with
+`agy plugin install` from a checkout must come from the same release. A `ctx`
+older than its hooks rejects `--caller` and exits 1: Antigravity discards the
+output, a failed hook before a tool call can block that call, and
+`check-version` never runs to warn you. Otherwise, once a day,
+`check-version` compares the binary with the `plugin.json` of the installed
+plugin copy that runs the hooks and, when their major.minor versions
+differ, tells you which side to update. Project-local hooks carry no
+version and skip the comparison.
+
+### Uninstall
+
+Plugin route: `agy plugin uninstall ctx` removes the plugin, and
+`agy plugin disable ctx` turns it off and keeps it installed.
+
+Project-local route: `ctx setup agy` has no undo flag. Remove what
+`--write` added:
+
+| File | Remove |
+|------|--------|
+| `.agents/hooks.json` | The `"ctx"` group; delete the file when no other group is left |
+| `~/.gemini/config/mcp_config.json` | `mcpServers.ctx`, once no other project uses the project-local route: the file is global |
+| `.agents/skills/ctx-*/` | The `ctx` skills, unless another tool in the project uses them: `ctx setup codex --write` deploys the same files |
+
+On either route, `ctx setup agy --write` also merges a block into
+`AGENTS.md`, from `<!-- ctx:agents -->` to `<!-- ctx:agents:end -->`.
+Delete it only when no other tool in the project uses it:
+`ctx setup agents`, `codex`, `opencode`, and `pi` deploy the same block.
+
+Remove these before you remove the `ctx` binary: the hooks and the
+MCP entry run it.
 
 ---
 
@@ -540,6 +609,12 @@ Everything else in the [Agent Skills](#agent-skills) list above is
 available in Codex under the same name with a `$` prefix. `make
 check-codex-skills` fails when the generated tree is stale; `make
 sync-codex-skills` regenerates it (`make build` runs the sync).
+
+The generator also cuts a `SKILL.md` over 22,000 bytes at the last
+`## ` heading outside a code fence that keeps it within that size: the
+rest moves to `references/extended.md`, and `SKILL.md` ends with an
+`## Extended Reference` pointer to it. Antigravity reads the same
+`.agents/skills/` and caps a skill body at 24,000 bytes.
 
 ### Codex Journal Import
 

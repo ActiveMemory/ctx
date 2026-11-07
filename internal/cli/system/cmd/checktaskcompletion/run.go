@@ -18,7 +18,6 @@ import (
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/counter"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/message"
 	coreNudge "github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/nudge"
@@ -40,10 +39,7 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, sessionID, _, stateDir, ok := coreCheck.FullPreamble(stdin)
-	if coreSession.Agy() {
-		defer writeSetup.EmitAgyEmpty(cmd)
-	}
+	input, sessionID, _, stateDir, ok := coreCheck.FullPreamble(cmd, stdin)
 	interval := rc.TaskNudgeInterval()
 	if interval <= 0 {
 		return nil
@@ -74,21 +70,7 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	if msg == "" {
 		return nil
 	}
-	if coreSession.Agy() {
-		coreSession.QueuePendingAgy(msg)
-		nudgeMsg := desc.Text(text.DescKeyCheckTaskCompletionNudgeMessage)
-		ref := notify.NewTemplateRef(
-			hook.CheckTaskCompletion, hook.VariantNudge, nil,
-		)
-		return coreNudge.Relay(
-			fmt.Sprintf(desc.Text(text.DescKeyRelayPrefixFormat),
-				hook.CheckTaskCompletion, nudgeMsg), input.SessionID, ref,
-		)
-	}
-
-	writeSetup.Context(
-		cmd, coreSession.FormatContext(hook.EventPostToolUse, msg),
-	)
+	writeSetup.Context(cmd, hook.EventPostToolUse, msg)
 
 	nudgeMsg := desc.Text(text.DescKeyCheckTaskCompletionNudgeMessage)
 	ref := notify.NewTemplateRef(

@@ -21,9 +21,10 @@ ctx setup <tool> [flags]
 
 **Flags**:
 
-| Flag      | Short | Description                                                                 |
-|-----------|-------|-----------------------------------------------------------------------------|
-| `--write` | `-w`  | Write the generated config to disk (e.g. `.github/copilot-instructions.md`) |
+| Flag       | Short | Description                                                                             |
+|------------|-------|-----------------------------------------------------------------------------------------|
+| `--write`  | `-w`  | Write the generated config to disk (e.g. `.github/copilot-instructions.md`)             |
+| `--plugin` |       | `agy` only: install the `ctx` plugin embedded in the binary (previews unless `--write`) |
 
 **Supported tools**:
 
@@ -54,13 +55,47 @@ enabled). With `--write` it deploys the project-local integration:
 | File | Behavior |
 |------|----------|
 | `.agents/hooks.json` | Create, or merge named group `"ctx"`, foreign hook groups preserved |
-| `~/.gemini/config/mcp_config.json` | Merge-safe `mcpServers.ctx` registration |
+| `~/.gemini/config/mcp_config.json` | Merge-safe `mcpServers.ctx` registration with the absolute `ctx` path; a stale `command` or `args` is refreshed, other keys and servers preserved; a new file is created `0600`, an existing one keeps its permissions |
 | `AGENTS.md` | Marker-merged (same deployer as `ctx setup agents --write`) |
 | `.agents/skills/ctx-*/SKILL.md` | Create, refresh when stale, skip with a warning when not `ctx`-managed |
 
+`.agents/skills/` is shared with Codex: `ctx setup agy` and
+`ctx setup codex` deploy the same skill files, so a project set up for
+both keeps one copy of each skill.
+
 When the `ctx` Antigravity plugin is installed and enabled in
 `~/.gemini/config/plugins/ctx/`, the deployer skips hooks, MCP, and
-skills and deploys `AGENTS.md` only.
+skills and deploys `AGENTS.md` only. If the plugin's `plugin.json` or
+`~/.gemini/config/config.json` cannot be read or parsed, `ctx` prints
+a warning and treats the plugin as not enabled. If the plugin and a
+project-local `.agents/hooks.json` `"ctx"` group are both active, every
+hook runs twice: `ctx setup agy` reports it, and the session-start hook
+warns once per session.
+
+**`ctx setup agy --plugin --write`** installs that plugin: it writes the
+plugin embedded in the `ctx` binary to `~/.gemini/config/plugins/ctx/`,
+the same files `agy plugin install` copies from a ctx checkout. Without
+`--write` it prints the target and the file count. Unchanged files are
+skipped, and files under `skills/` that the binary no longer ships are
+removed. It never touches `config.json`, so a disabled plugin stays
+disabled and the command prints `agy plugin enable ctx`. It refuses a
+plugin directory that is a symlink, a junction, or a file. Re-run it
+after upgrading `ctx`. The plugin carries no agent instructions, so run
+`ctx setup agy --write` in each project to add `AGENTS.md`.
+
+To undo either route, see [Uninstall](../operations/integrations.md#uninstall).
+
+`ctx` looks for Antigravity's files under `~/.gemini`
+(`%USERPROFILE%\.gemini` on Windows). Two environment variables point
+it elsewhere:
+
+| Variable | Default | Used for |
+|----------|---------|----------|
+| `AGY_HOME` | `~/.gemini` | `ctx journal` transcripts (`antigravity-cli/brain/`) and workspace map (`antigravity-cli/history.jsonl`); parent of the config directory when `AGY_CONFIG_DIR` is unset |
+| `AGY_CONFIG_DIR` | `$AGY_HOME/config` | `mcp_config.json`, the plugin check (`plugins/ctx/plugin.json`, `config.json`), and the `--plugin` target (`plugins/ctx/`) |
+
+Only `ctx` reads them: they do not move Antigravity's own files, so set
+them to where Antigravity already keeps its data.
 
 **`ctx setup codex`** without `--write` prints the integration overview
 and what it detected (Codex binary on PATH, plugin installed, plugin
@@ -134,6 +169,9 @@ ctx setup codex --write
 # mcp_config.json, AGENTS.md, and .agents/skills/
 ctx setup agy
 ctx setup agy --write
+
+# Install the ctx plugin embedded in the binary (every project)
+ctx setup agy --plugin --write
 
 # Generate Pi extension, skills, and AGENTS.md
 ctx setup pi --write

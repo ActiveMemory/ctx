@@ -8,7 +8,7 @@ package agent
 
 import (
 	"io/fs"
-	"path"
+	"path/filepath"
 
 	"github.com/ActiveMemory/ctx/internal/assets"
 	"github.com/ActiveMemory/ctx/internal/config/asset"
@@ -23,32 +23,34 @@ func AgyHooksJSON() ([]byte, error) {
 	return assets.FS.ReadFile(asset.PathAgyHooksJSON)
 }
 
-// AgySkills reads all embedded Antigravity skill templates.
-// Returns a map of skill directory name to SKILL.md content for
-// skills in agy/skills/.
+// AgyPluginFiles returns every file of the embedded Antigravity
+// plugin, keyed by its OS-native path relative to the plugin root.
 //
 // Returns:
-//   - map[string][]byte: Skill name -> SKILL.md content
-//   - error: Non-nil if the directory read fails
-func AgySkills() (map[string][]byte, error) {
-	skills := make(map[string][]byte)
-	entries, dirErr := fs.ReadDir(assets.FS, asset.DirAgySkills)
-	if dirErr != nil {
-		return nil, dirErr
+//   - map[string][]byte: file content by relative path
+//   - error: Non-nil if walking or reading the embedded tree fails
+func AgyPluginFiles() (map[string][]byte, error) {
+	files := make(map[string][]byte)
+	walkErr := fs.WalkDir(assets.FS, asset.DirAgy,
+		func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			content, readErr := assets.FS.ReadFile(p)
+			if readErr != nil {
+				return readErr
+			}
+			rel, relErr := filepath.Rel(
+				asset.DirAgy, filepath.FromSlash(p),
+			)
+			if relErr != nil {
+				return relErr
+			}
+			files[rel] = content
+			return nil
+		})
+	if walkErr != nil {
+		return nil, walkErr
 	}
-	for _, entry := range entries {
-		if !entry.IsDir() {
-			continue
-		}
-		name := entry.Name()
-		skillPath := path.Join(
-			asset.DirAgySkills, name, asset.FileSKILLMd,
-		)
-		content, readErr := assets.FS.ReadFile(skillPath)
-		if readErr != nil {
-			return nil, readErr
-		}
-		skills[name] = content
-	}
-	return skills, nil
+	return files, nil
 }

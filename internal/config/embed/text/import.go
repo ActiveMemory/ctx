@@ -64,6 +64,9 @@ const (
 	// DescKeyWriteJournalImportNothing is the text key for write journal import
 	// nothing messages.
 	DescKeyWriteJournalImportNothing = "write.journal-import-nothing"
+	// DescKeyWriteJournalImportLocked is the text key for the note an
+	// import prints when another import holds the journal lock.
+	DescKeyWriteJournalImportLocked = "write.journal-import-locked"
 	// DescKeyWriteJournalImportPartNew is the text key for write journal import
 	// part new messages.
 	DescKeyWriteJournalImportPartNew = "write.journal-import-part-new"

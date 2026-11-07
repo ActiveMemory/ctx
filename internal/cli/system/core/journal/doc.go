@@ -22,6 +22,10 @@
 //     in `dir` modified strictly after `since`. The
 //     hook calls this with the last-known-import
 //     timestamp to surface "N new sessions to import".
+//   - **[CountNewerAgyTranscripts](since)**: the
+//     Antigravity counterpart; stats only each
+//     conversation's canonical transcript.jsonl
+//     instead of walking the brain tree.
 //   - **[CountUnenriched](journalDir)**: counts entries
 //     in `journalDir` that have not been enriched
 //     (frontmatter `enriched: false` or missing).
@@ -35,6 +39,11 @@
 //     the frontmatter `stage:` field. Used by the
 //     enrichment pipeline to advance an entry through
 //     normalize → enrich → wrap.
+//   - **[StartImport]()**: starts a detached
+//     `ctx journal import --all --yes` in the current
+//     directory with the running binary. The
+//     Antigravity Stop hook (`session-event`) calls it
+//     at the end of every turn.
 //
 // # Concurrency
 //

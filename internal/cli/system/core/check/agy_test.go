@@ -7,14 +7,19 @@
 package check
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
+
 	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	cfgCtx "github.com/ActiveMemory/ctx/internal/config/ctx"
 	"github.com/ActiveMemory/ctx/internal/config/dir"
+	cFlag "github.com/ActiveMemory/ctx/internal/config/flag"
+	"github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/rc"
 )
 
@@ -67,9 +72,17 @@ func TestAgyPreambleAndCWDAnchor(t *testing.T) {
 	workspaceDir := t.TempDir()
 	writeInitializedProject(t, workspaceDir)
 
+	// Antigravity sends plain paths, JSON-escaped (backslashes on
+	// Windows), in both cwd and workspacePaths.
+	wsJSON, marshalErr := json.Marshal(workspaceDir)
+	if marshalErr != nil {
+		t.Fatalf("Marshal: %v", marshalErr)
+	}
 	stdinPayload := `{
 		"conversationId": "sess-anchor-test",
-		"workspacePaths": ["` + filepath.ToSlash(workspaceDir) + `"],
+		"hookEventName": "PreToolUse",
+		"cwd": ` + string(wsJSON) + `,
+		"workspacePaths": [` + string(wsJSON) + `],
 		"transcriptPath": "/logs/transcript.jsonl",
 		"modelName": "gemini-2.0-flash",
 		"lastUserInput": "test prompt",
@@ -82,9 +95,11 @@ func TestAgyPreambleAndCWDAnchor(t *testing.T) {
 	}`
 
 	stdinFile := writeTempFile(t, stdinPayload)
-	defer stdinFile.Close()
+	defer func() { _ = stdinFile.Close() }()
 
-	input, sessionID, ctxDir, stateDir, ok := FullPreamble(stdinFile)
+	input, sessionID, ctxDir, stateDir, ok := FullPreamble(
+		callerCmd(hook.ToolAgy), stdinFile,
+	)
 	if !ok {
 		t.Fatal("expected FullPreamble to succeed after CWD anchor to workspace")
 	}
@@ -118,4 +133,51 @@ func TestAgyPreambleAndCWDAnchor(t *testing.T) {
 			ctxDir, stateDir,
 		)
 	}
+}
+
+// TestPreambleWithoutCallerStaysPut sends an Antigravity payload
+// without --caller agy: the hook keeps the Claude protocol, so it
+// neither anchors nor finds the workspace's .context.
+func TestPreambleWithoutCallerStaysPut(t *testing.T) {
+	spawnDir := t.TempDir()
+	t.Chdir(spawnDir)
+	rc.Reset()
+	t.Cleanup(func() {
+		rc.Reset()
+		coreSession.SetAgyMode(false, "", "", "")
+	})
+	workspaceDir := t.TempDir()
+	writeInitializedProject(t, workspaceDir)
+	wsJSON, marshalErr := json.Marshal(workspaceDir)
+	if marshalErr != nil {
+		t.Fatalf("Marshal: %v", marshalErr)
+	}
+	stdinFile := writeTempFile(t, `{"conversationId": "conv-1",`+
+		`"cwd": `+string(wsJSON)+`,"workspacePaths": [`+string(wsJSON)+`]}`)
+	t.Cleanup(func() { _ = stdinFile.Close() })
+
+	_, _, _, _, ok := FullPreamble(callerCmd(""), stdinFile)
+
+	if ok {
+		t.Error("FullPreamble ok = true, want a bail outside a ctx project")
+	}
+	if coreSession.Agy() {
+		t.Error("Agy() = true without --caller agy")
+	}
+	here, hereErr := os.Stat(".")
+	spawn, spawnErr := os.Stat(spawnDir)
+	if hereErr != nil || spawnErr != nil {
+		t.Fatalf("Stat: %v, %v", hereErr, spawnErr)
+	}
+	if !os.SameFile(here, spawn) {
+		t.Error("hook left its start directory without --caller agy")
+	}
+}
+
+// callerCmd returns a hook command whose --caller flag is set to
+// caller, the way `ctx system` defines it.
+func callerCmd(caller string) *cobra.Command {
+	cmd := &cobra.Command{}
+	cmd.Flags().String(cFlag.Caller, caller, "")
+	return cmd
 }

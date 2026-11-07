@@ -21,7 +21,8 @@ import (
 // for session files, applying an optional filter.
 //
 // It checks ~/.claude/projects/ (Claude Code default), the Copilot and
-// Codex session directories, and any additional directories provided.
+// Codex session directories, the canonical Antigravity transcripts
+// [AgyTranscripts] lists, and any additional directories provided.
 // Results are deduplicated by session ID and sorted by start time
 // (newest first).
 //
@@ -78,9 +79,17 @@ func findSessionsWithFilter(
 		scanOnce(sessionDir)
 	}
 
-	// Check Antigravity session directory ($AGY_HOME or ~/.gemini)
-	for _, sessionDir := range AgySessionDirs() {
-		scanOnce(sessionDir)
+	// Parse Antigravity's canonical transcripts ($AGY_HOME or ~/.gemini).
+	// The brain tree also holds Markdown artifacts and transcript
+	// copies, so it is not walked with every parser.
+	agyParser := NewAgy()
+	for _, path := range AgyTranscripts() {
+		sessions, parseErr := parseStamped(agyParser, path)
+		if parseErr != nil {
+			logWarn.Warn(cfgWarn.JournalScanFile, path, parseErr)
+			continue
+		}
+		allSessions = append(allSessions, sessions...)
 	}
 
 	// Check .context/sessions/ in the current working directory

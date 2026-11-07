@@ -38,6 +38,14 @@
 // cobra's help dump, and returns a non-nil error. A bare group
 // invocation (no leftover args) still prints help and exits 0.
 //
+// Antigravity (`--caller agy`) splits the signal differently. Its hook
+// stdout must be empty or one JSON object, on PreToolUse any object is
+// a decision (`{}` denies the call), and a non-zero exit fails a
+// PreToolUse hook closed. So [handle] reads stdin before writing; in
+// Antigravity mode the box is recorded, the failed run queues it for
+// the next SessionStart/PreInvocation/PostInvocation response and
+// prints nothing, and ctx exits 0 with the error on stderr.
+//
 // # Parameterization
 //
 // [Config] supplies the per-group copy (relay prefix, box title, body,

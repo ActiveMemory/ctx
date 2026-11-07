@@ -41,7 +41,7 @@ var registeredParsers = []Session{
 func ParseFile(path string) ([]*entity.Session, error) {
 	for _, p := range registeredParsers {
 		if p.Matches(path) {
-			return p.ParseFile(path)
+			return parseStamped(p, path)
 		}
 	}
 	return nil, errParser.NoMatch(path)
@@ -108,7 +108,7 @@ func ScanDirectoryWithErrors(dir string) ([]*entity.Session, []error, error) {
 		// Try to parse with any registered parser
 		for _, p := range registeredParsers {
 			if p.Matches(path) {
-				sessions, err := p.ParseFile(path)
+				sessions, err := parseStamped(p, path)
 				if err != nil {
 					parseErrors = append(parseErrors, errParser.FileError(path, err))
 					break

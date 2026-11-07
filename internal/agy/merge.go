@@ -22,7 +22,8 @@ import (
 // Antigravity hooks manifest.
 //
 // Parameters:
-//   - existing: current hooks.json file content (may be empty)
+//   - existing: current hooks.json content (may be empty or a
+//     JSON null)
 //   - embedded: embedded ctx hooks manifest
 //
 // Returns:
@@ -37,6 +38,10 @@ func MergeHooks(existing, embedded []byte) ([]byte, Outcome, error) {
 	var current map[string]json.RawMessage
 	if parseErr := json.Unmarshal(existing, &current); parseErr != nil {
 		return nil, OutcomeSkipped, errParser.Unmarshal(parseErr)
+	}
+	if current == nil {
+		// The file held a literal JSON null.
+		current = make(map[string]json.RawMessage)
 	}
 
 	var shipped map[string]json.RawMessage
@@ -73,21 +78,31 @@ func MergeHooks(existing, embedded []byte) ([]byte, Outcome, error) {
 }
 
 // EnsureMCPConfig registers the ctx MCP server in the Antigravity
-// mcp_config.json document.
+// mcp_config.json document and keeps its launch command current.
+//
+// Setup owns the entry's command and args: an entry whose binary or
+// arguments differ is refreshed in place, and every other key on it
+// (env, disabledTools) is kept. An entry that is not an object is
+// replaced. Other servers are left alone.
 //
 // Parameters:
-//   - existing: current mcp_config.json content (may be empty)
+//   - existing: current mcp_config.json content (may be empty or
+//     a JSON null)
+//   - command: ctx binary to launch, ideally an absolute path
 //
 // Returns:
 //   - []byte: content to write
 //   - Outcome: Created, Merged, or Skipped
-//   - error: non-nil if parsing or encoding fails
-func EnsureMCPConfig(existing []byte) ([]byte, Outcome, error) {
+//   - error: non-nil if the document or its mcpServers is not a JSON
+//     object, or encoding fails
+func EnsureMCPConfig(
+	existing []byte, command string,
+) ([]byte, Outcome, error) {
 	if len(bytes.TrimSpace(existing)) == 0 {
 		fresh := map[string]any{
 			cfgHook.KeyMCPServers: map[string]any{
 				mcpServer.Name: map[string]any{
-					cfgHook.KeyCommand: mcpServer.Command,
+					cfgHook.KeyCommand: command,
 					cfgHook.KeyArgs:    mcpServer.Args(),
 				},
 			},
@@ -103,25 +118,35 @@ func EnsureMCPConfig(existing []byte) ([]byte, Outcome, error) {
 	if parseErr := json.Unmarshal(existing, &root); parseErr != nil {
 		return nil, OutcomeSkipped, errParser.Unmarshal(parseErr)
 	}
+	if root == nil {
+		// The file held a literal JSON null.
+		root = make(map[string]any)
+	}
 
-	servers, ok := root[cfgHook.KeyMCPServers].(map[string]any)
-	if !ok || servers == nil {
+	var doc mcpConfig
+	if parseErr := json.Unmarshal(existing, &doc); parseErr != nil {
+		return nil, OutcomeSkipped, errParser.Unmarshal(parseErr)
+	}
+	servers := doc.MCPServers
+	if servers == nil {
 		servers = make(map[string]any)
 	}
 
-	if _, present := servers[mcpServer.Name]; present {
-		return existing, OutcomeSkipped, nil
+	entry, _ := servers[mcpServer.Name].(map[string]any)
+	if entry == nil {
+		entry = make(map[string]any)
 	}
-
-	servers[mcpServer.Name] = map[string]any{
-		cfgHook.KeyCommand: mcpServer.Command,
-		cfgHook.KeyArgs:    mcpServer.Args(),
-	}
+	entry[cfgHook.KeyCommand] = command
+	entry[cfgHook.KeyArgs] = mcpServer.Args()
+	servers[mcpServer.Name] = entry
 	root[cfgHook.KeyMCPServers] = servers
 
 	out, encodeErr := encodeJSON(root, token.Indent2)
 	if encodeErr != nil {
 		return nil, OutcomeSkipped, encodeErr
+	}
+	if same, sameErr := equivalent(existing, out); sameErr == nil && same {
+		return existing, OutcomeSkipped, nil
 	}
 	return out, OutcomeMerged, nil
 }

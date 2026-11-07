@@ -69,6 +69,8 @@ write.exists-writing-as-alternative:
   short: '  ! %s exists, writing as %s'
 write.journal-import-nothing:
   short: Nothing to import.
+write.journal-import-locked:
+  short: 'Skipped: another journal import holds %s (delete it if none is running).'
 write.journal-import-part-new:
   short: import %d new
 write.journal-import-part-grown:
@@ -142,9 +144,10 @@ write.hook-agy-project-also:
   short: |-
     warning: this project also has a deployed .agents/hooks.json with a "ctx"
     group, so Antigravity will run every ctx hook twice (plugin + project
-    layers). Keep one route: delete the "ctx" group in .agents/hooks.json and
-    .agents/skills/ to rely on the plugin, or disable the plugin to keep the
-    project files.
+    layers). Keep one route: delete the "ctx" group in .agents/hooks.json to
+    rely on the plugin, or disable the plugin to keep the project files.
+    .agents/skills/ctx-* is shared with Codex; remove it only if no other
+    tool in this project uses it.
 write.hook-agy-summary:
   short: |-
     Antigravity will now:
@@ -167,9 +170,15 @@ write.hook-agy-state-absent:
 write.hook-agy-state-not-installed:
   short: agy detected; ctx plugin not installed
 write.hook-agy-state-not-enabled:
-  short: agy detected; ctx plugin installed but disabled in plugin.json
+  short: agy detected; ctx plugin installed but not enabled
 write.hook-agy-state-ready:
   short: agy detected; ctx plugin installed and enabled
+write.hook-agy-plugin-preview:
+  short: 'Would install the ctx plugin embedded in this binary (%d files) into %s. Re-run with --plugin --write to install it.'
+write.hook-agy-plugin-written:
+  short: 'ctx plugin installed in %s: %d written, %d unchanged, %d removed. Start a new Antigravity session to load it.'
+write.hook-agy-plugin-not-enabled:
+  short: 'ctx plugin is not enabled; enable it with: agy plugin enable ctx'
 write.hook-codex-created:
   short: '  ✓ %s'
 write.hook-codex-merged:
@@ -187,8 +196,10 @@ write.hook-codex-project-also:
   short: |-
     warning: this project also has a deployed .codex/hooks.json, so
     Codex will run every ctx hook twice (plugin + project layers).
-    Keep one route: delete .codex/hooks.json and .agents/skills/ to
-    rely on the plugin, or disable the plugin to keep the project files.
+    Keep one route: delete .codex/hooks.json to rely on the plugin, or
+    disable the plugin to keep the project files. .agents/skills/ctx-* is
+    shared with Antigravity; remove it only if no other tool in this
+    project uses it.
 write.hook-codex-plugin-wrong-variant:
   short: |-
     warning: a ctx plugin is enabled in ~/.codex/config.toml but its

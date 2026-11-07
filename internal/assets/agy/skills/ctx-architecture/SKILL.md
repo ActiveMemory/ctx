@@ -421,6 +421,149 @@ if they ever conflict, `map-tracking.json` wins.
 **Format:**
 
 ```
+## Convergence Report
+
+### By Module
+
+| Module | Confidence | Status | Blocker |
+|--------|------------|--------|---------|
+| pkg/foo | 0.9 | ✅ Converged | - |
+| pkg/bar | 0.6 | 🔶 Shallow | Internal flow unclear |
+| pkg/baz | 0.2 | 🔴 Stubbed | Not analyzed |
+
+### By Domain (if natural groupings exist)
+
+Group related modules and show aggregate coverage:
+  e.g. "Auth layer: 2/3 modules converged (avg 0.72)"
+
+### Overall
+
+- Total modules: N
+- Converged (≥ 0.9): N  ✅
+- Solid (0.7-0.89): N   🟡
+- Shallow (0.4-0.69): N 🔶
+- Stubbed (< 0.4): N    🔴
+
+### What Would Help Next
+
+For each non-converged module, print a specific suggestion:
+
+🔶 pkg/bar (0.6) - Shallow
+  → Read the test files to understand expected behavior under
+    edge cases: `pkg/bar/*_test.go`
+  → Trace the internal flow through <specific function identified>
+  → Ask: "walk me through what happens when X"
+
+🔴 pkg/baz (0.2) - Not analyzed
+  → Run /ctx-architecture with focus area: pkg/baz
+  → Or: open pkg/baz/README.md if present
+
+### Convergence Verdict
+
+One of:
+- ✅ CONVERGED - all modules ≥ 0.9, frontier empty. Further runs
+  without code changes won't improve coverage.
+- 🟡 MOSTLY CONVERGED - core modules ≥ 0.9, peripheral modules
+  shallow. Diminishing returns on full re-run; use focus areas.
+- 🔶 PARTIAL - significant modules below 0.7. Re-run with focus
+  areas or read tests.
+- 🔴 INCOMPLETE - substantial portions unanalyzed. Run again.
+```
+
+**Convergence thresholds:**
+- Module is **converged** at confidence ≥ 0.9
+- Project is **converged** when all non-peripheral modules ≥ 0.9
+- Peripheral = no other modules depend on it AND it has no
+  exported API surface (pure internal helpers, generated code,
+  vendor)
+
+**Blocker vocabulary** (use these consistently in the table):
+- `Internal flow unclear` - exports known, internals not traced
+- `Not analyzed` - directory listed only
+- `Tests not read` - implementation known, behavior under edge
+  cases unknown
+- `Design rationale unknown` - code understood, "why" is unclear
+- `Converged` - nothing left to learn from static reading
+
+---
+
+After printing the convergence verdict, append a **Search Prompts**
+section. The skill has just read the codebase and knows its jargon -
+this is the most useful thing it can hand back to someone who is
+not blocked by intelligence but by not knowing the right words.
+
+**Format:**
+
+```
+## Search Prompts
+
+The right keyword changes everything. Based on what I found in
+the codebase, here are targeted searches worth running - in your
+internal docs, Confluence, Notion, Slack, or publicly:
+
+### Fill the gaps (ranked by how much they'd help)
+
+For modules/areas still below 0.9:
+
+🔶 pkg/bar - Internal flow unclear
+  Try searching:
+  - "<SpecificTypeName> design" or "<SpecificTypeName> internals"
+  - "<pattern observed, e.g. 'leader election'>  <project name>"
+  - "why does <ProjectName> use <pattern>" (ADR or design doc)
+
+🔴 pkg/baz - Not analyzed
+  Try searching:
+  - "<package name> <project name> explained"
+  - "<key interface or type found> behavior"
+
+### Concepts worth understanding deeply
+
+List 3-5 technical concepts the codebase clearly depends on but
+that can't be learned from the code alone. Give the exact search
+phrase, not a topic:
+
+- "<ExactConceptName> explained" - e.g. "etcd watch semantics
+  explained", "CRDT merge strategies", "OIDC token refresh flow"
+- "<pattern name> tradeoffs" - e.g. "saga pattern vs 2PC tradeoffs"
+
+### Architecture decision records (if relevant)
+
+If the code shows signs of a deliberate non-obvious choice
+(e.g. custom retry logic instead of a library, unusual data
+structure), suggest:
+  - "<ProjectName> <decision> ADR"
+  - "<ProjectName> <decision> RFC"
+  - "why <ProjectName> doesn't use <obvious alternative>"
+
+---
+Note: I won't run these searches for you - you may have internal
+docs where these are more useful than public results, and you know
+which sources to trust. Pick the phrases that match what's blocking
+you.
+```
+
+**Rules for this section:**
+- Always generate search prompts, even for converged modules -
+  there's always design rationale that code can't express
+- Phrases must be concrete and use actual names/types from the
+  codebase - no generic "learn more about X" fluff
+- Rank by usefulness: gaps in shallow modules first, concepts
+  second, ADRs third
+- Maximum ~10 phrases total; fewer sharp ones beat many vague ones
+- Default: do NOT run the searches yourself
+- Exception: if a web-search-with-citations MCP is available
+  (Gemini Search is the canonical example; equivalents include
+  Firecrawl, Exa, Tavily), you MAY run upstream searches for
+  KEPs, design docs, peer-project patterns, and ADRs — but only
+  for concepts the codebase shows clear dependency on. Note
+  what you searched and what you found. This applies in any
+  mode, not just principal mode.
+- If no such MCP is available and the user requested
+  principal-mode depth, fall back to built-in web search for
+  the same purpose
+
+---
+
 
 ## Extended Reference
 

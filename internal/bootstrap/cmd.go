@@ -66,6 +66,11 @@ func RootCmd() *cobra.Command {
 			//   - Grouping commands without a Run / RunE of their own
 			//     (they just print help for their subtree).
 			if cmd.Hidden {
+				// Hook output is machine-read: a RunE error must
+				// not append the usage text to stdout. Flag-parse
+				// and argument errors come before this hook and
+				// keep it.
+				cmd.SilenceUsage = true
 				return nil
 			}
 			if p := cmd.Parent(); p != nil && p.Name() == cli.CmdCompletion {

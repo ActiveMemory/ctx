@@ -61,7 +61,7 @@ import cfgMemory "github.com/ActiveMemory/ctx/internal/config/memory"
 //     "yapılacak") where the user wants the shipped
 //     English list to keep applying.
 //   - Tool: Active AI tool identifier (e.g., claude,
-//     cursor, cline, kiro, codex)
+//     cursor, cline, kiro, codex, agy)
 //   - Steering: Steering layer configuration overrides
 //   - Hooks: Hook system configuration overrides
 //   - ProvenanceRequired: Per-project relaxation of

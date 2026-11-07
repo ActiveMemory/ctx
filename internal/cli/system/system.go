@@ -9,6 +9,7 @@ package system
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	"github.com/ActiveMemory/ctx/internal/cli/parent"
 	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/blocknonpathctx"
 	sysBootstrap "github.com/ActiveMemory/ctx/internal/cli/system/cmd/bootstrap"
@@ -37,8 +38,12 @@ import (
 	sessEvent "github.com/ActiveMemory/ctx/internal/cli/system/cmd/sessionevent"
 	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/specsnudge"
 	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/statusline"
+	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/cli/unknown"
 	"github.com/ActiveMemory/ctx/internal/config/embed/cmd"
+	embedFlag "github.com/ActiveMemory/ctx/internal/config/embed/flag"
+	cFlag "github.com/ActiveMemory/ctx/internal/config/flag"
+	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
 // Cmd returns the "ctx system" parent command.
@@ -85,12 +90,42 @@ func Cmd() *cobra.Command {
 		specsnudge.Cmd(),
 		statusline.Cmd(),
 	)
-	// An unknown `ctx system <verb>` must fail loud — emit a verbatim
-	// relay and exit non-zero — instead of dumping help at exit 0,
-	// which a UserPromptSubmit hook reads as success and injects every
-	// prompt. system is Hidden, so RootCmd's PersistentPreRunE
-	// early-returns and this RunE is reachable without context/git
-	// preconditions. See specs/system-unknown-subcommand-relay.md.
+	// An unknown `ctx system <verb>` must fail loud instead of dumping
+	// help at exit 0, which a UserPromptSubmit hook reads as success
+	// and injects every prompt: it emits a verbatim relay and exits
+	// non-zero. Under Antigravity the failed run queues the relay for
+	// the next inject event, prints nothing and exits 0, because a
+	// non-zero exit fails a PreToolUse hook closed. system is Hidden,
+	// so RootCmd's PersistentPreRunE early-returns and this RunE is
+	// reachable without context/git preconditions. See
+	// specs/system-unknown-subcommand-relay.md.
 	c.RunE = unknown.HandlerFor(unknown.SystemConfig)
+	// Antigravity reads one JSON object per hook run, so hooks only
+	// record steps or a deny and the run answers once, when RunE
+	// returns (cobra skips PostRun after an error). Steps the response
+	// cannot carry wait in the pending queue.
+	for _, sub := range append([]*cobra.Command{c}, c.Commands()...) {
+		if sub.RunE == nil {
+			continue
+		}
+		run := sub.RunE
+		sub.RunE = func(cmd *cobra.Command, args []string) (runErr error) {
+			defer func() {
+				for _, step := range writeSetup.AgyRespond(cmd, runErr) {
+					coreSession.QueuePendingAgy(step)
+				}
+			}()
+			return run(cmd, args)
+		}
+	}
+	// --caller names the hook runner: Antigravity's hooks.json passes
+	// `--caller agy`, which selects its hook protocol (see
+	// check.ReadInput). session-event keeps its own --caller.
+	c.PersistentFlags().String(
+		cFlag.Caller, "", desc.Flag(embedFlag.DescKeySystemCaller),
+	)
+	// Acceptable discard: MarkHidden only errors on an unknown flag
+	// name, and the flag is registered just above.
+	_ = c.PersistentFlags().MarkHidden(cFlag.Caller)
 	return c
 }

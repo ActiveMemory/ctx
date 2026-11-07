@@ -128,8 +128,8 @@ hook bootstraps the habit until it becomes automatic.
 
 #### `check-journal`: Unimported Session Reminder
 
-**What**: Detects unimported Claude Code sessions and unenriched journal
-entries. Fires once per day.
+**What**: Detects unimported Claude Code and Antigravity sessions and
+unenriched journal entries. Fires once per day.
 
 **Why**: Exported sessions become searchable history. Unenriched entries
 lack metadata for filtering. Both decay in value over time.
@@ -186,6 +186,9 @@ convention_line_count: 200
 
 **What**: Compares the `ctx` binary version against the plugin version.
 Fires once per day. Also checks encryption key age for rotation nudge.
+Under Antigravity it reads the `plugin.json` of the installed plugin copy
+that fired the hook (`PLUGIN_ROOT`). Hooks from a project-local
+`.agents/hooks.json` carry no version, so they skip the comparison.
 
 **Why**: Version drift means hooks reference features the binary doesn't
 have. The key rotation nudge prevents indefinite key reuse.

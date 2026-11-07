@@ -75,14 +75,17 @@
 // (in practice, the formats are disjoint: Codex rollouts are
 // claimed by the `rollout-` basename prefix or a leading
 // `session_meta` line, and Antigravity transcripts are claimed by
-// the step types/sources and history layout).
+// their canonical brain/<id>/.system_generated/logs/transcript.jsonl
+// path and their step types/sources).
 //
 // **Adding a new tool**: implement the four interface methods on a
 // new type, then append a constructor call to `registeredParsers`
 // in `parser.go`. If the tool keeps sessions in its own home tree,
 // also add a `<Tool>SessionDirs()` helper and scan it in
-// `findSessionsWithFilter` (query.go), as [CodexSessionDirs],
-// [AgySessionDirs], and [CopilotCLISessionDirs] do.
+// `findSessionsWithFilter` (query.go), as [CodexSessionDirs] and
+// [CopilotCLISessionDirs] do. A home tree that holds other files
+// lists its transcripts instead, as [AgyTranscripts] does for
+// Antigravity's brain/ tree, so no other parser sees them.
 //
 // # Output Shape
 //

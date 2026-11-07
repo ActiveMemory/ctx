@@ -20,6 +20,9 @@
 //  3. Calls cmd.Execute and translates any returned
 //     error into a formatted stderr message via
 //     [writeErr.With] before exiting with code 1.
+//     An Antigravity hook exits 0 instead: its
+//     runner discards a failed hook's stdout and
+//     fails a PreToolUse hook closed.
 //
 // No business logic lives in this package. All
 // domain behavior is delegated to packages under

@@ -14,6 +14,7 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	coreCheck "github.com/ActiveMemory/ctx/internal/cli/system/core/check"
+	coreJournal "github.com/ActiveMemory/ctx/internal/cli/system/core/journal"
 	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	coreState "github.com/ActiveMemory/ctx/internal/cli/system/core/state"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
@@ -26,14 +27,23 @@ import (
 	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
 	"github.com/ActiveMemory/ctx/internal/notify"
 	wSession "github.com/ActiveMemory/ctx/internal/write/session"
-	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
+
+// startImport launches the detached journal import, indirected so
+// tests can observe the call without spawning a process. Production
+// binds it to [coreJournal.StartImport].
+var startImport = coreJournal.StartImport
 
 // Run executes the session-event command logic.
 //
 // Records a session lifecycle event (start or end) to the event log
 // and sends a notification. No-op if the context directory is not
 // initialized.
+//
+// For Antigravity (`--caller agy`) it records nothing: Antigravity
+// has no session-end event and runs this command on Stop, once per
+// turn, so `--type end` starts a detached `ctx journal import --all
+// --yes` in the workspace instead and prints nothing.
 //
 // Parameters:
 //   - cmd: Cobra command for output
@@ -43,14 +53,11 @@ import (
 // Returns:
 //   - error: Non-nil if eventType is invalid
 func Run(cmd *cobra.Command, eventType, caller string) error {
-	isAgy := caller == cfgHook.ToolAgy ||
-		caller == cfgHook.ToolAntigravity ||
-		coreSession.Agy()
+	isAgy := coreSession.AgyCaller(caller)
 	if isAgy {
-		_ = coreCheck.ReadInput(os.Stdin)
-	}
-	if coreSession.Agy() {
-		defer writeSetup.EmitAgyEmpty(cmd)
+		// Acceptable discard: the read sets agy mode and anchors the
+		// hook; session-event needs no payload field.
+		_ = coreCheck.ReadInput(cmd, os.Stdin)
 	}
 
 	initialized, initErr := coreState.Initialized()
@@ -65,6 +72,19 @@ func Run(cmd *cobra.Command, eventType, caller string) error {
 	if eventType != cfgEvent.TypeStart && eventType != cfgEvent.TypeEnd {
 		return errSession.EventInvalidType(
 			cfgEvent.TypeStart, cfgEvent.TypeEnd, eventType)
+	}
+
+	if isAgy {
+		if eventType == cfgEvent.TypeEnd {
+			// Stop fires once per turn, so imports from rapid turns
+			// can overlap. The journal import lock lets one run at a
+			// time; one that finds it held skips, and the next sweep
+			// picks up what it skipped.
+			if startErr := startImport(); startErr != nil {
+				logWarn.Warn(warn.JournalImportStart, startErr)
+			}
+		}
+		return nil
 	}
 
 	msg := fmt.Sprintf(
@@ -87,10 +107,6 @@ func Run(cmd *cobra.Command, eventType, caller string) error {
 		cfgEvent.CategorySession, msg, "", ref,
 	); sendErr != nil {
 		return sendErr
-	}
-
-	if isAgy || coreSession.Agy() {
-		return nil
 	}
 
 	wSession.Event(cmd, eventType, caller)

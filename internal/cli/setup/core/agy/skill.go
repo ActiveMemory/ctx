@@ -27,7 +27,9 @@ import (
 )
 
 // deploySkills creates .agents/skills/<name>/SKILL.md for each
-// embedded Antigravity skill and deploys its references.
+// embedded Codex skill and deploys its references. Codex and
+// Antigravity share .agents/skills, so both deploy the Codex tree
+// (the plugin's agy/skills is a byte copy of it).
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
@@ -35,11 +37,11 @@ import (
 // Returns:
 //   - error: Non-nil if directory creation or file write fails
 func deploySkills(cmd *cobra.Command) error {
-	skills, readErr := agent.AgySkills()
+	skills, readErr := agent.CodexSkills()
 	if readErr != nil {
 		return readErr
 	}
-	refs, refErr := agent.SkillReferences(cfgAsset.DirAgySkills)
+	refs, refErr := agent.SkillReferences(cfgAsset.DirCodexSkills)
 	if refErr != nil {
 		return refErr
 	}

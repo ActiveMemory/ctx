@@ -13,6 +13,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/ActiveMemory/ctx/internal/agy"
 	"github.com/ActiveMemory/ctx/internal/assets/read/claude"
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	coreCheck "github.com/ActiveMemory/ctx/internal/cli/system/core/check"
@@ -30,8 +31,9 @@ import (
 
 // Run executes the check-version hook logic.
 //
-// Compares the binary version against the embedded plugin version and
-// emits a version mismatch warning if they differ. Also, piggybacks
+// Compares the binary version against the embedded plugin version
+// (under Antigravity, the installed plugin copy that fired the hook)
+// and emits a version mismatch warning if they differ. Also, piggybacks
 // a key rotation age check. Throttled to once per day.
 //
 // Parameters:
@@ -41,10 +43,7 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, _, _, tmpDir, ok := coreCheck.FullPreamble(stdin)
-	if coreSession.Agy() {
-		defer writeSetup.FlushAgySteps(cmd)
-	}
+	input, _, _, tmpDir, ok := coreCheck.FullPreamble(cmd, stdin)
 	bailSilently := !ok
 	if bailSilently {
 		return nil
@@ -62,14 +61,26 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 		return nil
 	}
 
-	pluginVer, pluginErr := claude.PluginVersion()
-	if pluginErr != nil {
-		internalIo.TouchFile(markerFile)
-		msg := fmt.Sprintf(
-			desc.Text(text.DescKeyCheckVersionPluginReadError), pluginErr,
-		)
-		writeSetup.Nudge(cmd, msg)
-		return nil
+	variant := hook.VariantMismatch
+	fallbackKey := text.DescKeyCheckVersionFallback
+	var pluginVer string
+	if coreSession.Agy() {
+		// Antigravity runs an installed copy of the plugin: compare
+		// against that copy, not the embedded manifest.
+		pluginVer = agy.InstalledPluginVersion()
+		variant = hook.VariantAgyMismatch
+		fallbackKey = text.DescKeyCheckVersionAgyFallback
+	} else {
+		var pluginErr error
+		pluginVer, pluginErr = claude.PluginVersion()
+		if pluginErr != nil {
+			internalIo.TouchFile(markerFile)
+			msg := fmt.Sprintf(
+				desc.Text(text.DescKeyCheckVersionPluginReadError), pluginErr,
+			)
+			writeSetup.Nudge(cmd, msg)
+			return nil
+		}
 	}
 
 	bMajor, bMinor, bOK := coreVersion.ParseMajorMinor(binaryVer)
@@ -86,10 +97,8 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	}
 
 	// Version mismatch - emit warning
-	fallback := fmt.Sprintf(desc.Text(
-		text.DescKeyCheckVersionFallback), binaryVer, pluginVer,
-	)
-	content := message.Load(hook.CheckVersion, hook.VariantMismatch,
+	fallback := fmt.Sprintf(desc.Text(fallbackKey), binaryVer, pluginVer)
+	content := message.Load(hook.CheckVersion, variant,
 		map[string]any{
 			version.VarBinary: binaryVer,
 			version.VarPlugin: pluginVer,
@@ -104,7 +113,7 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 
 	writeSetup.Nudge(cmd, message.NudgeBox(relayPrefix, boxTitle, content))
 
-	ref := notify.NewTemplateRef(hook.CheckVersion, hook.VariantMismatch,
+	ref := notify.NewTemplateRef(hook.CheckVersion, variant,
 		map[string]any{
 			version.VarBinary: binaryVer,
 			version.VarPlugin: pluginVer,

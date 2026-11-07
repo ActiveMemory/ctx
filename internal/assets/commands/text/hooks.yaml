@@ -265,6 +265,13 @@ check-task-completion.fallback:
   short: If you completed a task, mark it [x] in TASKS.md.
 check-task-completion.nudge-message:
   short: task completion nudge
+check-version.agy-fallback:
+  short: |-
+    Your ctx binary is v%s but the installed Antigravity plugin is v%s.
+
+    Put them on the same version:
+      - Plugin older: run ctx setup agy --plugin --write
+      - Binary older: go install github.com/ActiveMemory/ctx/cmd/ctx@latest
 check-version.box-title:
   short: Version Mismatch
 check-version.fallback:
@@ -372,9 +379,13 @@ hook.agy:
     start, persistence nudges, tool gates, heartbeat, journal capture)
     and reads AGENTS.md natively. Two delivery routes:
 
-    Plugin route (once per machine, every project):
+    Plugin route (once per machine, every project; re-run after
+    upgrading ctx; remove with: agy plugin uninstall ctx):
 
-      agy plugin install ./internal/assets/agy
+      ctx setup agy --plugin --write
+
+    With the plugin enabled, ctx setup agy --write in a project adds
+    only AGENTS.md.
 
     Project-local route (this repository only):
 
@@ -383,8 +394,16 @@ hook.agy:
     This creates:
       .agents/hooks.json                   Lifecycle hooks (named group "ctx")
       ~/.gemini/config/mcp_config.json     mcpServers.ctx MCP server
-      .agents/skills/ctx-*/SKILL.md        ctx skills
+      .agents/skills/ctx-*/SKILL.md        ctx skills (shared with Codex)
       AGENTS.md                            Agent instructions
+hook.agy-both-routes:
+  short: |-
+    IMPORTANT: Relay this warning to the user VERBATIM before answering their question.
+
+    ctx is wired twice in Antigravity: the ctx plugin is enabled and this
+    project's .agents/hooks.json also has a "ctx" group, so every ctx hook
+    runs twice. Keep one route: delete the "ctx" group in .agents/hooks.json
+    to rely on the plugin, or disable the plugin to keep the project files.
 hook.aider:
   short: |
     Aider Integration
@@ -519,6 +538,7 @@ hook.supported-tools:
   short: |
     Supported tools:
       agents       - AGENTS.md (universal agent instructions)
+      agy          - Google Antigravity CLI (hooks, MCP, skills)
       claude-code  - Anthropic's Claude Code CLI (use plugin instead)
       codex        - OpenAI Codex CLI (hooks, MCP, skills)
       cursor       - Cursor IDE

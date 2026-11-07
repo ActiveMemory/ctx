@@ -12,4 +12,8 @@
 // .agents/skills/ (skills and references). When the ctx Antigravity
 // plugin is enabled, hooks, MCP, and skills are skipped to avoid
 // running them twice.
+//
+// DeployPlugin installs the plugin embedded in the binary into
+// <ConfigDir>/plugins/ctx/, the directory `agy plugin install`
+// copies a checkout into.
 package agy

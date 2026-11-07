@@ -57,7 +57,9 @@ func deployHooks(cmd *cobra.Command) (bool, error) {
 		return true, nil
 	}
 
-	if writeFileErr := writeManaged(target, out); writeFileErr != nil {
+	if writeFileErr := writeManaged(
+		target, out, fs.PermFile,
+	); writeFileErr != nil {
 		return false, writeFileErr
 	}
 	if outcome == agy.OutcomeMerged {
@@ -68,22 +70,25 @@ func deployHooks(cmd *cobra.Command) (bool, error) {
 	return true, nil
 }
 
-// writeManaged writes a managed file, creating its parent directory
-// when needed.
+// writeManaged writes a managed file atomically, creating its parent
+// directory when needed. An existing file keeps its permission bits,
+// so a config the user made private (it can hold tokens) is not
+// widened; perm applies only to a new file.
 //
 // Parameters:
 //   - target: file path
 //   - content: bytes to write
+//   - perm: permission bits for a newly created file
 //
 // Returns:
 //   - error: Non-nil if directory creation or write fails
-func writeManaged(target string, content []byte) error {
+func writeManaged(target string, content []byte, perm os.FileMode) error {
 	dir := filepath.Dir(target)
 	if mkErr := ctxIo.SafeMkdirAll(dir, fs.PermExec); mkErr != nil {
 		return errFs.Mkdir(dir, mkErr)
 	}
 	if wErr := ctxIo.SafeWriteFileAtomic(
-		target, content, fs.PermFile,
+		target, content, ctxIo.ExistingPerm(target, perm),
 	); wErr != nil {
 		return errFs.FileWrite(target, wErr)
 	}

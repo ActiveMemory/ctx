@@ -17,8 +17,8 @@ import (
 )
 
 // syncableTools lists the tool identifiers that support
-// native-format sync. Claude and Codex use ctx agent
-// directly and do not need synced files.
+// native-format sync. Claude, Codex and Antigravity use
+// ctx agent directly and do not need synced files.
 var syncableTools = []string{
 	cfgHook.ToolCursor,
 	cfgHook.ToolCline,
@@ -39,8 +39,9 @@ var directConsumers = []string{
 }
 
 // SyncableTools returns the tool identifiers that support
-// native-format steering sync (cursor, cline, kiro). Claude and
-// Codex consume steering via ctx agent directly and are excluded.
+// native-format steering sync (cursor, cline, kiro). Claude, Codex
+// and Antigravity consume steering via ctx agent directly and are
+// excluded.
 //
 // Returns:
 //   - []string: a copy of the syncable tool identifiers
@@ -49,10 +50,10 @@ func SyncableTools() []string {
 }
 
 // ConsumesDirectly reports whether tool receives steering through
-// `ctx agent` instead of a synced rules directory (claude,
-// claude-code, codex). Callers use it to skip sync politely
-// before [SyncTool], which treats every non-syncable tool —
-// direct consumers included — as unsupported.
+// `ctx agent` instead of a synced rules directory (agy,
+// antigravity, claude, claude-code, codex). Callers use it to skip
+// sync politely before [SyncTool], which treats every non-syncable
+// tool — direct consumers included — as unsupported.
 //
 // Parameters:
 //   - tool: tool identifier from --tool or .ctxrc

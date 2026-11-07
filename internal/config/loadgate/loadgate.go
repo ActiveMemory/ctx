@@ -16,4 +16,7 @@ const (
 	ContextLoadSeparatorChar = "="
 	// ContextLoadSeparatorWidth is the width of header/footer separator lines.
 	ContextLoadSeparatorWidth = 80
+	// AgentPacketEntry labels the Antigravity `ctx agent` packet in the
+	// oversize per-file breakdown.
+	AgentPacketEntry = "ctx agent packet"
 )

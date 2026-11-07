@@ -22,7 +22,8 @@ const (
 	// ctx plugin is not in <configDir>/plugins/ctx/plugin.json.
 	StatePluginNotInstalled
 	// StatePluginInstalledNotEnabled means the plugin is installed
-	// but plugin.json sets "disabled": true.
+	// but plugin.json sets "disabled": true, config.json sets
+	// plugins.ctx.enabled to false, or either file is unreadable.
 	StatePluginInstalledNotEnabled
 	// StatePluginReady means `agy` is present and the ctx
 	// plugin is installed and enabled.
@@ -59,3 +60,32 @@ const (
 	// the desired state; nothing should be written.
 	OutcomeSkipped
 )
+
+// mcpConfig is the part of mcp_config.json that EnsureMCPConfig must
+// understand before it rewrites the file: mcpServers, when set, is an
+// object of server entries. Any other shape is rejected rather than
+// replaced, so a user's servers are never dropped.
+type mcpConfig struct {
+	MCPServers map[string]any `json:"mcpServers"`
+}
+
+// injectStep is one entry of an injectSteps response.
+type injectStep struct {
+	SystemMessage systemMessage `json:"systemMessage"`
+}
+
+// systemMessage is the system message container of an injectStep.
+type systemMessage struct {
+	SystemMessage string `json:"systemMessage"`
+}
+
+// injectStepsResponse is the Antigravity injectSteps envelope.
+type injectStepsResponse struct {
+	InjectSteps []injectStep `json:"injectSteps"`
+}
+
+// decisionResponse is the Antigravity PreToolUse decision envelope.
+type decisionResponse struct {
+	Decision string `json:"decision"`
+	Reason   string `json:"reason,omitempty"`
+}

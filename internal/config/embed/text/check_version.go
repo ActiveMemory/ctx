@@ -8,6 +8,9 @@ package text
 
 // DescKeys for version checks.
 const (
+	// DescKeyCheckVersionAgyFallback is the text key for the Antigravity
+	// plugin version mismatch fallback message.
+	DescKeyCheckVersionAgyFallback = "check-version.agy-fallback"
 	// DescKeyCheckVersionBoxTitle is the text key for check version box title
 	// messages.
 	DescKeyCheckVersionBoxTitle = "check-version.box-title"

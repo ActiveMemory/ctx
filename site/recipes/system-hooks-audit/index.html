@@ -3024,8 +3024,8 @@ hook bootstraps the habit until it becomes automatic.</p>
 <p><strong>Output</strong>: Tailored nudge depending on which ceremony is missing.</p>
 <hr />
 <h4 id="check-journal-unimported-session-reminder"><code>check-journal</code>: Unimported Session Reminder<a class="headerlink" href="#check-journal-unimported-session-reminder" title="Permanent link">&para;</a></h4>
-<p><strong>What</strong>: Detects unimported Claude Code sessions and unenriched journal
-entries. Fires once per day.</p>
+<p><strong>What</strong>: Detects unimported Claude Code and Antigravity sessions and
+unenriched journal entries. Fires once per day.</p>
 <p><strong>Why</strong>: Exported sessions become searchable history. Unenriched entries
 lack metadata for filtering. Both decay in value over time.</p>
 <p><strong>Output</strong>: VERBATIM relay with counts and exact commands.</p>
@@ -3062,7 +3062,10 @@ in <code>.ctxrc</code>.</p>
 <hr />
 <h4 id="check-version-binaryplugin-version-drift"><code>check-version</code>: Binary/Plugin Version Drift<a class="headerlink" href="#check-version-binaryplugin-version-drift" title="Permanent link">&para;</a></h4>
 <p><strong>What</strong>: Compares the <code>ctx</code> binary version against the plugin version.
-Fires once per day. Also checks encryption key age for rotation nudge.</p>
+Fires once per day. Also checks encryption key age for rotation nudge.
+Under Antigravity it reads the <code>plugin.json</code> of the installed plugin copy
+that fired the hook (<code>PLUGIN_ROOT</code>). Hooks from a project-local
+<code>.agents/hooks.json</code> carry no version, so they skip the comparison.</p>
 <p><strong>Why</strong>: Version drift means hooks reference features the binary doesn't
 have. The key rotation nudge prevents indefinite key reuse.</p>
 <hr />

@@ -2944,6 +2944,7 @@ recent journal entries.</p>
     participant State as .context/state/
     participant Journal as Journal dir
     participant Claude as Claude projects dir
+    participant Agy as Antigravity brain dir
     participant Tpl as Message Template
 
     CC-&gt;&gt;Hook: stdin {session_id}
@@ -2957,11 +2958,13 @@ recent journal entries.</p>
     end
     Hook-&gt;&gt;Journal: Check dir exists
     Hook-&gt;&gt;Claude: Check dir exists
-    alt either dir missing
+    Hook-&gt;&gt;Agy: Check dir exists
+    alt journal dir missing, or both session dirs missing
         Hook--&gt;&gt;CC: (silent exit)
     end
     Hook-&gt;&gt;Journal: Get newest entry mtime
     Hook-&gt;&gt;Claude: Count .jsonl files newer than journal
+    Hook-&gt;&gt;Agy: Count conversations with transcript.jsonl newer than journal
     Hook-&gt;&gt;Journal: Count unenriched entries
     alt unimported == 0 and unenriched == 0
         Hook--&gt;&gt;CC: (silent exit)

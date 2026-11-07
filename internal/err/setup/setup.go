@@ -97,3 +97,43 @@ func OpenCodeMajor(env, value string) error {
 		desc.Text(text.DescKeyErrSetupOpenCodeMajor), env, value,
 	)
 }
+
+// PluginFlagUnsupported returns an error for --plugin used with a
+// tool that has no plugin route.
+//
+// Parameters:
+//   - tool: the tool name given to setup
+//
+// Returns:
+//   - error: "--plugin applies to agy only, not <tool>"
+func PluginFlagUnsupported(tool string) error {
+	return fmt.Errorf(desc.Text(text.DescKeyErrSetupPluginFlag), tool)
+}
+
+// PluginDir returns an error for a plugin directory that is a
+// symlink, a junction or a file, which setup refuses to write
+// through.
+//
+// Parameters:
+//   - dir: the plugin directory path
+//
+// Returns:
+//   - error: "<dir> is a link or not a plain directory; ..."
+func PluginDir(dir string) error {
+	return fmt.Errorf(desc.Text(text.DescKeyErrSetupPluginDir), dir)
+}
+
+// PluginPrune wraps a failure to remove a stale plugin file or an
+// emptied plugin directory.
+//
+// Parameters:
+//   - path: the file or directory that could not be removed
+//   - cause: the underlying OS error
+//
+// Returns:
+//   - error: "remove stale plugin path <path>: <cause>"
+func PluginPrune(path string, cause error) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSetupPluginPrune), path, cause,
+	)
+}

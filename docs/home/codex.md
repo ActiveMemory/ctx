@@ -195,7 +195,11 @@ Codex skills. Invoke them with a `$` prefix:
 
 The Codex skill set is generated from the Claude Code skills
 (`hack/sync-codex-skills.sh` strips the Claude-only `allowed-tools:`
-frontmatter). Four skills are Claude Code-only and are not shipped:
+frontmatter). It also cuts any `SKILL.md` over 22,000 bytes at a `## `
+heading and moves the rest to `references/extended.md`, with a pointer
+at the end of `SKILL.md`: Antigravity reads the same `.agents/skills/`
+and caps a skill body at 24,000 bytes. Four skills are Claude Code-only
+and are not shipped:
 `ctx-permission-sanitize` (audits `.claude/settings.local.json`),
 `ctx-plan-import` (reads `~/.claude/plans/`), `ctx-dream` (headless
 `claude -p` cron), and `ctx-skill-create` (authors Claude Code skills).
@@ -299,7 +303,7 @@ An imported Claude manifest carries none of that.
 | No context packet at session start | Hooks not trusted yet | Run `/hooks` in `codex` and trust the `ctx` entries |
 | Hooks trusted but nothing fires in this project | Project not trusted, so `.codex/` layers are ignored | Add `[projects."<abs path>"] trust_level = "trusted"` to `~/.codex/config.toml` |
 | Plugin install delivered Claude hooks (cache has `.claude-plugin/` but no `.codex-plugin/`, hook commands reference `CLAUDE_PROJECT_DIR`) | The marketplace source revision predates the dual-manifest Claude plugin root, and Codex fell back to the legacy `.claude-plugin/marketplace.json` | Reinstall from a current ref: the Claude plugin root now also carries `.codex-plugin/plugin.json` pointing at Codex-format hooks (`hooks/codex.json`), and Codex prefers a `.codex-plugin` manifest when both exist (verified live) — so either marketplace file yields working Codex hooks. On a stale install, `ctx setup codex --write` detects the wrong variant, warns, and deploys the project-local route anyway |
-| Hooks run twice after installing the plugin | Project-local `.codex/hooks.json` and the plugin both load | Pick one route: delete the project's `.codex/hooks.json` and `.agents/skills/` (keep `AGENTS.md`) when moving to the plugin |
+| Hooks run twice after installing the plugin | Project-local `.codex/hooks.json` and the plugin both load | Pick one route: delete the project's `.codex/hooks.json` (keep `AGENTS.md`; remove `.agents/skills/ctx-*` only if no other tool in the project uses them) when moving to the plugin |
 | Every nudge appears twice | Plugin enabled **and** `.codex/hooks.json` present | Remove one: `codex plugin remove ctx@activememory-ctx` or delete the `ctx` groups from `.codex/hooks.json` |
 | `ctx: command not found` inside a hook | `ctx` not on the PATH Codex inherits | `which ctx`; install to a PATH directory (the `block-non-path-ctx` hook exists for exactly this) |
 | `SessionEnd` hook reports a timeout | First import of a long backlog exceeded 3 s | Run `ctx journal import --all` once by hand; later runs are incremental |

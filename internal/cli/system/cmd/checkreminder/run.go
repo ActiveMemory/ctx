@@ -27,15 +27,16 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/token"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
 	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
-	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
 // Run executes the check-reminders hook logic.
 //
 // Reads hook input from stdin, loads pending reminders, filters to those
 // that are due today or earlier, then emits a relay box with provenance
-// (session, branch, commit) and the reminder list. Provenance is always
-// emitted even when no reminders are due. Non-fatal on all errors.
+// (session, branch, commit) and the reminder list. Provenance is
+// emitted even when no reminders are due; in Antigravity mode only in
+// an initialized project, on the first call of a turn
+// (session.AgyTurnStart). Non-fatal on all errors.
 //
 // Parameters:
 //   - cmd: Cobra command for output
@@ -44,20 +45,28 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, _, paused := coreCheck.Preamble(stdin)
-	if coreSession.Agy() {
-		defer writeSetup.FlushAgySteps(cmd)
-	}
-
-	// Provenance is unconditional: always print first,
-	// regardless of initialized/paused state.
-	coreProv.Emit(cmd, input.SessionID)
+	input, sessionID, paused := coreCheck.Preamble(cmd, stdin)
 
 	initialized, initErr := state.Initialized()
 	if initErr != nil {
 		logWarn.Warn(warn.StateInitializedProbe, initErr)
+	}
+	// The Antigravity plugin's hooks run in every workspace, and the
+	// per-turn gate needs .context/state/: outside a ctx project the
+	// hook prints nothing.
+	if coreSession.Agy() && !initialized {
 		return nil
 	}
+	if !coreSession.AgyTurnStart(
+		hook.CheckReminder, sessionID, input.InvocationNum,
+	) {
+		return nil
+	}
+
+	// Provenance prints first, regardless of paused state (and,
+	// outside Antigravity mode, of initialized state).
+	coreProv.Emit(cmd, input.SessionID)
+
 	if !initialized || paused {
 		return nil
 	}

@@ -10,6 +10,10 @@ package text
 const (
 	// DescKeyHookAgy is the text key for hook agy messages.
 	DescKeyHookAgy = "hook.agy"
+	// DescKeyHookAgyBothRoutes is the text key for the session-start
+	// warning when the ctx Antigravity plugin and the project-local
+	// hooks are both active.
+	DescKeyHookAgyBothRoutes = "hook.agy-both-routes"
 	// DescKeyHookAider is the text key for hook aider messages.
 	DescKeyHookAider = "hook.aider"
 	// DescKeyHookAgents is the text key for hook agents messages.
@@ -70,11 +74,20 @@ const (
 	// is present but the ctx plugin is not installed.
 	DescKeyWriteHookAgyStateNotInstalled = "write.hook-agy-state-not-installed"
 	// DescKeyWriteHookAgyStateNotEnabled labels the state where the ctx
-	// plugin is installed but disabled in plugin.json.
+	// plugin is installed but not enabled.
 	DescKeyWriteHookAgyStateNotEnabled = "write.hook-agy-state-not-enabled"
 	// DescKeyWriteHookAgyStateReady labels the state where agy and the
 	// ctx plugin are both present and enabled.
 	DescKeyWriteHookAgyStateReady = "write.hook-agy-state-ready"
+	// DescKeyWriteHookAgyPluginPreview previews the plugin install of
+	// `ctx setup agy --plugin` without --write.
+	DescKeyWriteHookAgyPluginPreview = "write.hook-agy-plugin-preview"
+	// DescKeyWriteHookAgyPluginWritten reports the plugin install of
+	// `ctx setup agy --plugin --write`.
+	DescKeyWriteHookAgyPluginWritten = "write.hook-agy-plugin-written"
+	// DescKeyWriteHookAgyPluginNotEnabled tells the user to enable an
+	// installed plugin that is not enabled.
+	DescKeyWriteHookAgyPluginNotEnabled = "write.hook-agy-plugin-not-enabled"
 	// DescKeyWriteHookAgentsSummary is the text key for write hook agents summary
 	// messages.
 	DescKeyWriteHookAgentsSummary = "write.hook-agents-summary"

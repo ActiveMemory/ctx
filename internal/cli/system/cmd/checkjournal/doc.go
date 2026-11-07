@@ -15,9 +15,11 @@
 //
 //  1. **Unimported sessions**: counts Claude Code
 //     session files (.jsonl) in the projects directory
-//     that are newer than the most recent journal entry,
-//     indicating sessions that have not been imported
-//     into the journal yet.
+//     and Antigravity conversations whose canonical
+//     transcript.jsonl is newer than the most recent
+//     journal entry, indicating sessions that have not
+//     been imported into the journal yet. The hook stays
+//     silent when neither source directory exists.
 //  2. **Unenriched entries**: counts journal entries
 //     (.md) that lack frontmatter enrichment (tags,
 //     summary, metadata).

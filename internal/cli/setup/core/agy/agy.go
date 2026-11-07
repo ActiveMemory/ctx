@@ -23,8 +23,9 @@ import (
 // Writes .agents/hooks.json (create or merge named group "ctx"),
 // ~/.gemini/config/mcp_config.json (merge-safe MCP server registration),
 // AGENTS.md (marker merge), and .agents/skills/<name>/SKILL.md (+ references/)
-// for every embedded Antigravity skill. When the ctx Antigravity plugin is
-// enabled in ~/.gemini/config/plugins/ctx/, only AGENTS.md is deployed.
+// for every embedded Codex skill (Codex and Antigravity share that tree).
+// When the ctx Antigravity plugin is enabled in
+// ~/.gemini/config/plugins/ctx/, only AGENTS.md is deployed.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
