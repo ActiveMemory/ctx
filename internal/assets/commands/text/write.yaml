@@ -160,6 +160,16 @@ write.hook-agy-summary-plugin:
       ✓ AGENTS.md
 write.hook-agy-state:
   short: 'Antigravity: %s'
+write.hook-agy-state-configured:
+  short: 'project-local integration configured (.agents/hooks.json present)'
+write.hook-agy-state-absent:
+  short: agy binary not found on PATH (install from https://github.com/google/antigravity)
+write.hook-agy-state-not-installed:
+  short: agy detected; ctx plugin not installed
+write.hook-agy-state-not-enabled:
+  short: agy detected; ctx plugin installed but disabled in plugin.json
+write.hook-agy-state-ready:
+  short: agy detected; ctx plugin installed and enabled
 write.hook-codex-created:
   short: '  ✓ %s'
 write.hook-codex-merged:
@@ -506,6 +516,10 @@ write.init-claude-absent:
     If you don't use Claude Code, ignore this. ctx works
     with Cursor, Kiro, Cline, Aider, Copilot, and Windsurf
     as well (see `ctx setup --help`).
+write.init-agy-hint:
+  short: |
+
+    Antigravity detected: run 'ctx setup agy --write' to wire hooks, MCP, and skills.
 write.init-codex-hint:
   short: |
 

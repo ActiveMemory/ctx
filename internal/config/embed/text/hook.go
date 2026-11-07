@@ -8,6 +8,8 @@ package text
 
 // DescKeys for hook messages.
 const (
+	// DescKeyHookAgy is the text key for hook agy messages.
+	DescKeyHookAgy = "hook.agy"
 	// DescKeyHookAider is the text key for hook aider messages.
 	DescKeyHookAider = "hook.aider"
 	// DescKeyHookAgents is the text key for hook agents messages.
@@ -58,6 +60,21 @@ const (
 	// DescKeyWriteHookAgyState is the text key for the detection state
 	// line printed by `ctx setup agy`.
 	DescKeyWriteHookAgyState = "write.hook-agy-state"
+	// DescKeyWriteHookAgyStateConfigured is the state label used when
+	// the project-local Antigravity integration is already deployed.
+	DescKeyWriteHookAgyStateConfigured = "write.hook-agy-state-configured"
+	// DescKeyWriteHookAgyStateAbsent labels the state where the agy
+	// binary is not on PATH.
+	DescKeyWriteHookAgyStateAbsent = "write.hook-agy-state-absent"
+	// DescKeyWriteHookAgyStateNotInstalled labels the state where agy
+	// is present but the ctx plugin is not installed.
+	DescKeyWriteHookAgyStateNotInstalled = "write.hook-agy-state-not-installed"
+	// DescKeyWriteHookAgyStateNotEnabled labels the state where the ctx
+	// plugin is installed but disabled in plugin.json.
+	DescKeyWriteHookAgyStateNotEnabled = "write.hook-agy-state-not-enabled"
+	// DescKeyWriteHookAgyStateReady labels the state where agy and the
+	// ctx plugin are both present and enabled.
+	DescKeyWriteHookAgyStateReady = "write.hook-agy-state-ready"
 	// DescKeyWriteHookAgentsSummary is the text key for write hook agents summary
 	// messages.
 	DescKeyWriteHookAgentsSummary = "write.hook-agents-summary"

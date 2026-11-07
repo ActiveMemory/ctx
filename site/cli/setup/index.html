@@ -2168,6 +2168,10 @@
 <td>Generic <code>AGENTS.md</code>, the file <code>ctx init</code> also writes (read natively by Codex, OpenCode, and others; Claude Code reads it when no <code>CLAUDE.md</code> exists, or through the <code>@AGENTS.md</code> line <code>ctx init</code> writes into <code>CLAUDE.md</code>)</td>
 </tr>
 <tr>
+<td><code>agy</code></td>
+<td>Google Antigravity CLI (hooks, MCP, skills, <code>AGENTS.md</code>)</td>
+</tr>
+<tr>
 <td><code>claude-code</code></td>
 <td>Redirects to plugin install instructions</td>
 </tr>
@@ -2218,6 +2222,38 @@
 <p>Claude Code integration is now provided via the <code>ctx</code> plugin.
 Running <code>ctx setup claude-code</code> prints plugin install instructions.</p>
 </div>
+<p><strong><code>ctx setup agy</code></strong> without <code>--write</code> prints the integration overview
+and what it detected (Antigravity binary on PATH, plugin installed, plugin
+enabled). With <code>--write</code> it deploys the project-local integration:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.agents/hooks.json</code></td>
+<td>Create, or merge named group <code>"ctx"</code>, foreign hook groups preserved</td>
+</tr>
+<tr>
+<td><code>~/.gemini/config/mcp_config.json</code></td>
+<td>Merge-safe <code>mcpServers.ctx</code> registration</td>
+</tr>
+<tr>
+<td><code>AGENTS.md</code></td>
+<td>Marker-merged (same deployer as <code>ctx setup agents --write</code>)</td>
+</tr>
+<tr>
+<td><code>.agents/skills/ctx-*/SKILL.md</code></td>
+<td>Create, refresh when stale, skip with a warning when not <code>ctx</code>-managed</td>
+</tr>
+</tbody>
+</table>
+<p>When the <code>ctx</code> Antigravity plugin is installed and enabled in
+<code>~/.gemini/config/plugins/ctx/</code>, the deployer skips hooks, MCP, and
+skills and deploys <code>AGENTS.md</code> only.</p>
 <p><strong><code>ctx setup codex</code></strong> without <code>--write</code> prints the integration overview
 and what it detected (Codex binary on PATH, plugin installed, plugin
 enabled). With <code>--write</code> it deploys the project-local integration:</p>
@@ -2294,8 +2330,13 @@ error comes first:</p>
 </span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>ctx<span class="w"> </span>setup<span class="w"> </span>codex
 </span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>ctx<span class="w"> </span>setup<span class="w"> </span>codex<span class="w"> </span>--write
 </span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>
-</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="c1"># Generate Pi extension, skills, and AGENTS.md</span>
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>ctx<span class="w"> </span>setup<span class="w"> </span>pi<span class="w"> </span>--write
+</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="c1"># Show Antigravity integration state; then deploy .agents/hooks.json,</span>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="c1"># mcp_config.json, AGENTS.md, and .agents/skills/</span>
+</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>ctx<span class="w"> </span>setup<span class="w"> </span>agy
+</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>ctx<span class="w"> </span>setup<span class="w"> </span>agy<span class="w"> </span>--write
+</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>
+</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="c1"># Generate Pi extension, skills, and AGENTS.md</span>
+</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>ctx<span class="w"> </span>setup<span class="w"> </span>pi<span class="w"> </span>--write
 </span></code></pre></div>
 
 
