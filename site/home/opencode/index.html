@@ -2234,10 +2234,10 @@ then run from your project root:</p>
 <li><strong><code>ctx init</code></strong>: creates the <code>.context/</code> directory with template files.</li>
 </ol>
 <h3 id="opencode-1-and-opencode-2">OpenCode 1 and OpenCode 2<a class="headerlink" href="#opencode-1-and-opencode-2" title="Permanent link">&para;</a></h3>
-<p>OpenCode 2 cannot load OpenCode 1 plugins, and it stores MCP servers in
-a different shape, so <code>ctx setup opencode</code> deploys for the OpenCode you
-have installed. It runs <code>opencode --version</code> and prints what it chose:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>  OpenCode 2.x detected: deploying the OpenCode 2 plugin and MCP config
+<p>OpenCode 2 cannot load OpenCode 1 plugins, so <code>ctx setup opencode</code>
+deploys the plugin for the OpenCode you have installed. It runs
+<code>opencode --version</code> and prints what it chose:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>  OpenCode 2.x detected: deploying the OpenCode 2 plugin
 </span></code></pre></div>
 <table>
 <thead>
@@ -2256,7 +2256,7 @@ have installed. It runs <code>opencode --version</code> and prints what it chose
 <tr>
 <td>MCP entry</td>
 <td><code>mcp.ctx</code> with <code>"enabled": true</code></td>
-<td><code>mcp.servers.ctx</code> with <code>"disabled": false</code></td>
+<td>same entry: OpenCode 2 reads it too</td>
 </tr>
 <tr>
 <td>Context across compaction</td>
@@ -2272,18 +2272,26 @@ have installed. It runs <code>opencode --version</code> and prints what it chose
 </table>
 <p>If setup cannot detect the version (<code>opencode</code> is not on your <code>PATH</code>,
 or <code>opencode --version</code> prints no version), <code>ctx</code> keeps the OpenCode 2
-setup when an earlier run left one and otherwise assumes OpenCode 1.
-It says which. Set <code>CTX_OPENCODE_MAJOR</code> to choose explicitly:</p>
+plugin when this project already has it and otherwise assumes
+OpenCode 1. It says which. Set <code>CTX_OPENCODE_MAJOR</code> to choose
+explicitly:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">CTX_OPENCODE_MAJOR</span><span class="o">=</span><span class="m">2</span><span class="w"> </span>ctx<span class="w"> </span>setup<span class="w"> </span>opencode<span class="w"> </span>--write
 </span></code></pre></div>
 <p><strong>Upgrading from OpenCode 1 to 2:</strong> re-run <code>ctx setup opencode --write</code>
-after upgrading. It replaces the plugin in place and moves the <code>ctx</code>
-MCP entry to the new shape, leaving your other MCP servers untouched.
-The plugin is per project, so re-run setup from the root of each
-project you use with OpenCode; the MCP entry is global and moves on
-the first run. Then restart OpenCode 2's background service, which
-holds the loaded plugins: <code>opencode service restart</code>. Going back to
+after upgrading. It replaces the plugin in place. The plugin is per
+project, so re-run setup from the root of each project you use with
+OpenCode. Then restart OpenCode 2's background service, which holds
+the loaded plugins: <code>opencode service restart</code>. Going back to
 OpenCode 1 works the same way.</p>
+<p>The MCP entry needs no migration. Both OpenCode generations read the
+same global config, and <code>ctx</code> writes the entry in the shape both
+accept, so a machine can run OpenCode 1 and OpenCode 2 side by side.
+(OpenCode 1 rejects a config that contains OpenCode 2's <code>mcp.servers</code>
+container, so <code>ctx</code> never creates it.)</p>
+<p><strong>Start OpenCode from the project root.</strong> <code>ctx</code> looks for <code>.context/</code>
+in the directory OpenCode was started in and does not search parent
+directories. Started from a subdirectory, OpenCode still finds the
+plugin, but every <code>ctx</code> call fails and the integration does nothing.</p>
 <h3 id="what-gets-created">What Gets Created<a class="headerlink" href="#what-gets-created" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

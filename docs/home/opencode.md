@@ -61,38 +61,48 @@ This does two things:
 
 ### OpenCode 1 and OpenCode 2
 
-OpenCode 2 cannot load OpenCode 1 plugins, and it stores MCP servers in
-a different shape, so `ctx setup opencode` deploys for the OpenCode you
-have installed. It runs `opencode --version` and prints what it chose:
+OpenCode 2 cannot load OpenCode 1 plugins, so `ctx setup opencode`
+deploys the plugin for the OpenCode you have installed. It runs
+`opencode --version` and prints what it chose:
 
 ```text
-  OpenCode 2.x detected: deploying the OpenCode 2 plugin and MCP config
+  OpenCode 2.x detected: deploying the OpenCode 2 plugin
 ```
 
 | | OpenCode 1 | OpenCode 2 |
 |---|---|---|
 | Plugin | OpenCode 1 plugin API | OpenCode 2 plugin API (`Plugin.define`) |
-| MCP entry | `mcp.ctx` with `"enabled": true` | `mcp.servers.ctx` with `"disabled": false` |
+| MCP entry | `mcp.ctx` with `"enabled": true` | same entry: OpenCode 2 reads it too |
 | Context across compaction | Re-added on every compaction | Stored once per session as an instruction entry |
 | Skills, `AGENTS.md` | same | same |
 
 If setup cannot detect the version (`opencode` is not on your `PATH`,
 or `opencode --version` prints no version), `ctx` keeps the OpenCode 2
-setup when an earlier run left one and otherwise assumes OpenCode 1.
-It says which. Set `CTX_OPENCODE_MAJOR` to choose explicitly:
+plugin when this project already has it and otherwise assumes
+OpenCode 1. It says which. Set `CTX_OPENCODE_MAJOR` to choose
+explicitly:
 
 ```bash
 CTX_OPENCODE_MAJOR=2 ctx setup opencode --write
 ```
 
 **Upgrading from OpenCode 1 to 2:** re-run `ctx setup opencode --write`
-after upgrading. It replaces the plugin in place and moves the `ctx`
-MCP entry to the new shape, leaving your other MCP servers untouched.
-The plugin is per project, so re-run setup from the root of each
-project you use with OpenCode; the MCP entry is global and moves on
-the first run. Then restart OpenCode 2's background service, which
-holds the loaded plugins: `opencode service restart`. Going back to
+after upgrading. It replaces the plugin in place. The plugin is per
+project, so re-run setup from the root of each project you use with
+OpenCode. Then restart OpenCode 2's background service, which holds
+the loaded plugins: `opencode service restart`. Going back to
 OpenCode 1 works the same way.
+
+The MCP entry needs no migration. Both OpenCode generations read the
+same global config, and `ctx` writes the entry in the shape both
+accept, so a machine can run OpenCode 1 and OpenCode 2 side by side.
+(OpenCode 1 rejects a config that contains OpenCode 2's `mcp.servers`
+container, so `ctx` never creates it.)
+
+**Start OpenCode from the project root.** `ctx` looks for `.context/`
+in the directory OpenCode was started in and does not search parent
+directories. Started from a subdirectory, OpenCode still finds the
+plugin, but every `ctx` call fails and the integration does nothing.
 
 ### What Gets Created
 

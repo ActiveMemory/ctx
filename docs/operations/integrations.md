@@ -771,9 +771,9 @@ The plugin wires OpenCode lifecycle events to `ctx system`:
 - **Session idle**: runs persistence and task-completion checks (silent: output is discarded, not surfaced to the TUI).
 - **Compaction**: the agent keeps breadcrumbs back to `.context/`. OpenCode 1 adds `ctx system bootstrap` output to each compaction context. OpenCode 2 needs no compaction hook: the instruction entry stored on the first prompt survives compaction.
 
-OpenCode 2 cannot load OpenCode 1 plugins and nests MCP servers under
-`mcp.servers`, so setup detects the installed major version with
-`opencode --version` and deploys the matching plugin and MCP entry. Set
+OpenCode 2 cannot load OpenCode 1 plugins, so setup detects the
+installed major version with `opencode --version` and deploys the
+matching plugin. The MCP entry is the same for both. Set
 `CTX_OPENCODE_MAJOR=1` or `2` to override detection. See
 [`ctx` for OpenCode](../home/opencode.md#opencode-1-and-opencode-2).
 

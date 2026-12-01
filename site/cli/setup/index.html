@@ -2242,16 +2242,15 @@ deployer skips hooks, MCP, and skills (Codex would run them twice) and
 deploys <code>AGENTS.md</code> only. Either way, the hooks do not run until you
 trust them: start <code>codex</code>, run <code>/hooks</code>, and trust the <code>ctx</code> entries.
 See <a href="../../home/codex/"><code>ctx</code> for Codex</a>.</p>
-<p><code>ctx setup opencode</code> deploys for the OpenCode generation it finds,
-because OpenCode 2 cannot load OpenCode 1 plugins and stores MCP
-servers in a different shape. It picks, in order: the
-<code>CTX_OPENCODE_MAJOR</code> environment variable (<code>1</code> or <code>2</code>); the version
-<code>opencode --version</code> reports; an OpenCode 2 setup an earlier run left
-in the global config; and last OpenCode 1. The first output line says
-which and how:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>  OpenCode 2.x detected: deploying the OpenCode 2 plugin and MCP config
+<p><code>ctx setup opencode</code> deploys the plugin for the OpenCode generation
+it finds, because OpenCode 2 cannot load OpenCode 1 plugins. It
+picks, in order: the <code>CTX_OPENCODE_MAJOR</code> environment variable (<code>1</code>
+or <code>2</code>); the version <code>opencode --version</code> reports; an OpenCode 2
+plugin an earlier run deployed in this project; and last OpenCode 1.
+The first output line says which and how:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>  OpenCode 2.x detected: deploying the OpenCode 2 plugin
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  OpenCode 2.x selected by CTX_OPENCODE_MAJOR
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  OpenCode version not detected: keeping the existing OpenCode 2 setup (set CTX_OPENCODE_MAJOR to choose)
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  OpenCode version not detected: keeping the OpenCode 2 plugin already deployed (set CTX_OPENCODE_MAJOR to choose)
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>  OpenCode version not detected: assuming 1.x (set CTX_OPENCODE_MAJOR=2 to target OpenCode 2)
 </span></code></pre></div>
 <p>See <a href="../../home/opencode/#opencode-1-and-opencode-2"><code>ctx</code> for OpenCode</a>.</p>
