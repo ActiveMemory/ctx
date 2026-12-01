@@ -342,6 +342,8 @@ Requests to the service select a project with the
 - Resolving the global config directory the way OpenCode 2 does
   (`OPENCODE_CONFIG_DIR`, then `$XDG_CONFIG_HOME/opencode`); ctx
   uses `$OPENCODE_HOME` or `~/.config/opencode`, as before.
-- Running ctx from the plugin by absolute path instead of by name.
+- Running ctx from the plugin by absolute path instead of by name
+  (done since for the OpenCode 2 plugin:
+  `specs/opencode-v2-ctx-binary.md`).
 - Keeping the Claude Code plugin warning that `ctx system bootstrap`
   can print out of the OpenCode instruction entry.

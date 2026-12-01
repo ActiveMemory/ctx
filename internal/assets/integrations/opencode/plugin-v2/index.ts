@@ -72,6 +72,22 @@
 // specs/pi-cli-integration.md documents). stdin is always closed
 // right after, so no ctx call waits on a host-held pipe.
 //
+// ctx binary: every ctx call runs an absolute path, never the bare
+// name. OpenCode 2's background service keeps the PATH it was started
+// with, so a ctx installed afterwards into a directory new to PATH is
+// invisible to it until `opencode service restart`; and on Windows a
+// bare name is looked up in the working directory first, so a ctx.exe
+// in the project root would win over the installed one. The path
+// comes from the ctx MCP entry `ctx setup opencode` writes, whose
+// command is the absolute path resolved at setup time followed by
+// `mcp serve`; with that entry the hooks and the MCP server run the
+// same binary. The plugin reads the entry through an MCP transform
+// whose callback only looks and edits nothing. With no usable entry
+// (removed, disabled, wrapped in another command, or pointing at a
+// file that is gone) it searches the absolute directories of the
+// service's PATH. When neither finds ctx the call is skipped, like
+// any other failure.
+//
 // Failures are swallowed, so a ctx error never breaks the user's
 // session, and output is discarded, so nothing leaks into the TUI.
 // Only the bootstrap text reaches the agent, through the instruction
@@ -88,6 +104,9 @@
 
 import type { Plugin } from "@opencode/plugin"
 import { execFile } from "node:child_process"
+import { constants } from "node:fs"
+import { access, stat } from "node:fs/promises"
+import { delimiter, isAbsolute, join } from "node:path"
 
 // Built-in tool ids, as OpenCode 2.4.3's ctx.tool.list() reports them.
 const SHELL_TOOL = "shell"
@@ -103,6 +122,12 @@ const CTX_MAX_BUFFER = 4 * 1024 * 1024
 // Key of the session instruction entry that carries the bootstrap
 // output. OpenCode 2 shows it to the agent as <context key="ctx">.
 const CTX_ENTRY_KEY = "ctx"
+// Name of the MCP server entry `ctx setup opencode` writes.
+const CTX_MCP_SERVER = "ctx"
+// Arguments that follow the binary in that entry's command.
+const CTX_MCP_ARGS = ["mcp", "serve"]
+// File name of the ctx binary, for the PATH search.
+const CTX_BINARY = process.platform === "win32" ? "ctx.exe" : "ctx"
 
 // extractCommand pulls the shell command string out of an
 // execute.after event's input. OpenCode 2's shell tool sends
@@ -132,6 +157,46 @@ function shellExitCode(result: unknown): number | undefined {
   return undefined
 }
 
+// entryBinary returns the ctx binary an MCP server command starts, or
+// undefined. Only the exact shape setup writes counts: an absolute
+// path followed by `mcp serve`. A command that reaches ctx through a
+// wrapper (`env ctx mcp serve`, `sh -c ...`) has another shape, so
+// the wrapper is never run with ctx's arguments. The file name is not
+// checked: setup run from a binary that is not on PATH writes that
+// binary's own path, whatever it is called.
+function entryBinary(command: readonly string[]): string | undefined {
+  const [bin, ...rest] = command
+  if (bin === undefined || !isAbsolute(bin)) return undefined
+  if (rest.length !== CTX_MCP_ARGS.length) return undefined
+  if (rest.some((arg, i) => arg !== CTX_MCP_ARGS[i])) return undefined
+  return bin
+}
+
+// isExecutableFile reports whether file exists, is a regular file and
+// passes the execute-permission check (which on Windows only confirms
+// that it exists). It never rejects.
+async function isExecutableFile(file: string): Promise<boolean> {
+  try {
+    if (!(await stat(file)).isFile()) return false
+    await access(file, constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// findOnPath returns the first ctx binary in the absolute directories
+// of PATH, or undefined. Relative entries (and so the working
+// directory) are skipped.
+async function findOnPath(): Promise<string | undefined> {
+  for (const entry of (process.env.PATH ?? "").split(delimiter)) {
+    if (!isAbsolute(entry)) continue
+    const candidate = join(entry, CTX_BINARY)
+    if (await isExecutableFile(candidate)) return candidate
+  }
+  return undefined
+}
+
 interface CtxResult {
   ok: boolean
   stdout: string
@@ -142,10 +207,12 @@ interface CtxOptions {
   stdin?: string
 }
 
-// runCtx runs one ctx subcommand in dir. It never rejects: a missing
-// binary, a non-zero exit and a timeout all resolve with ok=false.
-// options.stdin is written before stdin is closed.
+// runCtx runs one ctx subcommand in dir, through the binary at the
+// absolute path bin. It never rejects: a missing binary, a non-zero
+// exit and a timeout all resolve with ok=false. options.stdin is
+// written before stdin is closed.
 function runCtx(
+  bin: string,
   dir: string,
   args: string[],
   options: CtxOptions = {},
@@ -153,7 +220,7 @@ function runCtx(
   return new Promise((resolve) => {
     try {
       const child = execFile(
-        "ctx",
+        bin,
         args,
         {
           cwd: dir,
@@ -181,25 +248,45 @@ function runCtx(
   })
 }
 
-// runCtxHook runs a `ctx system` hook subcommand with the hook-JSON
-// envelope it reads from stdin.
-function runCtxHook(
-  dir: string,
-  args: string[],
-  sessionID: string,
-  command: string = "",
-): Promise<CtxResult> {
-  const stdin = JSON.stringify({
-    session_id: sessionID,
-    tool_input: { command },
-  })
-  return runCtx(dir, args, { stdin })
-}
-
 export default {
   id: "ctx",
-  setup(ctx) {
+  async setup(ctx) {
     const dir = ctx.location.directory
+    // Absolute path of the ctx binary the ctx MCP entry starts, kept
+    // current by the transform registered below.
+    let mcpBinary: string | undefined
+
+    // callCtx runs one ctx subcommand through the MCP entry's binary,
+    // or failing that the first ctx on PATH. The lookup is repeated
+    // on every call (a few stats), so a ctx that moves or appears
+    // later is picked up without a restart.
+    const callCtx = async (
+      args: string[],
+      options: CtxOptions = {},
+    ): Promise<CtxResult> => {
+      const fromEntry =
+        mcpBinary !== undefined && (await isExecutableFile(mcpBinary))
+          ? mcpBinary
+          : undefined
+      const bin = fromEntry ?? (await findOnPath())
+      if (bin === undefined) return { ok: false, stdout: "" }
+      return runCtx(bin, dir, args, options)
+    }
+
+    // callCtxHook runs a `ctx system` hook subcommand with the
+    // hook-JSON envelope it reads from stdin.
+    const callCtxHook = (
+      args: string[],
+      sessionID: string,
+      command: string = "",
+    ): Promise<CtxResult> => {
+      const stdin = JSON.stringify({
+        session_id: sessionID,
+        tool_input: { command },
+      })
+      return callCtx(args, { stdin })
+    }
+
     // Sessions whose instruction entry is written or being written.
     const prepared = new Map<string, Promise<boolean>>()
 
@@ -207,7 +294,7 @@ export default {
     // instruction entry. It resolves false, never rejects, when ctx
     // has nothing to say or OpenCode refuses the write.
     const writeEntry = async (sessionID: string): Promise<boolean> => {
-      const result = await runCtx(dir, ["system", "bootstrap"], {
+      const result = await callCtx(["system", "bootstrap"], {
         timeout: CTX_BOOTSTRAP_TIMEOUT_MS,
       })
       const text = result.stdout.trim()
@@ -235,7 +322,7 @@ export default {
         .catch(() => false)
         .then((written) => {
           if (written) {
-            void runCtx(dir, ["agent", "--budget", "4000"])
+            void callCtx(["agent", "--budget", "4000"])
           } else {
             prepared.delete(sessionID)
           }
@@ -275,8 +362,8 @@ export default {
       ctx.session.hook("experimental.idle", async (event) => {
         const id = event.sessionID
         if (await isChild(id)) return
-        await runCtxHook(dir, ["system", "check-persistence"], id)
-        await runCtxHook(dir, ["system", "check-task-completion"], id)
+        await callCtxHook(["system", "check-persistence"], id)
+        await callCtxHook(["system", "check-task-completion"], id)
       }),
 
       ctx.tool.hook("execute.after", async (event) => {
@@ -298,17 +385,37 @@ export default {
             GIT_COMMIT_RE.test(command) &&
             shellExitCode(event.result) === 0
           ) {
-            await runCtxHook(dir, ["system", "post-commit"], id, command)
+            await callCtxHook(["system", "post-commit"], id, command)
           }
         }
         if (EDIT_TOOLS.has(event.tool)) {
-          await runCtxHook(dir, ["system", "check-task-completion"], id)
+          await callCtxHook(["system", "check-task-completion"], id)
         }
       }),
     ]
 
+    // Note which binary the ctx MCP entry starts. The callback edits
+    // nothing, so the servers stay as configured. A disabled entry is
+    // ignored: OpenCode does not start it, so the plugin does not run
+    // its binary either. This registration is kept out of the list
+    // above on purpose: if it throws or is refused (an OpenCode 2
+    // without this API), the PATH search still serves every hook.
+    let noted: Promise<unknown> = Promise.resolve()
+    try {
+      noted = ctx.mcp.transform((servers) => {
+        const entry = servers.get(CTX_MCP_SERVER)
+        mcpBinary =
+          entry?.type === "local" && entry.disabled !== true
+            ? entryBinary(entry.command)
+            : undefined
+      })
+    } catch {
+      // Leave mcpBinary undefined.
+    }
+    await noted.catch(() => undefined)
+
     // Wait for the registrations so a rejected one fails setup, where
     // OpenCode logs it, instead of becoming an unhandled rejection.
-    return Promise.all(registrations).then(() => undefined)
+    await Promise.all(registrations)
   },
 } satisfies Plugin.Plugin

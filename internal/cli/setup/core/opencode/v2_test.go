@@ -264,6 +264,36 @@ func TestEmbeddedPluginShapes(t *testing.T) {
 	}
 }
 
+// TestEmbeddedPluginBinary pins how the OpenCode 2 plugin finds ctx:
+// by the absolute path of the ctx MCP entry, read through an MCP
+// transform, and never by bare name. It pins the source text only;
+// the lookup's behavior is verified live. A bare name resolves in the
+// background service's stale PATH, and on Windows in the project
+// root first (specs/opencode-v2-ctx-binary.md).
+func TestEmbeddedPluginBinary(t *testing.T) {
+	v2, v2Err := agent.OpenCodePlugin(asset.DirIntegrationsOpenCodePluginV2)
+	if v2Err != nil {
+		t.Fatalf("read v2 plugin: %v", v2Err)
+	}
+	src := string(v2[cfgHook.FileIndexTs])
+	// Whitespace is dropped so the checks do not depend on how a
+	// call is wrapped.
+	dense := strings.Join(strings.Fields(src), "")
+	for _, want := range []string{
+		"ctx.mcp.transform(", // reads the ctx MCP entry
+		"execFile(bin,",      // runs the looked-up path
+		"isAbsolute(bin)",    // entry path must be absolute
+		"isAbsolute(entry)",  // relative PATH entries are skipped
+	} {
+		if !strings.Contains(dense, want) {
+			t.Errorf("v2 plugin missing %s", want)
+		}
+	}
+	if strings.Contains(dense, `execFile("ctx"`) {
+		t.Error("v2 plugin must not run ctx by bare name")
+	}
+}
+
 // TestEmbeddedPluginCompaction pins how each plugin keeps the ctx
 // context pointer across compaction. OpenCode 1 can only re-add it
 // on every compaction. OpenCode 2 stores it once as a session
