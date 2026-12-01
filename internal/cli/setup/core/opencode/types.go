@@ -14,8 +14,9 @@ const (
 	sourceDetected majorSource = iota
 	// sourceOverride: cfgHook.EnvOpenCodeMajor named the version.
 	sourceOverride
-	// sourceKept: nothing answered, and an earlier setup run left an
-	// OpenCode 2 MCP entry, so that generation is kept.
+	// sourceKept: nothing answered, and the plugin already deployed
+	// in this project is the OpenCode 2 one, so that generation is
+	// kept.
 	sourceKept
 	// sourceAssumed: nothing answered; OpenCode 1 is assumed.
 	sourceAssumed

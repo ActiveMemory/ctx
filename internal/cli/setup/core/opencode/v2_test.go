@@ -8,11 +8,11 @@ package opencode
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -41,6 +41,8 @@ func TestParseMajor(t *testing.T) {
 		{"prerelease suffix", "1.19.6-beta.2\n", 1, true},
 		{"future major", "opencode v10.0.1", 10, true},
 		{"pre-1.0", "0.15.3\n", 0, true},
+		{"preview stamp", "0.0.0-beta-17404\n", 0, false},
+		{"prefixed preview stamp", "opencode v0.0.0-dev-202611301200\n", 0, false},
 		{"banner line before", "bun 1.3.5\nopencode v2.4.3\n", 2, true},
 		{"notice with a version", "node v22.3.1 is old\n1.18.18\n", 1, true},
 		{"address on the line", "192.168.1.10:4096 v2.4.3\n", 0, false},
@@ -85,6 +87,10 @@ func TestResolveMajor(t *testing.T) {
 			resolution{2, 3, sourceDetected}, false},
 		{"not on PATH", "", "", notFound,
 			resolution{1, 0, sourceAssumed}, false},
+		{"version printed before an error", "", "opencode v2.4.3\n", notFound,
+			resolution{2, 2, sourceDetected}, false},
+		{"preview build", "", "0.0.0-beta-17404", nil,
+			resolution{1, 0, sourceAssumed}, false},
 		{"unparseable output", "", "dev build", nil,
 			resolution{1, 0, sourceAssumed}, false},
 		{"override wins over probe", "2", "1.18.18", nil,
@@ -123,10 +129,11 @@ func TestResolveMajor(t *testing.T) {
 // falling back to OpenCode 1 would replace a working plugin with one
 // OpenCode 2 refuses to load.
 func TestResolveMajor_KeepsExistingV2(t *testing.T) {
+	withTempProjectDir(t)
 	setOpenCodeHome(t)
 	t.Setenv(cfgHook.EnvOpenCodeMajor, "")
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV2); err != nil {
-		t.Fatalf("seed v2 config: %v", err)
+	if err := deployPlugin(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV2); err != nil {
+		t.Fatalf("seed v2 plugin: %v", err)
 	}
 	stubProbe(t, "", errors.New("not found"))
 
@@ -139,6 +146,16 @@ func TestResolveMajor_KeepsExistingV2(t *testing.T) {
 		t.Fatalf("resolveMajor() = %+v, want %+v", got, want)
 	}
 
+	// A preview build names no major, so the deployed plugin decides.
+	stubProbe(t, "0.0.0-beta-17404", nil)
+	got, err = resolveMajor()
+	if err != nil {
+		t.Fatalf("resolveMajor: %v", err)
+	}
+	if got != want {
+		t.Fatalf("preview build: resolveMajor() = %+v, want %+v", got, want)
+	}
+
 	// Detection still outranks the kept generation.
 	stubProbe(t, "1.18.18", nil)
 	got, err = resolveMajor()
@@ -146,7 +163,7 @@ func TestResolveMajor_KeepsExistingV2(t *testing.T) {
 		t.Fatalf("resolveMajor: %v", err)
 	}
 	if got.deploy != cfgHook.OpenCodeMajorV1 || got.source != sourceDetected {
-		t.Fatalf("detected 1.x must win over a kept v2 entry, got %+v", got)
+		t.Fatalf("detected 1.x must win over a kept v2 plugin, got %+v", got)
 	}
 }
 
@@ -175,7 +192,7 @@ func TestDeploy_ReportsHowTheVersionWasChosen(t *testing.T) {
 			"not detected: assuming 1.x",
 			asset.DirIntegrationsOpenCodePlugin},
 		{"not detected, v2 setup exists", true, "", notFound,
-			"not detected: keeping the existing OpenCode 2 setup",
+			"not detected: keeping the OpenCode 2 plugin already deployed",
 			asset.DirIntegrationsOpenCodePluginV2},
 	}
 	for _, tc := range cases {
@@ -185,8 +202,8 @@ func TestDeploy_ReportsHowTheVersionWasChosen(t *testing.T) {
 			t.Setenv(cfgHook.EnvOpenCodeMajor, "")
 			if tc.seedV2 {
 				seed := testCmd(&bytes.Buffer{})
-				if err := ensureMCPConfig(seed, cfgHook.OpenCodeMajorV2); err != nil {
-					t.Fatalf("seed v2 config: %v", err)
+				if err := deployPlugin(seed, cfgHook.OpenCodeMajorV2); err != nil {
+					t.Fatalf("seed v2 plugin: %v", err)
 				}
 			}
 			stubProbe(t, tc.probeOut, tc.probeErr)
@@ -318,47 +335,68 @@ func v2Servers(t *testing.T, parsed map[string]interface{}) map[string]interface
 	return servers
 }
 
-func TestEnsureMCPConfig_V2WritesNativeShape(t *testing.T) {
+// TestEnsureMCPConfig_NeverCreatesNativeContainer pins the shape both
+// OpenCode generations can read. OpenCode 1 rejects the whole config
+// ("Configuration is invalid") when mcp.servers exists, and both
+// generations share this file.
+func TestEnsureMCPConfig_NeverCreatesNativeContainer(t *testing.T) {
 	home := setOpenCodeHome(t)
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV2); err != nil {
+	if err := ensureMCPConfig(testCmd(&bytes.Buffer{})); err != nil {
 		t.Fatalf("ensureMCPConfig: %v", err)
 	}
-	parsed := readMCP(t, configPath(home))
-	ctx, _ := v2Servers(t, parsed)["ctx"].(map[string]interface{})
-	if ctx == nil {
-		t.Fatalf("no mcp.servers.ctx in %v", parsed)
+	mcp := readMCP(t, configPath(home))["mcp"].(map[string]interface{})
+	ctx, _ := mcp["ctx"].(map[string]interface{})
+	if ctx == nil || ctx["type"] != "local" || ctx["enabled"] != true {
+		t.Fatalf("mcp.ctx = %v, want type local, enabled true", mcp["ctx"])
 	}
-	if ctx["type"] != "local" || ctx["disabled"] != false {
-		t.Fatalf("ctx server = %v, want type local, disabled false", ctx)
-	}
-	if _, has := ctx["enabled"]; has {
-		t.Fatal("v2 server must use disabled, not enabled")
+	if _, has := mcp["servers"]; has {
+		t.Fatalf("mcp.servers was created: %v", mcp)
 	}
 }
 
-// TestEnsureMCPConfig_V2MigratesLegacyEntry covers the upgrade path:
-// ctx's own OpenCode 1 entry is replaced by the native one, while
-// the user's unrelated servers, legacy or native, are untouched.
-func TestEnsureMCPConfig_V2MigratesLegacyEntry(t *testing.T) {
+// TestEnsureMCPConfig_SyncsExistingNativeEntry covers a config that
+// already has OpenCode 2's container with a ctx entry in it: a stale
+// native entry beside a fresh legacy one is what OpenCode 2 flags as
+// a conflict (and the native one wins), so both are brought current.
+// The user's other servers, in either shape, are untouched.
+func TestEnsureMCPConfig_SyncsExistingNativeEntry(t *testing.T) {
 	home := setOpenCodeHome(t)
 	seed := `{
   "theme": "dark",
   "mcp": {
-    "ctx": {"type": "local", "command": ["/old/ctx", "mcp", "serve"], "enabled": true},
     "legacy-user": {"type": "local", "command": ["x"], "enabled": true},
-    "servers": {"github": {"type": "remote", "url": "https://example.invalid/mcp"}}
+    "servers": {
+      "ctx": {"type": "local", "command": ["/old/ctx"], "disabled": false},
+      "github": {"type": "remote", "url": "https://example.invalid/mcp"}
+    }
   }
 }`
 	if err := os.WriteFile(configPath(home), []byte(seed), 0o600); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV2); err != nil {
+	if err := ensureMCPConfig(testCmd(&bytes.Buffer{})); err != nil {
 		t.Fatalf("ensureMCPConfig: %v", err)
 	}
 	parsed := readMCP(t, configPath(home))
 	mcp := parsed["mcp"].(map[string]interface{})
-	if _, has := mcp["ctx"]; has {
-		t.Fatal("legacy mcp.ctx entry was not removed")
+	legacy, _ := mcp["ctx"].(map[string]interface{})
+	if legacy == nil || legacy["enabled"] != true {
+		t.Fatalf("mcp.ctx was not written: %v", mcp["ctx"])
+	}
+	servers := v2Servers(t, parsed)
+	native, _ := servers["ctx"].(map[string]interface{})
+	if !reflect.DeepEqual(native["command"], legacy["command"]) {
+		t.Fatalf("native command %v not synced to %v",
+			native["command"], legacy["command"])
+	}
+	if native["disabled"] != false {
+		t.Fatalf("native entry lost its shape: %v", native)
+	}
+	wantGitHub := map[string]interface{}{
+		"type": "remote", "url": "https://example.invalid/mcp",
+	}
+	if !reflect.DeepEqual(servers["github"], wantGitHub) {
+		t.Fatalf("user's native server changed: %v", servers["github"])
 	}
 	wantLegacy := map[string]interface{}{
 		"type": "local", "command": []interface{}{"x"}, "enabled": true,
@@ -366,161 +404,30 @@ func TestEnsureMCPConfig_V2MigratesLegacyEntry(t *testing.T) {
 	if !reflect.DeepEqual(mcp["legacy-user"], wantLegacy) {
 		t.Fatalf("user's legacy server changed: %v", mcp["legacy-user"])
 	}
-	servers := v2Servers(t, parsed)
-	wantGitHub := map[string]interface{}{
-		"type": "remote", "url": "https://example.invalid/mcp",
-	}
-	if !reflect.DeepEqual(servers["github"], wantGitHub) {
-		t.Fatalf("user's native server changed: %v", servers["github"])
-	}
-	if _, has := servers["ctx"]; !has {
-		t.Fatal("mcp.servers.ctx was not written")
-	}
 	if parsed["theme"] != "dark" {
 		t.Fatal("unrelated top-level key was not preserved")
 	}
-}
 
-func TestEnsureMCPConfig_V2Idempotent(t *testing.T) {
-	home := setOpenCodeHome(t)
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV2); err != nil {
-		t.Fatalf("first run: %v", err)
-	}
-	first, firstErr := os.ReadFile(configPath(home))
-	if firstErr != nil {
-		t.Fatalf("read after first run: %v", firstErr)
-	}
 	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf), cfgHook.OpenCodeMajorV2); err != nil {
+	if err := ensureMCPConfig(testCmd(&buf)); err != nil {
 		t.Fatalf("second run: %v", err)
-	}
-	second, secondErr := os.ReadFile(configPath(home))
-	if secondErr != nil {
-		t.Fatalf("read after second run: %v", secondErr)
-	}
-	if !bytes.Equal(first, second) {
-		t.Fatal("second run rewrote an already-current config")
 	}
 	if !strings.Contains(buf.String(), "skipped") {
 		t.Fatalf("expected skipped output, got %q", buf.String())
 	}
 }
 
-// TestEnsureMCPConfig_V2RefreshesStaleEntry covers a moved ctx binary:
-// the native entry is rewritten, not skipped.
-func TestEnsureMCPConfig_V2RefreshesStaleEntry(t *testing.T) {
-	home := setOpenCodeHome(t)
-	seed := `{"mcp": {"servers": {"ctx": ` +
-		`{"type": "local", "command": ["/old/ctx"], "disabled": false}}}}`
-	if err := os.WriteFile(configPath(home), []byte(seed), 0o600); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV2); err != nil {
-		t.Fatalf("ensureMCPConfig: %v", err)
-	}
-	ctx, _ := v2Servers(t, readMCP(t, configPath(home)))["ctx"].(map[string]interface{})
-	command, _ := ctx["command"].([]interface{})
-	if len(command) == 0 || command[0] == "/old/ctx" {
-		t.Fatalf("stale command was not refreshed: %v", ctx["command"])
-	}
-}
-
-// TestEnsureMCPConfig_V2RemovesLegacyBesideCurrent covers a config
-// whose native entry is already current but which still carries
-// ctx's legacy entry: the pair is what OpenCode 2 flags as a
-// conflict, so the run must not report "skipped".
-func TestEnsureMCPConfig_V2RemovesLegacyBesideCurrent(t *testing.T) {
-	home := setOpenCodeHome(t)
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV2); err != nil {
-		t.Fatalf("first run: %v", err)
-	}
-	parsed := readMCP(t, configPath(home))
-	parsed["mcp"].(map[string]interface{})["ctx"] = map[string]interface{}{
-		"type": "local", "command": []string{"/old/ctx"}, "enabled": true,
-	}
-	writeConfig(t, configPath(home), parsed)
-
-	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf), cfgHook.OpenCodeMajorV2); err != nil {
-		t.Fatalf("second run: %v", err)
-	}
-	mcp := readMCP(t, configPath(home))["mcp"].(map[string]interface{})
-	if _, has := mcp["ctx"]; has {
-		t.Fatal("legacy mcp.ctx entry was not removed")
-	}
-	if strings.Contains(buf.String(), "skipped") {
-		t.Fatalf("cleanup run reported skipped: %q", buf.String())
-	}
-}
-
-// TestEnsureMCPConfig_V1RemovesNativeEntry covers going back to
-// OpenCode 1: ctx's native entry goes, the empty container goes with
-// it (OpenCode 1 would read it as a server named "servers"), and a
-// second run is a no-op.
-func TestEnsureMCPConfig_V1RemovesNativeEntry(t *testing.T) {
-	home := setOpenCodeHome(t)
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV2); err != nil {
-		t.Fatalf("v2 run: %v", err)
-	}
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV1); err != nil {
-		t.Fatalf("v1 run: %v", err)
-	}
-	mcp := readMCP(t, configPath(home))["mcp"].(map[string]interface{})
-	if _, has := mcp["servers"]; has {
-		t.Fatalf("empty mcp.servers container was left behind: %v", mcp)
-	}
-	ctx, _ := mcp["ctx"].(map[string]interface{})
-	if ctx == nil || ctx["enabled"] != true {
-		t.Fatalf("legacy mcp.ctx entry was not written: %v", mcp)
-	}
-
-	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf), cfgHook.OpenCodeMajorV1); err != nil {
-		t.Fatalf("second v1 run: %v", err)
-	}
-	if !strings.Contains(buf.String(), "skipped") {
-		t.Fatalf("expected skipped output, got %q", buf.String())
-	}
-}
-
-// TestEnsureMCPConfig_V1KeepsOtherNativeServers covers the same
-// downgrade when the user has native servers of their own: only
-// ctx's entry is removed.
-func TestEnsureMCPConfig_V1KeepsOtherNativeServers(t *testing.T) {
-	home := setOpenCodeHome(t)
-	seed := `{"mcp": {"servers": {
-  "ctx": {"type": "local", "command": ["/old/ctx"], "disabled": false},
-  "github": {"type": "remote", "url": "https://example.invalid/mcp"}
-}}}`
-	if err := os.WriteFile(configPath(home), []byte(seed), 0o600); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV1); err != nil {
-		t.Fatalf("ensureMCPConfig: %v", err)
-	}
-	servers := v2Servers(t, readMCP(t, configPath(home)))
-	if _, has := servers["ctx"]; has {
-		t.Fatal("native mcp.servers.ctx entry was not removed")
-	}
-	wantGitHub := map[string]interface{}{
-		"type": "remote", "url": "https://example.invalid/mcp",
-	}
-	if !reflect.DeepEqual(servers["github"], wantGitHub) {
-		t.Fatalf("user's native server changed: %v", servers["github"])
-	}
-}
-
-// TestEnsureMCPConfig_V1LeavesServerNamedServers covers a legacy
-// server the user named "servers": it carries a type, so it is a
-// server, not OpenCode 2's container, and stays untouched.
-func TestEnsureMCPConfig_V1LeavesServerNamedServers(t *testing.T) {
+// TestEnsureMCPConfig_LeavesServerNamedServers covers a legacy server
+// the user named "servers": it carries a type, so it is a server, not
+// OpenCode 2's container, and nothing is written into it.
+func TestEnsureMCPConfig_LeavesServerNamedServers(t *testing.T) {
 	home := setOpenCodeHome(t)
 	seed := `{"mcp": {"servers": ` +
 		`{"type": "local", "command": ["x"], "enabled": true, "ctx": 1}}}`
 	if err := os.WriteFile(configPath(home), []byte(seed), 0o600); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV1); err != nil {
+	if err := ensureMCPConfig(testCmd(&bytes.Buffer{})); err != nil {
 		t.Fatalf("ensureMCPConfig: %v", err)
 	}
 	mcp := readMCP(t, configPath(home))["mcp"].(map[string]interface{})
@@ -531,16 +438,30 @@ func TestEnsureMCPConfig_V1LeavesServerNamedServers(t *testing.T) {
 	if !reflect.DeepEqual(mcp["servers"], want) {
 		t.Fatalf("legacy server named servers changed: %v", mcp["servers"])
 	}
+	if _, has := mcp["ctx"]; !has {
+		t.Fatal("mcp.ctx was not written")
+	}
 }
 
-func writeConfig(t *testing.T, path string, config map[string]interface{}) {
-	t.Helper()
-	data, err := json.Marshal(config)
-	if err != nil {
-		t.Fatalf("marshal config: %v", err)
+// TestEnsureMCPConfig_KeepsFileMode covers a config the user made
+// private because it holds tokens: the rewrite must not widen it.
+func TestEnsureMCPConfig_KeepsFileMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX permission bits")
 	}
-	if err := os.WriteFile(path, data, 0o600); err != nil {
-		t.Fatalf("write config: %v", err)
+	home := setOpenCodeHome(t)
+	if err := os.WriteFile(configPath(home), []byte(`{}`), 0o600); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	if err := ensureMCPConfig(testCmd(&bytes.Buffer{})); err != nil {
+		t.Fatalf("ensureMCPConfig: %v", err)
+	}
+	info, err := os.Stat(configPath(home))
+	if err != nil {
+		t.Fatalf("stat: %v", err)
+	}
+	if got := info.Mode().Perm(); got != 0o600 {
+		t.Fatalf("config mode = %o, want 600", got)
 	}
 }
 
@@ -560,8 +481,12 @@ func TestDeploy_V2Override(t *testing.T) {
 		t.Fatalf("output does not report the override: %q", buf.String())
 	}
 	assertDeployedPlugin(t, asset.DirIntegrationsOpenCodePluginV2)
-	if _, has := v2Servers(t, readMCP(t, configPath(home)))["ctx"]; !has {
-		t.Fatal("Deploy did not write the v2 MCP entry")
+	mcp, _ := readMCP(t, configPath(home))["mcp"].(map[string]interface{})
+	if _, has := mcp["ctx"]; !has {
+		t.Fatal("Deploy did not write the MCP entry")
+	}
+	if _, has := mcp["servers"]; has {
+		t.Fatal("Deploy created mcp.servers, which OpenCode 1 rejects")
 	}
 }
 

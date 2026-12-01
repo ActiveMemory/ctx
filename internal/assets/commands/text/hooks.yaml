@@ -455,11 +455,11 @@ hook.opencode:
       ~/.config/opencode/opencode.json    MCP server registration
       AGENTS.md                            Agent instructions
 
-    OpenCode 1 and OpenCode 2 need different plugins and MCP
-    entries; setup detects the installed version with
-    `opencode --version`. When it cannot, it keeps an existing
-    OpenCode 2 setup and otherwise assumes OpenCode 1. Set
-    CTX_OPENCODE_MAJOR=1 or 2 to choose.
+    OpenCode 1 and OpenCode 2 need different plugins; setup
+    detects the installed version with `opencode --version`. When
+    it cannot, it keeps an OpenCode 2 plugin already deployed here
+    and otherwise assumes OpenCode 1. Set CTX_OPENCODE_MAJOR=1 or 2
+    to choose.
 
     Run with --write to generate all files:
 

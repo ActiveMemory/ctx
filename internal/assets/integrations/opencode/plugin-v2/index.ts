@@ -26,7 +26,11 @@
 // cwd: OpenCode 2 runs one background service for every project and
 // loads a plugin instance per project location, so ctx subprocesses
 // are anchored to ctx.location.directory and resolve
-// $PWD/.context/ (specs/cwd-anchored-context.md).
+// $PWD/.context/ (specs/cwd-anchored-context.md). That directory is
+// where OpenCode was started, and ctx does not walk up to find
+// .context/, so OpenCode must be started from the project root: from
+// a subdirectory the plugin loads but every ctx call fails and the
+// integration does nothing. The OpenCode 1 plugin has the same limit.
 //
 // Session start: the once-per-session work hangs off the prompt
 // hook, not the session.created event. OpenCode 2's event stream is
@@ -46,6 +50,13 @@
 // into forks itself, and ignores a repeat write of the same value.
 // So this plugin registers no compaction hook and spends nothing
 // when a session compacts.
+//
+// Subagents: a child session (one with a parent) is skipped by the
+// prompt and idle hooks. Preparing each one would cost a bootstrap,
+// an entry and a warm-up per subagent, and its idle events would
+// advance nudge counters that are meant to count the user's turns.
+// Edits and commits a subagent makes still reach ctx through
+// execute.after.
 //
 // ctx requires a git worktree (specs/require-git.md): outside one,
 // `ctx system bootstrap` exits 1 and no entry is written. A failed
@@ -148,6 +159,9 @@ function runCtx(
           cwd: dir,
           timeout: options.timeout ?? CTX_TIMEOUT_MS,
           maxBuffer: CTX_MAX_BUFFER,
+          // OpenCode 2's background service has no console, so on
+          // Windows each ctx call would otherwise open a window.
+          windowsHide: true,
         },
         (err, stdout) =>
           resolve({ ok: err === null, stdout: String(stdout ?? "") }),
@@ -231,13 +245,31 @@ export default {
       return attempt
     }
 
+    // Sessions already looked up, by whether they have a parent.
+    const children = new Map<string, Promise<boolean>>()
+
+    // isChild reports whether a session is a subagent's. A failed
+    // lookup reads as "not a child", so the session is still served.
+    const isChild = (sessionID: string): Promise<boolean> => {
+      const known = children.get(sessionID)
+      if (known) return known
+      const lookup = ctx.session
+        .get({ sessionID })
+        .then((session) => Boolean(session.parentID))
+        .catch(() => false)
+      children.set(sessionID, lookup)
+      return lookup
+    }
+
     const registrations = [
       ctx.session.hook("prompt", async (event) => {
+        if (await isChild(event.sessionID)) return
         await prepareSession(event.sessionID)
       }),
 
       ctx.session.hook("experimental.idle", async (event) => {
         const id = event.sessionID
+        if (await isChild(id)) return
         await runCtxHook(dir, ["system", "check-persistence"], id)
         await runCtxHook(dir, ["system", "check-task-completion"], id)
       }),
@@ -247,9 +279,14 @@ export default {
         const id = event.sessionID
         if (event.tool === SHELL_TOOL) {
           // A shell call that exited non-zero is taken to have made
-          // no commit. The code is the whole call's, so a chained
-          // `git commit && git push` whose push fails is skipped
-          // too. (V1 had no exit code and ran post-commit
+          // no commit. Two known limits: the code is the whole
+          // call's, so a chained `git commit && git push` whose push
+          // fails is skipped too; and a call OpenCode moves to the
+          // background (over its two-minute foreground limit, or run
+          // with `background: true`) completes here with a null exit
+          // code and reports its real result later as a message, not
+          // as a second execute.after, so a commit it makes is
+          // missed. (V1 had no exit code and ran post-commit
           // regardless.)
           const command = extractCommand(event.input)
           if (

@@ -98,8 +98,13 @@ func ReadInput(r io.Reader) entity.HookInput {
 	return input
 }
 
-// ReadID reads the session ID from stdin JSON, returning the
-// fallback "unknown" if stdin is empty or unparseable.
+// ReadID reads the session ID from stdin JSON. When stdin is empty
+// or unparseable it falls back to the session OpenCode 2 names in the
+// environment of the shell commands it runs, and last to "unknown".
+//
+// The environment fallback keeps a command an agent runs by hand
+// (`ctx hook pause` from a skill) on the same session id the
+// OpenCode 2 plugin sends in its hook envelopes.
 //
 // Parameters:
 //   - stdin: File to read input from
@@ -108,10 +113,13 @@ func ReadInput(r io.Reader) entity.HookInput {
 //   - string: Session ID or config.IDSessionUnknown
 func ReadID(stdin *os.File) string {
 	input := ReadInput(stdin)
-	if input.SessionID == "" {
-		return cfgSession.IDUnknown
+	if input.SessionID != "" {
+		return input.SessionID
 	}
-	return input.SessionID
+	if id := os.Getenv(hook.EnvOpenCodeSessionID); id != "" {
+		return id
+	}
+	return cfgSession.IDUnknown
 }
 
 // LatestPct returns the most recent context window usage percentage

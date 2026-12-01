@@ -78,25 +78,19 @@ func globalConfigPath() (string, error) {
 }
 
 // ensureMCPConfig registers the ctx MCP server in the OpenCode
-// global config file (~/.config/opencode/opencode.json).
+// global config, merging with whatever the file already holds.
 //
-// Merge-safe: reads existing config, adds or updates the ctx
-// server, writes back, and preserves all unrelated config keys.
-// Treats a missing or empty file as "no existing config" rather
-// than an error.
-//
-// The server's shape depends on the OpenCode major version:
-// OpenCode 1 keys servers directly under "mcp" with "enabled";
-// OpenCode 2 nests them under "mcp.servers" with "disabled". See
-// mergeServerV1 and mergeServerV2.
+// Both OpenCode generations read the same file, so the entry is
+// written in the one shape both accept (see mergeServer). An existing
+// file keeps its permissions: the config can hold tokens, and a user
+// who made it private must find it private after the rewrite.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
-//   - major: OpenCode major version to write for (from resolveMajor)
 //
 // Returns:
 //   - error: Non-nil if file read/write fails
-func ensureMCPConfig(cmd *cobra.Command, major int) error {
+func ensureMCPConfig(cmd *cobra.Command) error {
 	target, pathErr := globalConfigPath()
 	if pathErr != nil {
 		return pathErr
@@ -111,11 +105,7 @@ func ensureMCPConfig(cmd *cobra.Command, major int) error {
 		return readErr
 	}
 
-	merge := mergeServerV1
-	if major == cfgHook.OpenCodeMajorV2 {
-		merge = mergeServerV2
-	}
-	changed, mergeErr := merge(existing)
+	changed, mergeErr := mergeServer(existing)
 	if mergeErr != nil {
 		return mergeErr
 	}
@@ -137,8 +127,12 @@ func ensureMCPConfig(cmd *cobra.Command, major int) error {
 	}
 	out = append(out, token.NewlineLF...)
 
+	perm := os.FileMode(fs.PermFile)
+	if info, statErr := os.Stat(target); statErr == nil {
+		perm = info.Mode().Perm()
+	}
 	if writeFileErr := ctxIo.SafeWriteFileAtomic(
-		target, out, fs.PermFile,
+		target, out, perm,
 	); writeFileErr != nil {
 		return errFs.FileWrite(target, writeFileErr)
 	}
@@ -196,114 +190,65 @@ func nativeServers(config map[string]interface{}) map[string]interface{} {
 	return servers
 }
 
-// nativeServerPresent reports whether the global config already
-// holds ctx's OpenCode 2 entry, the mark an earlier OpenCode 2 setup
-// run leaves behind. A config that cannot be located or read is not
-// evidence of one, so those errors read as false.
+// mergeServer sets the ctx server as mcp.<name> with "enabled": true,
+// the shape OpenCode 1 defines and OpenCode 2 still reads. Both
+// generations read this one file, and OpenCode 1 rejects the whole
+// config when it finds OpenCode 2's mcp.servers container, so setup
+// never creates that container.
 //
-// Returns:
-//   - bool: True when mcp.servers.<name> exists
-func nativeServerPresent() bool {
-	target, pathErr := globalConfigPath()
-	if pathErr != nil {
-		return false
-	}
-	config, readErr := readConfig(target)
-	if readErr != nil {
-		return false
-	}
-	_, has := nativeServers(config)[mcpServer.Name]
-	return has
-}
-
-// mergeServerV1 sets the ctx server in OpenCode 1's shape:
-// mcp.<name> with "enabled": true.
-//
-// It also removes ctx's own OpenCode 2 entry, mcp.servers.<name>,
-// which an OpenCode 2 setup run wrote, and the mcp.servers container
-// when that leaves it empty. OpenCode 1 reads every key under mcp as
-// a server, so a leftover container would be taken for one. Other
-// entries in the container belong to the user and are left alone.
+// When the user's config already has the container and a ctx entry
+// in it, that entry is brought up to date as well: OpenCode 2 flags a
+// legacy and a native entry that share a name and differ, and lets
+// the native one win. Every other entry is left alone.
 //
 // Parameters:
 //   - config: Decoded opencode.json, updated in place
 //
 // Returns:
-//   - bool: False when the entry was already current and no
-//     OpenCode 2 entry remained
+//   - bool: False when every ctx entry was already current
 //   - error: Non-nil if an entry cannot be marshaled for comparison
-func mergeServerV1(config map[string]interface{}) (bool, error) {
+func mergeServer(config map[string]interface{}) (bool, error) {
 	mcp, _ := config[cfgHook.KeyMCP].(map[string]interface{})
 	if mcp == nil {
 		mcp = make(map[string]interface{})
 	}
+	changed := false
+
 	want := map[string]interface{}{
 		cfgHook.KeyType:    cfgHook.MCPServerType,
 		cfgHook.KeyCommand: launchCommand(),
 		cfgHook.KeyEnabled: true,
 	}
-	native := nativeServers(config)
-	_, hasNative := native[mcpServer.Name]
 	same, cmpErr := sameJSON(mcp[mcpServer.Name], want)
 	if cmpErr != nil {
 		return false, cmpErr
 	}
-	if same && !hasNative {
-		return false, nil
+	if !same {
+		mcp[mcpServer.Name] = want
+		changed = true
 	}
-	if hasNative {
-		delete(native, mcpServer.Name)
-		if len(native) == 0 {
-			delete(mcp, cfgHook.KeyOpenCodeServers)
+
+	native := nativeServers(config)
+	if current, has := native[mcpServer.Name]; has {
+		wantNative := map[string]interface{}{
+			cfgHook.KeyType:     cfgHook.MCPServerType,
+			cfgHook.KeyCommand:  launchCommand(),
+			cfgHook.KeyDisabled: false,
+		}
+		sameNative, nativeErr := sameJSON(current, wantNative)
+		if nativeErr != nil {
+			return false, nativeErr
+		}
+		if !sameNative {
+			native[mcpServer.Name] = wantNative
+			changed = true
 		}
 	}
-	mcp[mcpServer.Name] = want
-	config[cfgHook.KeyMCP] = mcp
-	return true, nil
-}
 
-// mergeServerV2 sets the ctx server in OpenCode 2's shape:
-// mcp.servers.<name> with "disabled": false.
-//
-// It also removes ctx's own legacy mcp.<name> entry, which a pre-2
-// setup run wrote. OpenCode 2 still reads that legacy shape, but
-// when a legacy and a native entry share a name and differ (a stale
-// binary path is enough), it records a config conflict.
-//
-// Parameters:
-//   - config: Decoded opencode.json, updated in place
-//
-// Returns:
-//   - bool: False when the entry was already current and no legacy
-//     entry remained
-//   - error: Non-nil if an entry cannot be marshaled for comparison
-func mergeServerV2(config map[string]interface{}) (bool, error) {
-	mcp, _ := config[cfgHook.KeyMCP].(map[string]interface{})
-	if mcp == nil {
-		mcp = make(map[string]interface{})
+	if changed {
+		config[cfgHook.KeyMCP] = mcp
 	}
-	servers, _ := mcp[cfgHook.KeyOpenCodeServers].(map[string]interface{})
-	if servers == nil {
-		servers = make(map[string]interface{})
-	}
-	want := map[string]interface{}{
-		cfgHook.KeyType:     cfgHook.MCPServerType,
-		cfgHook.KeyCommand:  launchCommand(),
-		cfgHook.KeyDisabled: false,
-	}
-	_, hasLegacy := mcp[mcpServer.Name]
-	same, cmpErr := sameJSON(servers[mcpServer.Name], want)
-	if cmpErr != nil {
-		return false, cmpErr
-	}
-	if same && !hasLegacy {
-		return false, nil
-	}
-	delete(mcp, mcpServer.Name)
-	servers[mcpServer.Name] = want
-	mcp[cfgHook.KeyOpenCodeServers] = servers
-	config[cfgHook.KeyMCP] = mcp
-	return true, nil
+	return changed, nil
 }
 
 // sameJSON reports whether two decoded JSON values encode

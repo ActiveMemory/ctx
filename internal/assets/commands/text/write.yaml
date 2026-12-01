@@ -225,11 +225,11 @@ write.hook-opencode-summary:
     AGENTS: AGENTS.md
     Skills: .opencode/skills/
 write.hook-opencode-version:
-  short: '  OpenCode %d.x detected: deploying the OpenCode %d plugin and MCP config'
+  short: '  OpenCode %d.x detected: deploying the OpenCode %d plugin'
 write.hook-opencode-version-override:
   short: '  OpenCode %d.x selected by %s'
 write.hook-opencode-version-kept:
-  short: '  OpenCode version not detected: keeping the existing OpenCode %d setup (set %s to choose)'
+  short: '  OpenCode version not detected: keeping the OpenCode %d plugin already deployed (set %s to choose)'
 write.hook-opencode-version-assumed:
   short: '  OpenCode version not detected: assuming 1.x (set %s=2 to target OpenCode 2)'
 write.hook-pi-created:

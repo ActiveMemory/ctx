@@ -56,8 +56,8 @@ func Run(cmd *cobra.Command, days int, dryRun bool) error {
 
 		name := entry.Name()
 
-		// Only prune files with UUID session IDs
-		if !regex.UUID.MatchString(name) {
+		// Only prune files that carry a session ID
+		if !regex.SessionFileID.MatchString(name) {
 			preserved++
 			continue
 		}

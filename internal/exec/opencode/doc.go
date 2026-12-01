@@ -10,7 +10,7 @@
 //
 // Version runs `opencode --version` under a timeout and returns the
 // raw output. `ctx setup opencode` uses it to tell OpenCode 1 from
-// OpenCode 2, which need different plugins and MCP config shapes.
+// OpenCode 2, which need different plugins.
 //
 // # Errors
 //

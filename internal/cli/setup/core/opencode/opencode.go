@@ -29,9 +29,9 @@ import (
 //
 // Refreshes stale managed files and skips ones that already match.
 //
-// The plugin and the MCP server entry differ between OpenCode 1 and
-// OpenCode 2, so Deploy first resolves which major to target (see
-// resolveMajor); skills and AGENTS.md are the same for both.
+// The plugin differs between OpenCode 1 and OpenCode 2, so Deploy
+// first resolves which major to target (see resolveMajor); the MCP
+// entry, skills and AGENTS.md are the same for both.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
@@ -51,7 +51,7 @@ func Deploy(cmd *cobra.Command) error {
 		return pluginErr
 	}
 
-	if mcpErr := ensureMCPConfig(cmd, major); mcpErr != nil {
+	if mcpErr := ensureMCPConfig(cmd); mcpErr != nil {
 		// Acceptable discard: the error is handled by the empty-path
 		// fallback immediately below (used only for the warning text).
 		mcpPath, _ := globalConfigPath()

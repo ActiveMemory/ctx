@@ -8,7 +8,6 @@ package opencode
 
 import (
 	"context"
-	"errors"
 	"os/exec"
 	"time"
 
@@ -29,8 +28,8 @@ import (
 // Returns:
 //   - string: Version output (stdout)
 //   - error: Non-nil if the binary is not on PATH, exits non-zero,
-//     or exceeds the timeout. A clean exit whose output pipe a
-//     descendant held open past the wait is not an error
+//     or exceeds the timeout. Whatever was printed before the error
+//     is still returned, and callers may use it
 func Version(timeout time.Duration) (string, error) {
 	if _, lookErr := exec.LookPath(cfgHook.BinOpenCode); lookErr != nil {
 		return "", lookErr
@@ -43,10 +42,5 @@ func Version(timeout time.Duration) (string, error) {
 	)
 	cmd.WaitDelay = timeout
 	out, runErr := cmd.Output()
-	if errors.Is(runErr, exec.ErrWaitDelay) {
-		// The binary exited 0 and its output was read; only a
-		// lingering descendant kept the pipe open.
-		return string(out), nil
-	}
 	return string(out), runErr
 }

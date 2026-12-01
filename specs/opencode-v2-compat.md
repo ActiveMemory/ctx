@@ -28,8 +28,8 @@ implementations do not run in V2."
 ## Approach
 
 Choose an OpenCode generation at setup time and deploy the matching
-plugin and MCP shape. Skills and `AGENTS.md` are version-independent
-and unchanged.
+plugin. The MCP entry, skills and `AGENTS.md` are the same for both
+generations.
 
 ### 1. Choosing the generation
 
@@ -39,14 +39,21 @@ and unchanged.
    nothing is deployed.
 2. `opencode --version` on PATH. The probe is killed after 5 s and
    setup waits at most 5 s more for its output to close. Only a line
-   that is a version counts (`1.18.18`, `opencode v2.4.3`), so a launcher
-   banner carrying some other dotted number is not taken for it. A
+   that is a version counts (`1.18.18`, `opencode v2.4.3`), so a
+   launcher banner carrying some other dotted number is not taken for
+   it. Output is parsed even when the probe reports an error, since a
+   launcher can print the version and still exit non-zero. A preview
+   build's stamp (`0.0.0-<channel>-<build>`) names no major and reads
+   as not detected: both generations publish previews under it. A
    future major gets the OpenCode 2 plugin.
-3. The generation an earlier setup run left behind: if the global
-   config already holds `mcp.servers.ctx`, keep OpenCode 2. Without
-   this, re-running setup from a shell where `opencode` is not on
-   PATH would replace a working OpenCode 2 plugin with one OpenCode 2
-   refuses to load.
+3. The plugin an earlier setup run deployed in this project: if
+   `.opencode/plugins/ctx.ts` imports `@opencode/plugin`, keep
+   OpenCode 2. Without this, re-running setup from a shell where
+   `opencode` is not on PATH would replace a working OpenCode 2
+   plugin with one OpenCode 2 refuses to load. The plugin file is the
+   evidence, not the MCP config: the config merge can fail
+   independently (a JSONC file, a symlink) and is shared by both
+   generations.
 4. OpenCode 1, the generation ctx shipped before detection existed.
 
 Setup always prints which generation it chose and how (detected,
@@ -93,6 +100,12 @@ baseline that survives compaction, copies it into forks, and skips a
 repeat write of an unchanged value. The v2 plugin registers no
 compaction hook and runs nothing when a session compacts.
 
+Subagent sessions (those with a parent) are skipped by the prompt
+and idle hooks. Preparing each would cost a bootstrap, an entry and
+a warm-up per subagent, and their idle events would advance nudge
+counters meant to count the user's turns. Edits and commits a
+subagent makes still reach ctx through the tool hook.
+
 On a session's first prompt the plugin runs `ctx system bootstrap`
 (capped at 5 s, because the prompt waits on it), writes the entry,
 then starts the `ctx agent` warm-up without waiting for it. A failed
@@ -110,6 +123,22 @@ supplies the envelope, as the Pi extension does
 plugin closes stdin empty; that is a known open bug tracked in
 `TASKS.md` and is left to its own change.
 
+Real session ids have two consequences on the Go side, both handled
+here. `ctx hook pause` and `ctx hook resume`, run by hand from a
+skill, get no envelope and used to file their marker under
+"unknown", which the plugin's hooks (now on the real id) would never
+find; session-id resolution therefore falls back to
+`OPENCODE_SESSION_ID`, which OpenCode 2 exports to the shell commands
+it runs. And `ctx prune` recognized session-scoped state files by
+UUID only; it now also recognizes OpenCode 2's `ses_` ids, so those
+files do not accumulate.
+
+The plugin runs ctx with `windowsHide`, because OpenCode 2's
+background service has no console and each call would otherwise open
+a window on Windows. OpenCode must be started from the project root:
+ctx resolves `.context/` from the launch directory and does not walk
+up, the same limit the v1 plugin documents.
+
 **`post-commit` is gated on the shell call's exit code.** OpenCode 2
 reports a shell command that exits non-zero as a *completed* tool
 call, with the exit code at `result.output.exitCode`. The plugin
@@ -118,27 +147,37 @@ exited 0, so a plain failed `git commit` no longer triggers it. The
 code belongs to the whole call, which is a known limit for chained
 commands: `git commit && git push` with a failing push is skipped
 although a commit happened, and `git commit || true` with nothing
-staged still triggers. The v1 API exposes no exit code at all. The
+staged still triggers. A shell call OpenCode moves to the background
+(over its two-minute foreground limit, or run with
+`background: true`) completes with a null exit code and reports its
+result later as a message, so a commit it makes is missed. The v1 API exposes no exit code at all. The
 `patch` tool, new in OpenCode 2, counts as an edit.
 
 ### 3. MCP config
 
-For OpenCode 2, write `mcp.servers.ctx` =
-`{type: "local", command, disabled: false}` and remove ctx's own
-legacy `mcp.ctx`, avoiding the normalizer conflict.
-
-For OpenCode 1, write `mcp.ctx` as before and remove ctx's own
-`mcp.servers.ctx` if an OpenCode 2 run left one, dropping the
-`mcp.servers` container when that empties it: OpenCode 1 reads every
-key under `mcp` as a server. With no OpenCode 2 entry present,
+One shape for both generations: `mcp.ctx` =
+`{type: "local", command, enabled: true}`, the entry ctx has always
+written. OpenCode 2 reads it through its legacy normalizer, and
 OpenCode 1 output is byte-for-byte what it was.
 
-In both directions the user's other entries, legacy or native, are
-untouched. When writing for OpenCode 1, a legacy server the user
-happens to have named `servers` (it carries a `type`) is recognized
-as a server, not as the container. OpenCode 2 itself reserves
-`mcp.servers` for the container, so that name cannot hold a server
-there.
+Setup never creates OpenCode 2's native `mcp.servers` container.
+Both generations read the same global file, and OpenCode 1.18.18
+rejects the whole config ("Configuration is invalid") when the
+container is present, so writing it for OpenCode 2 would break
+OpenCode 1 on any machine that has both, or that rolls back.
+
+If the user's config already has the container with a `ctx` entry in
+it, that entry is brought up to date alongside the legacy one:
+OpenCode 2 flags a legacy and a native entry that share a name and
+differ, and lets the native one win, so a stale native entry would
+otherwise pin an old binary path. A legacy server the user happens
+to have named `servers` (it carries a `type`) is recognized as a
+server, not as the container, and nothing is written into it. The
+user's other entries, in either shape, are untouched.
+
+Rewriting an existing config keeps its permissions. The file can
+hold tokens, and a user who made it `0600` must find it `0600`
+afterwards.
 
 ### 4. Gates
 
@@ -157,6 +196,14 @@ manual checks for an SDK bump.
   `server()` (v1), but 1.x only accepts that object entrypoint from
   1.18.29. Every 1.x user older than that would lose the
   integration. Detection keeps all 1.x users working.
+- **One MCP shape, the legacy one, for both generations.** An
+  earlier draft wrote OpenCode 2's native `mcp.servers.ctx` and
+  removed the legacy entry. Review showed, and a live OpenCode
+  1.18.18 confirmed, that OpenCode 1 rejects any config containing
+  `mcp.servers`, and the two generations share one global file. The
+  legacy shape is the only one both read. If upstream ever drops the
+  legacy normalizer, moving to the native shape becomes its own
+  change, made when OpenCode 1 support is dropped.
 - **Default to OpenCode 1 when nothing is detected and nothing is
   kept.** 1.x is still the promoted release; `CTX_OPENCODE_MAJOR=2`
   covers machines where the binary is not on PATH at setup time.
@@ -198,12 +245,15 @@ on the OpenCode 2 service's PATH that records each call's cwd,
 arguments and stdin, and a free model that needs no credentials:
 
 - **Setup, OpenCode 2.4.3**: reported "OpenCode 2.x detected",
-  deployed the v2 plugin, and migrated a pre-existing legacy
-  `mcp.ctx` into `mcp.servers.ctx`. OpenCode 2 listed the plugin
-  under ID `ctx`, connected the MCP server, loaded all 50 skills, and
-  logged no warnings or errors. Re-running setup with `opencode`
-  removed from PATH reported "keeping the existing OpenCode 2 setup"
-  and left the v2 plugin in place.
+  deployed the v2 plugin, and wrote `mcp.ctx` with no `mcp.servers`.
+  OpenCode 2 listed the plugin under ID `ctx`, connected the MCP
+  server and loaded all 50 skills. OpenCode 1.18.18, pointed at the
+  same config file, also connected the MCP server. Re-running setup
+  with `opencode` removed from PATH reported that it kept the
+  OpenCode 2 plugin already deployed.
+- **OpenCode 1 and the native container**: a config holding only
+  `mcp.servers.ctx` made OpenCode 1.18.18 fail with "Configuration
+  is invalid ... mcp.servers", which is why setup never creates it.
 - **Session start**: the first session after a service restart (the
   plugin not yet loaded) ran `system bootstrap` once, then
   `agent --budget 4000`.
@@ -228,10 +278,19 @@ arguments and stdin, and a free model that needs no credentials:
   plugin confirmed the first project's instance does receive that
   session's `session.created` event, which is why the plugin does
   not subscribe to it.
+- **Pause and subagents**, one session: the shell printed a
+  non-empty `OPENCODE_SESSION_ID`; `ctx hook pause` run from the
+  shell created `ctx-paused-<that id>`; a subagent launched in the
+  same turn caused no bootstrap, no warm-up and no idle check of its
+  own, while the parent's idle checks ran.
 - **OpenCode 1.18.18**: setup reported "OpenCode 1.x detected",
-  wrote the legacy MCP shape, removed a seeded `mcp.servers.ctx`
-  along with its emptied container, and deployed the v1 plugin;
-  OpenCode 1 listed the MCP server.
+  wrote the same `mcp.ctx` entry, and deployed the v1 plugin;
+  OpenCode 1 connected the MCP server.
+
+Not verified live: the Windows console-window behavior
+(`windowsHide`), preview-build version stamps, and a shell call that
+OpenCode moves to the background. Those rest on the upstream source
+and on unit tests.
 
 Notes for re-verification: `opencode run --archived` creates the
 session without emitting `session.created`. The compaction endpoint
@@ -247,3 +306,9 @@ Requests to the service select a project with the
 - Fixing the OpenCode 1 plugin's missing hook envelope (tracked
   separately in `TASKS.md`).
 - Surfacing hook nudges to the agent in OpenCode.
+- Resolving the global config directory the way OpenCode 2 does
+  (`OPENCODE_CONFIG_DIR`, then `$XDG_CONFIG_HOME/opencode`); ctx
+  uses `$OPENCODE_HOME` or `~/.config/opencode`, as before.
+- Running ctx from the plugin by absolute path instead of by name.
+- Keeping the Claude Code plugin warning that `ctx system bootstrap`
+  can print out of the OpenCode instruction entry.

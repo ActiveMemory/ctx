@@ -36,10 +36,18 @@ var probeVersion = func() (string, error) {
 // Parameters:
 //   - out: Raw version output
 //
+// A preview-channel stamp ("0.0.0-beta-17404") names no major: both
+// OpenCode generations publish previews under it, so it reads as not
+// detected and the fallbacks in resolveMajor decide.
+//
 // Returns:
 //   - int: Major version
-//   - bool: False when no version number is present
+//   - bool: False when no version number, or only a preview stamp, is
+//     present
 func parseMajor(out string) (int, bool) {
+	if regex.OpenCodePreviewVersion.MatchString(out) {
+		return 0, false
+	}
 	match := regex.OpenCodeVersion.FindStringSubmatch(out)
 	if match == nil {
 		return 0, false
@@ -70,9 +78,10 @@ func deployMajor(major int) int {
 
 // resolveMajor decides which OpenCode generation to deploy for, in
 // this order: an explicit cfgHook.EnvOpenCodeMajor override; the
-// version the OpenCode binary on PATH reports; the generation an
-// earlier setup run left in the global config, so a run that cannot
-// detect OpenCode does not downgrade a working OpenCode 2 setup;
+// version the OpenCode binary on PATH reports; the generation of the
+// plugin an earlier setup run deployed in this project, so a run that
+// cannot detect OpenCode does not downgrade a working OpenCode 2
+// setup;
 // and last OpenCode 1, the generation ctx shipped before version
 // detection existed.
 //
@@ -96,19 +105,20 @@ func resolveMajor() (resolution, error) {
 				errSetup.OpenCodeMajor(cfgHook.EnvOpenCodeMajor, raw)
 		}
 	}
-	// A probe error and unparseable output both mean "not detected":
-	// the fallbacks below cover them, and reportMajor says so.
-	out, probeErr := probeVersion()
-	if probeErr == nil {
-		if installed, ok := parseMajor(out); ok {
-			return resolution{
-				deploy:    deployMajor(installed),
-				installed: installed,
-				source:    sourceDetected,
-			}, nil
-		}
+	// Acceptable discard: the output is parsed whether or not the
+	// probe reports an error, because a launcher can print the
+	// version and still exit non-zero or outlive the timeout. An
+	// error with no version in the output is "not detected", which
+	// the fallbacks below cover and reportMajor reports.
+	out, _ := probeVersion()
+	if installed, ok := parseMajor(out); ok {
+		return resolution{
+			deploy:    deployMajor(installed),
+			installed: installed,
+			source:    sourceDetected,
+		}, nil
 	}
-	if nativeServerPresent() {
+	if deployedPluginIsV2() {
 		return resolution{
 			deploy: cfgHook.OpenCodeMajorV2, source: sourceKept,
 		}, nil

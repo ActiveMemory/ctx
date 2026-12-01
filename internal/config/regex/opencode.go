@@ -16,3 +16,10 @@ import "regexp"
 var OpenCodeVersion = regexp.MustCompile(
 	`(?m)^(?:opencode\s+)?v?(\d+)\.\d+\.\d+(?:[-+]\S*)?\s*$`,
 )
+
+// OpenCodePreviewVersion matches the stamp OpenCode puts on
+// preview-channel builds, "0.0.0-<channel>-<build>". It names no
+// major version: an OpenCode 2 beta reports it too.
+var OpenCodePreviewVersion = regexp.MustCompile(
+	`(?m)^(?:opencode\s+)?v?0\.0\.0-\S+\s*$`,
+)

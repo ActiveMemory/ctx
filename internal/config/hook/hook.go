@@ -168,6 +168,14 @@ const (
 	// version ("1" or "2"); for machines where the OpenCode binary is
 	// not on PATH at setup time.
 	EnvOpenCodeMajor = "CTX_OPENCODE_MAJOR"
+	// OpenCodeV2PluginImport is the import specifier only the
+	// OpenCode 2 plugin source carries; the OpenCode 1 plugin imports
+	// "@opencode-ai/plugin". Setup reads it to tell which generation
+	// an earlier run deployed.
+	OpenCodeV2PluginImport = `"@opencode/plugin"`
+	// EnvOpenCodeSessionID is the variable OpenCode 2 exports to the
+	// shell commands it runs, naming the session that ran them.
+	EnvOpenCodeSessionID = "OPENCODE_SESSION_ID"
 	// OpenCodeMajorV1 is the OpenCode 1.x major version.
 	OpenCodeMajorV1 = 1
 	// OpenCodeMajorV2 is the OpenCode 2.x major version.
