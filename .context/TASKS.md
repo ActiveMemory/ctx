@@ -2654,6 +2654,12 @@ shipped.
 
 ### Misc
 
+- [ ] Surface ctx hook nudges to the agent in the OpenCode 2 plugin: post-commit now emits its nudge with the hook envelope, but the plugin discards hook stdout (execute.after can append to the tool result). Listed as a non-goal in specs/opencode-v2-compat.md #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:a0058eac #added:2026-11-30-221103
+
+- [x] After PR #160 merges: rebase feat/opencode-mirror-sync onto main and open its PR (branch pushed to fork, stacked on #160) #session:45d47165 #branch:feat/opencode-mirror-sync #commit:e9e9139b #added:2026-08-28-183210
+
+- [ ] Make the OpenCode MCP-config merge tolerate JSONC or fail loudly (currently a warning-level skip leaves a half-installed integration) #session:45d47165 #branch:feat/opencode-mirror-sync #commit:e9e9139b #added:2026-08-28-183210
+
 - [ ] Full-site regen as standalone chore: make site with pinned zensical 0.0.51 rewrites 100+ pages with HTML-entity encoding differences (lib drift beneath the pin). Decide the canonical encoding, regenerate the whole site/ in one chore commit, and consider pinning zensical's dep tree (pipx runpip freeze) so future builds are reproducible. See LEARNINGS 2026-08-19 zensical-pin entry. #priority:medium #session:45d47165 #branch:feat/158-opencode-skill-parity #commit:f3f73875 #added:2026-08-19-221230
 
 - [x] Regenerate site/ for docs/home/opencode.md (OpenCode skill parity, issue #158): zensical not installed on this machine, so make site could not run; run make site on a machine with the pinned zensical and commit the site/ churn #priority:medium #session:45d47165 #branch:feat/158-opencode-skill-parity #commit:ce5a8328 #added:2026-08-19-211552
