@@ -31,6 +31,16 @@ DO NOT UPDATE FOR:
 -->
 
 
+## [2026-12-01-081152] OpenCode 1 rejects the whole config when mcp.servers exists
+
+**Context**: The first draft of the OpenCode 2 port wrote OpenCode 2's native mcp.servers.ctx and removed the legacy mcp.ctx. A reviewer flagged that both generations read the same global opencode.json.
+
+**Lesson**: OpenCode 1.18.18 fails with 'Configuration is invalid ... mcp.servers' on any config holding OpenCode 2's native container, so one setup run under OpenCode 2 broke OpenCode 1 on the same machine. OpenCode 2 reads the legacy mcp.<name> shape without complaint.
+
+**Application**: Write a shared config file in the shape every reader accepts, and test a format change against every version that reads the file, not only the one it targets.
+
+---
+
 ## [2026-11-30-221058] OpenCode 2 reports a non-zero shell exit as a completed tool call
 
 **Context**: The OpenCode 2 plugin skipped post-commit when execute.after had status error, on the assumption that a failed git commit would arrive that way. A live failing git commit arrived with status completed.

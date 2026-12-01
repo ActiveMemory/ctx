@@ -2654,6 +2654,12 @@ shipped.
 
 ### Misc
 
+- [ ] Keep the Claude Code 'plugin installed but not enabled' warning out of non-Claude callers of ctx system bootstrap: the OpenCode 2 plugin stores bootstrap stdout as a standing session instruction. PR #211 review #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:f9fef40b #added:2026-12-01-081152
+
+- [ ] Run ctx from the OpenCode and Pi plugins by absolute path instead of bare name: a service started before ctx was on PATH never finds it, and on Windows a ctx.exe in the project root wins over PATH. PR #211 review #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:f9fef40b #added:2026-12-01-081152
+
+- [ ] Resolve OpenCode's global config directory the way OpenCode 2 does (OPENCODE_CONFIG_DIR, then XDG_CONFIG_HOME/opencode, then ~/.config/opencode): ctx uses OPENCODE_HOME or ~/.config/opencode, so with XDG_CONFIG_HOME set it writes a file OpenCode never reads. Pre-existing; PR #211 review. Verify what OpenCode 1 honors before changing #priority:medium #session:45d47165 #branch:feat/opencode-v2-compat #commit:f9fef40b #added:2026-12-01-081152
+
 - [ ] Surface ctx hook nudges to the agent in the OpenCode 2 plugin: post-commit now emits its nudge with the hook envelope, but the plugin discards hook stdout (execute.after can append to the tool result). Listed as a non-goal in specs/opencode-v2-compat.md #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:a0058eac #added:2026-11-30-221103
 
 - [x] After PR #160 merges: rebase feat/opencode-mirror-sync onto main and open its PR (branch pushed to fork, stacked on #160) #session:45d47165 #branch:feat/opencode-mirror-sync #commit:e9e9139b #added:2026-08-28-183210

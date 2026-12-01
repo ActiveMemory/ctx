@@ -72,17 +72,17 @@ For significant decisions:
 
 ---
 
-## [2026-11-30-221058] OpenCode setup deploys per detected major version: a second embedded plugin and the native MCP shape for OpenCode 2
+## [2026-11-30-221058] OpenCode setup deploys a plugin per detected major version and keeps one MCP shape both versions read
 
 **Status**: Accepted
 
-**Context**: OpenCode 2 cannot load OpenCode 1 plugins and nests MCP servers under mcp.servers. A single dual-export plugin is possible, but OpenCode 1.x only accepts that object entrypoint from 1.18.29. Issue #210.
+**Context**: OpenCode 2 cannot load OpenCode 1 plugins. It nests MCP servers under mcp.servers but still reads the legacy shape. A single dual-export plugin is possible, but OpenCode 1.x only accepts that object entrypoint from 1.18.29. Issue #210.
 
-**Decision**: OpenCode setup deploys per detected major version: a second embedded plugin and the native MCP shape for OpenCode 2
+**Decision**: OpenCode setup deploys a plugin per detected major version and keeps one MCP shape both versions read
 
-**Rationale**: Detecting the major at setup time (CTX_OPENCODE_MAJOR override, then opencode --version, then the generation an earlier run left in the global config, then OpenCode 1) keeps every 1.x install working and makes the choice visible in setup output. Both plugins deploy to the same .opencode/plugins/ctx.ts so re-running setup migrates in place.
+**Rationale**: Detecting the major at setup time (CTX_OPENCODE_MAJOR override, then opencode --version, then the OpenCode 2 plugin an earlier run deployed in the project, then OpenCode 1) keeps every 1.x install working and makes the choice visible in setup output. Both plugins deploy to the same .opencode/plugins/ctx.ts so re-running setup migrates in place.
 
-**Consequence**: Two embedded plugin sources and two typecheck gates to maintain until OpenCode 1 support is dropped. Each MCP merge removes ctx's entry in the other generation's shape so the config never holds both. Spec: specs/opencode-v2-compat.md.
+**Consequence**: Two embedded plugin sources and two typecheck gates to maintain until OpenCode 1 support is dropped. The MCP entry stays in the legacy mcp.ctx shape for both: OpenCode 1 rejects any config that contains OpenCode 2's mcp.servers container, and the two share one global file. Spec: specs/opencode-v2-compat.md.
 
 ---
 
