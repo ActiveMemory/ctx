@@ -2168,6 +2168,10 @@ have been initialized by <code>ctx init</code> (otherwise commands return
 <td><code>CTX_SESSION_ID</code></td>
 <td>Active AI session ID (used by <code>ctx trace</code> for context linking)</td>
 </tr>
+<tr>
+<td><code>CTX_OPENCODE_MAJOR</code></td>
+<td>OpenCode generation <code>ctx setup opencode</code> deploys for (<code>1</code> or <code>2</code>); overrides detection</td>
+</tr>
 </tbody>
 </table>
 <!-- drift-check: diff <(grep 'yaml:' internal/rc/types.go | grep -oP '"[a-z_]+"' | tr -d '"' | sort) <(sed -n '/Configuration File/,/^##[^#]/p' docs/cli/index.md | grep -oP '`[a-z_]+`' | tr -d '`' | sort -u) -->

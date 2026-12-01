@@ -59,6 +59,41 @@ This does two things:
    writes to `~/.copilot/mcp-config.json`.
 2. **`ctx init`**: creates the `.context/` directory with template files.
 
+### OpenCode 1 and OpenCode 2
+
+OpenCode 2 cannot load OpenCode 1 plugins, and it stores MCP servers in
+a different shape, so `ctx setup opencode` deploys for the OpenCode you
+have installed. It runs `opencode --version` and prints what it chose:
+
+```text
+  OpenCode 2.x detected: deploying the OpenCode 2 plugin and MCP config
+```
+
+| | OpenCode 1 | OpenCode 2 |
+|---|---|---|
+| Plugin | OpenCode 1 plugin API | OpenCode 2 plugin API (`Plugin.define`) |
+| MCP entry | `mcp.ctx` with `"enabled": true` | `mcp.servers.ctx` with `"disabled": false` |
+| Context across compaction | Re-added on every compaction | Stored once per session as an instruction entry |
+| Skills, `AGENTS.md` | same | same |
+
+If setup cannot detect the version (`opencode` is not on your `PATH`,
+or `opencode --version` prints no version), `ctx` keeps the OpenCode 2
+setup when an earlier run left one and otherwise assumes OpenCode 1.
+It says which. Set `CTX_OPENCODE_MAJOR` to choose explicitly:
+
+```bash
+CTX_OPENCODE_MAJOR=2 ctx setup opencode --write
+```
+
+**Upgrading from OpenCode 1 to 2:** re-run `ctx setup opencode --write`
+after upgrading. It replaces the plugin in place and moves the `ctx`
+MCP entry to the new shape, leaving your other MCP servers untouched.
+The plugin is per project, so re-run setup from the root of each
+project you use with OpenCode; the MCP entry is global and moves on
+the first run. Then restart OpenCode 2's background service, which
+holds the loaded plugins: `opencode service restart`. Going back to
+OpenCode 1 works the same way.
+
 ### What Gets Created
 
 | File | Purpose |
@@ -69,39 +104,51 @@ This does two things:
 | `.opencode/skills/ctx-*/SKILL.md` | Slash command skills (plus each skill's `references/` files) |
 
 The plugin is a single file with no runtime dependencies; no `bun install`
-or `npm install` needed. OpenCode loads it automatically on launch.
+or `npm install` needed. OpenCode loads it automatically: OpenCode 1
+on launch, OpenCode 2 the first time its background service serves
+the project.
 
 ## What Happens Automatically
 
 The plugin wires OpenCode lifecycle events to `ctx`. You don't need to
 do anything; it just works.
 
-| Event | What fires | What it does |
-|-------|-----------|--------------|
-| New session | `session.created` | Warms `ctx` state in the background (bootstrap + agent packet) so MCP queries are fast on first use |
-| Agent idle | `session.idle` | Runs persistence and task-completion checks (silent: output is buffered, not surfaced to the TUI) |
-| After `git commit` | `tool.execute.after` | Runs `ctx system post-commit` to capture context state |
-| After file edit | `tool.execute.after` | Runs `ctx system check-task-completion` to detect silent task completions |
-| Every shell call | `shell.env` | Ensures the agent's shell `cd`s to the project root so all `ctx` commands resolve to the right project |
-| Context compaction | `experimental.session.compacting` | Pushes `ctx system bootstrap` output into the compaction context so the agent retains breadcrumbs to re-read context files post-compaction |
+| Event | OpenCode 1 hook | OpenCode 2 hook | What it does |
+|-------|-----------------|-----------------|--------------|
+| New session | `session.created` event | `prompt` session hook, on a session's first prompt | OpenCode 1: warms `ctx` state in the background (bootstrap + agent packet) so MCP queries are fast on first use. OpenCode 2: runs `ctx system bootstrap` before the first model request and stores its output as the session's `ctx` instruction entry, then warms the agent packet in the background |
+| Agent idle | `session.idle` event | `experimental.idle` session hook | Runs persistence and task-completion checks (silent: output is discarded, not surfaced to the TUI) |
+| After `git commit` | `tool.execute.after` | `execute.after` tool hook | Runs `ctx system post-commit` to capture context state (OpenCode 2: only when the shell call containing `git commit` exited 0) |
+| After file edit | `tool.execute.after` | `execute.after` tool hook | Runs `ctx system check-task-completion` to detect silent task completions |
+| Context compaction | `experimental.session.compacting` | none | OpenCode 1: adds `ctx system bootstrap` output to the compaction context. OpenCode 2: nothing runs, because the instruction entry stored on the first prompt survives compaction |
 
-The compaction hook matters most. When OpenCode compresses your context
-window to free up tokens, the plugin makes sure the compressed summary
-includes a pointer back to your `.context/` directory and its file
-inventory, so the agent can re-read tasks, decisions, and learnings on
-demand, even though the original messages are gone.
+Surviving compaction matters most. When OpenCode compresses your context
+window to free up tokens, the agent keeps a pointer back to your
+`.context/` directory and its file inventory, so it can re-read tasks,
+decisions, and learnings on demand, even though the original messages
+are gone.
 
 ### How Compaction Works
 
 When your conversation exceeds the context window, OpenCode runs a
 compaction pass (you can trigger one manually with `/compact`). The
 compaction agent summarizes older messages and drops the originals. Without
-`ctx`, all accumulated knowledge disappears. With `ctx`, the plugin intercepts
-the `experimental.session.compacting` event and appends `ctx system bootstrap`
-output (context directory path and file inventory) into the compaction
-context. The result: the compressed summary retains the breadcrumbs the
-agent needs to re-read tasks, decisions, learnings, and conventions
-on demand, even though the original messages that loaded them are gone.
+`ctx`, all accumulated knowledge disappears. With `ctx`, the
+`ctx system bootstrap` output (context directory path and file
+inventory) stays available:
+
+- **OpenCode 1**: the plugin hooks `experimental.session.compacting` and
+  appends the bootstrap output to the compaction context on every
+  compaction, so the compressed summary retains it.
+- **OpenCode 2**: the plugin stores the bootstrap output once per
+  session as a session instruction entry under the key `ctx`. OpenCode 2
+  keeps instruction entries in the session's instructions and carries
+  them across compaction and into forked sessions itself. The plugin
+  runs nothing when a session compacts, and the pointer does not depend
+  on what the summary kept.
+
+The result: the agent keeps the breadcrumbs it needs to re-read tasks,
+decisions, learnings, and conventions on demand, even though the
+original messages that loaded them are gone.
 
 ### What Is *Not* Included
 
@@ -193,7 +240,9 @@ You don't invoke these yourself. The agent uses them as needed.
 
 If you re-run `ctx setup opencode --write` (e.g., after updating `ctx`), the
 plugin and skills are rewritten in place. **Restart OpenCode to pick up the
-refreshed plugin**. OpenCode only loads plugins at launch, not mid-session.
+refreshed plugin**. OpenCode 1 only loads plugins at launch, not
+mid-session. OpenCode 2 keeps loaded plugins in its background service,
+so restart that: `opencode service restart`.
 
 ## Troubleshooting
 
@@ -202,6 +251,8 @@ refreshed plugin**. OpenCode only loads plugins at launch, not mid-session.
 | `opencode mcp list` shows `ctx ✗ failed MCP error -32000: Connection closed` | MCP subprocess started outside the project root | Re-run `ctx setup opencode --write` to regenerate the sh-wrapper that `cd`s to the project root before invoking `ctx` |
 | Plugin installed but no hooks fire | Flat-file vs. subdirectory discovery mismatch (OpenCode requires `.opencode/plugins/<name>.ts`, not a subfolder) | Verify the plugin is at `.opencode/plugins/ctx.ts`. Check with `opencode --print-logs --log-level DEBUG` |
 | `ctx agent` Markdown leaking into the TUI | BunShell command missing `.nothrow().quiet()` | Update to the latest plugin: `ctx setup opencode --write` and restart |
+| `opencode plugin list` shows the plugin with ID `-` (OpenCode 2) | An OpenCode 1 plugin deployed to OpenCode 2; the server log says "Plugin must export a default definition" | Re-run `ctx setup opencode --write` with OpenCode 2 on `PATH`, or with `CTX_OPENCODE_MAJOR=2` |
+| Setup says "OpenCode version not detected" | `opencode` was not on `PATH` when setup ran, or `opencode --version` printed no version | Set `CTX_OPENCODE_MAJOR` to `1` or `2` and re-run setup |
 
 ## Verify It Works
 

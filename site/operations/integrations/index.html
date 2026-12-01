@@ -4469,13 +4469,17 @@ a thin lifecycle plugin, MCP server, and <code>AGENTS.md</code> instructions.</p
 <h3 id="how-it-works_3">How It Works<a class="headerlink" href="#how-it-works_3" title="Permanent link">&para;</a></h3>
 <p>The plugin wires OpenCode lifecycle events to <code>ctx system</code>:</p>
 <ul>
-<li><strong><code>session.created</code></strong>: warms <code>ctx</code> state in the background (bootstrap + agent packet) so MCP queries are fast on first use.</li>
-<li><strong><code>tool.execute.after</code> (shell, on <code>git commit</code>)</strong>: runs <code>ctx system post-commit</code>.</li>
-<li><strong><code>tool.execute.after</code> (edit/write)</strong>: runs <code>ctx system check-task-completion</code>.</li>
-<li><strong><code>session.idle</code></strong>: runs persistence and task-completion checks (silent: output is buffered, not surfaced to the TUI).</li>
-<li><strong><code>shell.env</code></strong>: ensures the agent's shell starts in the project root so <code>ctx</code> commands resolve to the right project.</li>
-<li><strong><code>experimental.session.compacting</code></strong>: pushes <code>ctx system bootstrap</code> output into the compaction context so the agent keeps breadcrumbs back to <code>.context/</code>.</li>
+<li><strong>Session start</strong>: warms <code>ctx</code> state (bootstrap + agent packet) so MCP queries are fast on first use. OpenCode 1 does this in the background when the session is created. OpenCode 2 does it on the session's first prompt: it runs <code>ctx system bootstrap</code> before the first model request, stores the output as a session instruction entry, then warms the agent packet in the background.</li>
+<li><strong>After a shell <code>git commit</code></strong>: runs <code>ctx system post-commit</code>.</li>
+<li><strong>After an edit/write/patch</strong>: runs <code>ctx system check-task-completion</code>.</li>
+<li><strong>Session idle</strong>: runs persistence and task-completion checks (silent: output is discarded, not surfaced to the TUI).</li>
+<li><strong>Compaction</strong>: the agent keeps breadcrumbs back to <code>.context/</code>. OpenCode 1 adds <code>ctx system bootstrap</code> output to each compaction context. OpenCode 2 needs no compaction hook: the instruction entry stored on the first prompt survives compaction.</li>
 </ul>
+<p>OpenCode 2 cannot load OpenCode 1 plugins and nests MCP servers under
+<code>mcp.servers</code>, so setup detects the installed major version with
+<code>opencode --version</code> and deploys the matching plugin and MCP entry. Set
+<code>CTX_OPENCODE_MAJOR=1</code> or <code>2</code> to override detection. See
+<a href="../../home/opencode/#opencode-1-and-opencode-2"><code>ctx</code> for OpenCode</a>.</p>
 <p>The plugin is a single file with no runtime dependencies; no <code>bun install</code>
 needed. OpenCode loads it automatically on launch.</p>
 <h3 id="context-updates">Context Updates<a class="headerlink" href="#context-updates" title="Permanent link">&para;</a></h3>

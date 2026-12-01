@@ -765,12 +765,17 @@ ctx init
 
 The plugin wires OpenCode lifecycle events to `ctx system`:
 
-- **`session.created`**: warms `ctx` state in the background (bootstrap + agent packet) so MCP queries are fast on first use.
-- **`tool.execute.after` (shell, on `git commit`)**: runs `ctx system post-commit`.
-- **`tool.execute.after` (edit/write)**: runs `ctx system check-task-completion`.
-- **`session.idle`**: runs persistence and task-completion checks (silent: output is buffered, not surfaced to the TUI).
-- **`shell.env`**: ensures the agent's shell starts in the project root so `ctx` commands resolve to the right project.
-- **`experimental.session.compacting`**: pushes `ctx system bootstrap` output into the compaction context so the agent keeps breadcrumbs back to `.context/`.
+- **Session start**: warms `ctx` state (bootstrap + agent packet) so MCP queries are fast on first use. OpenCode 1 does this in the background when the session is created. OpenCode 2 does it on the session's first prompt: it runs `ctx system bootstrap` before the first model request, stores the output as a session instruction entry, then warms the agent packet in the background.
+- **After a shell `git commit`**: runs `ctx system post-commit`.
+- **After an edit/write/patch**: runs `ctx system check-task-completion`.
+- **Session idle**: runs persistence and task-completion checks (silent: output is discarded, not surfaced to the TUI).
+- **Compaction**: the agent keeps breadcrumbs back to `.context/`. OpenCode 1 adds `ctx system bootstrap` output to each compaction context. OpenCode 2 needs no compaction hook: the instruction entry stored on the first prompt survives compaction.
+
+OpenCode 2 cannot load OpenCode 1 plugins and nests MCP servers under
+`mcp.servers`, so setup detects the installed major version with
+`opencode --version` and deploys the matching plugin and MCP entry. Set
+`CTX_OPENCODE_MAJOR=1` or `2` to override detection. See
+[`ctx` for OpenCode](../home/opencode.md#opencode-1-and-opencode-2).
 
 The plugin is a single file with no runtime dependencies; no `bun install`
 needed. OpenCode loads it automatically on launch.
