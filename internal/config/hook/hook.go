@@ -148,6 +148,34 @@ const (
 	// .ts/.js file directly under the plugins directory; see
 	// FileIndexTs for the auto-load discovery rule.
 	FileOpenCodePluginDeploy = "ctx.ts"
+	// KeyOpenCodeServers is the OpenCode 2 key nesting MCP servers
+	// under [KeyMCP] (mcp.servers.<name>). OpenCode 1 keys servers
+	// directly under [KeyMCP].
+	KeyOpenCodeServers = "servers"
+	// KeyDisabled is the OpenCode 2 MCP server flag; it replaces
+	// OpenCode 1's [KeyEnabled] with the opposite polarity.
+	KeyDisabled = "disabled"
+)
+
+// OpenCode major-version detection. OpenCode 2 cannot load OpenCode 1
+// plugins and nests MCP servers differently, so setup deploys per major.
+const (
+	// BinOpenCode is the OpenCode CLI binary name probed on PATH.
+	BinOpenCode = "opencode"
+	// FlagVersion is the CLI flag that prints a binary's version.
+	FlagVersion = "--version"
+	// EnvOpenCodeMajor overrides version detection with a major
+	// version ("1" or "2"); for machines where the OpenCode binary is
+	// not on PATH at setup time.
+	EnvOpenCodeMajor = "CTX_OPENCODE_MAJOR"
+	// OpenCodeMajorV1 is the OpenCode 1.x major version.
+	OpenCodeMajorV1 = 1
+	// OpenCodeMajorV2 is the OpenCode 2.x major version.
+	OpenCodeMajorV2 = 2
+	// OpenCodeVersionProbeTimeout is the version probe's time limit in
+	// seconds. The probe is killed at the limit, and setup waits up to
+	// the same again for its output to close.
+	OpenCodeVersionProbeTimeout = 5
 )
 
 // Pi integration paths.

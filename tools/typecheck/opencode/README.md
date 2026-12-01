@@ -50,9 +50,11 @@ only needs `tsc` and the `@types/bun` declarations.
 - **Runtime behavior:** `tsc --noEmit` is a *static* check. It
   catches type errors, not logic bugs. Runtime issues still
   surface only when OpenCode loads the deployed plugin.
-- **The other embedded TypeScript assets:** there are none
-  today. If new `.ts` assets are added to `internal/assets/`,
-  extend the `include` glob in `tsconfig.json` to cover them.
+- **The other embedded TypeScript assets:** each has its own
+  gate, because each targets a different SDK: `../opencode-v2/`
+  for the OpenCode 2 plugin and `../pi/` for the Pi extension. A
+  new `.ts` asset under `internal/assets/` needs a gate of its
+  own unless it shares this one's SDK.
 - **Embed coverage:** that lives in `internal/assets/embed_test.go`.
   The two checks are complementary: this verifies the bytes are
   valid TypeScript; that verifies the bytes are actually

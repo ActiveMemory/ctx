@@ -60,17 +60,21 @@ func InstructionsCtxMd() ([]byte, error) {
 	return assets.FS.ReadFile(asset.PathInstructionsCtxMd)
 }
 
-// OpenCodePlugin reads all embedded OpenCode plugin files.
-// Returns a map of filename to content for files in
-// integrations/opencode/plugin/.
+// OpenCodePlugin reads all embedded OpenCode plugin files from one
+// plugin tree. OpenCode 1 and OpenCode 2 load incompatible plugin
+// shapes, so each major has its own tree:
+// asset.DirIntegrationsOpenCodePlugin and
+// asset.DirIntegrationsOpenCodePluginV2.
+//
+// Parameters:
+//   - dir: Embedded plugin tree root
 //
 // Returns:
 //   - map[string][]byte: Filename -> content for each plugin file
 //   - error: Non-nil if the directory read fails
-func OpenCodePlugin() (map[string][]byte, error) {
+func OpenCodePlugin(dir string) (map[string][]byte, error) {
 	files := make(map[string][]byte)
-	entries, dirErr := fs.ReadDir(
-		assets.FS, asset.DirIntegrationsOpenCodePlugin)
+	entries, dirErr := fs.ReadDir(assets.FS, dir)
 	if dirErr != nil {
 		return nil, dirErr
 	}
@@ -79,8 +83,7 @@ func OpenCodePlugin() (map[string][]byte, error) {
 			continue
 		}
 		name := entry.Name()
-		p := path.Join(asset.DirIntegrationsOpenCodePlugin, name)
-		content, readErr := assets.FS.ReadFile(p)
+		content, readErr := assets.FS.ReadFile(path.Join(dir, name))
 		if readErr != nil {
 			return nil, readErr
 		}

@@ -15,6 +15,8 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 )
 
 func testCmd(buf *bytes.Buffer) *cobra.Command {
@@ -61,7 +63,7 @@ func TestEnsureMCPConfig_CreatesFile(t *testing.T) {
 	t.Setenv("PATH", binDir)
 
 	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf)); err != nil {
+	if err := ensureMCPConfig(testCmd(&buf), cfgHook.OpenCodeMajorV1); err != nil {
 		t.Fatalf("ensureMCPConfig: %v", err)
 	}
 
@@ -123,7 +125,7 @@ func TestEnsureMCPConfig_TreatsEmptyFileAsAbsent(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf)); err != nil {
+	if err := ensureMCPConfig(testCmd(&buf), cfgHook.OpenCodeMajorV1); err != nil {
 		t.Fatalf("ensureMCPConfig on empty file: %v", err)
 	}
 
@@ -142,7 +144,7 @@ func TestEnsureMCPConfig_PreservesExistingKeys(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf)); err != nil {
+	if err := ensureMCPConfig(testCmd(&buf), cfgHook.OpenCodeMajorV1); err != nil {
 		t.Fatalf("ensureMCPConfig: %v", err)
 	}
 
@@ -163,7 +165,7 @@ func TestEnsureMCPConfig_SkipsWhenCtxAlreadyMatches(t *testing.T) {
 	home := setOpenCodeHome(t)
 
 	var seedBuf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&seedBuf)); err != nil {
+	if err := ensureMCPConfig(testCmd(&seedBuf), cfgHook.OpenCodeMajorV1); err != nil {
 		t.Fatalf("seed ensureMCPConfig: %v", err)
 	}
 	seed, err := os.ReadFile(configPath(home))
@@ -172,7 +174,7 @@ func TestEnsureMCPConfig_SkipsWhenCtxAlreadyMatches(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf)); err != nil {
+	if err := ensureMCPConfig(testCmd(&buf), cfgHook.OpenCodeMajorV1); err != nil {
 		t.Fatalf("ensureMCPConfig: %v", err)
 	}
 
@@ -198,7 +200,7 @@ func TestEnsureMCPConfig_RefreshesStaleCtxServer(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf)); err != nil {
+	if err := ensureMCPConfig(testCmd(&buf), cfgHook.OpenCodeMajorV1); err != nil {
 		t.Fatalf("ensureMCPConfig: %v", err)
 	}
 
@@ -274,7 +276,7 @@ func TestEnsureMCPConfig_ReturnsOnNonNotExistReadError(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf)); err == nil {
+	if err := ensureMCPConfig(testCmd(&buf), cfgHook.OpenCodeMajorV1); err == nil {
 		t.Fatal("expected read error for directory target, got nil")
 	}
 }
@@ -289,7 +291,7 @@ func TestEnsureMCPConfig_RejectsMalformedJSON(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf)); err == nil {
+	if err := ensureMCPConfig(testCmd(&buf), cfgHook.OpenCodeMajorV1); err == nil {
 		t.Fatal("expected error on malformed JSON, got nil")
 	}
 

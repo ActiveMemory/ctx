@@ -39,6 +39,11 @@ const (
 	DirWhy                        = "why"
 )
 
+// DirIntegrationsOpenCodePluginV2 holds the OpenCode 2 plugin. OpenCode
+// 2 cannot load the OpenCode 1 plugin in DirIntegrationsOpenCodePlugin,
+// so setup deploys one or the other by installed major version.
+const DirIntegrationsOpenCodePluginV2 = "integrations/opencode/plugin-v2"
+
 // JSON field keys used when parsing embedded asset files.
 const (
 	JSONKeyVersion = "version"

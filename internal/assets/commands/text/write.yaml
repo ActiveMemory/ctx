@@ -214,16 +214,24 @@ write.hook-opencode-skipped:
 write.hook-opencode-summary:
   short: |-
     OpenCode will now:
-      1. Bootstrap ctx in the background on session start
+      1. Load ctx context when a session starts (OpenCode 2: on its first prompt)
       2. Nudge persistence on session idle
       3. Track task completion after edits
       4. Run post-commit capture after `git commit`
-      5. Inject ctx state into compaction prompts (preserve context)
+      5. Keep the ctx context pointer across compaction
 
     Plugin: .opencode/plugins/ctx.ts
     MCP:    ~/.config/opencode/opencode.json (or $OPENCODE_HOME/opencode.json)
     AGENTS: AGENTS.md
     Skills: .opencode/skills/
+write.hook-opencode-version:
+  short: '  OpenCode %d.x detected: deploying the OpenCode %d plugin and MCP config'
+write.hook-opencode-version-override:
+  short: '  OpenCode %d.x selected by %s'
+write.hook-opencode-version-kept:
+  short: '  OpenCode version not detected: keeping the existing OpenCode %d setup (set %s to choose)'
+write.hook-opencode-version-assumed:
+  short: '  OpenCode version not detected: assuming 1.x (set %s=2 to target OpenCode 2)'
 write.hook-pi-created:
   short: '  ✓ %s'
 write.hook-pi-skipped:

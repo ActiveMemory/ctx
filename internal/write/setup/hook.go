@@ -224,6 +224,55 @@ func InfoOpenCodeSummary(cmd *cobra.Command) {
 	cmd.Println(desc.Text(text.DescKeyWriteHookOpenCodeSummary))
 }
 
+// InfoOpenCodeVersion reports the OpenCode major version that setup
+// detected on PATH and is deploying for.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - installed: Major version the OpenCode binary reported
+//   - deploy: OpenCode generation setup deploys for
+func InfoOpenCodeVersion(cmd *cobra.Command, installed, deploy int) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookOpenCodeVersion), installed, deploy))
+}
+
+// InfoOpenCodeVersionKept reports that the OpenCode version could
+// not be detected and setup kept the generation an earlier run left
+// in the global config.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - major: OpenCode generation being kept
+//   - env: Name of the override environment variable
+func InfoOpenCodeVersionKept(cmd *cobra.Command, major int, env string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookOpenCodeVersionKept), major, env))
+}
+
+// InfoOpenCodeVersionOverride reports that an environment override,
+// not detection, selected the OpenCode major version.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - major: Selected OpenCode major version
+//   - env: Name of the override environment variable
+func InfoOpenCodeVersionOverride(cmd *cobra.Command, major int, env string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookOpenCodeVersionOverride), major, env))
+}
+
+// InfoOpenCodeVersionAssumed reports that the OpenCode version could
+// not be detected and no earlier OpenCode 2 setup was found, so setup
+// fell back to OpenCode 1.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - env: Name of the override environment variable
+func InfoOpenCodeVersionAssumed(cmd *cobra.Command, env string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookOpenCodeVersionAssumed), env))
+}
+
 // InfoCodexCreated reports that a Codex integration file was created.
 //
 // Parameters:
