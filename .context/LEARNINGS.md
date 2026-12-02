@@ -31,13 +31,13 @@ DO NOT UPDATE FOR:
 -->
 
 
-## [2026-12-01-081152] OpenCode 1 rejects the whole config when mcp.servers exists
+## [2026-12-01-081152] OpenCode 1 before 1.18.24 rejects the whole config when mcp.servers exists
 
 **Context**: The first draft of the OpenCode 2 port wrote OpenCode 2's native mcp.servers.ctx and removed the legacy mcp.ctx. A reviewer flagged that both generations read the same global opencode.json.
 
-**Lesson**: OpenCode 1.18.18 fails with 'Configuration is invalid ... mcp.servers' on any config holding OpenCode 2's native container, so one setup run under OpenCode 2 broke OpenCode 1 on the same machine. OpenCode 2 reads the legacy mcp.<name> shape without complaint.
+**Lesson**: OpenCode 1.18.18 fails with 'Configuration is invalid ... mcp.servers' on any config holding OpenCode 2's native container, so one setup run under OpenCode 2 broke OpenCode 1 on the same machine. OpenCode 2 reads the legacy mcp.<name> shape without complaint. The rejection is version-bound: 1.18.24 added a compatibility layer that accepts the container (found in review, reproduced on 1.18.33), and that layer logs a conflict on every load when mcp.ctx and mcp.servers.ctx both exist, even with matching commands. So setup removes a native ctx entry instead of syncing it.
 
-**Application**: Write a shared config file in the shape every reader accepts, and test a format change against every version that reads the file, not only the one it targets.
+**Application**: Write a shared config file in the shape every reader accepts, and test a format change against every version that reads the file, not only the one it targets. State a version-specific finding with the version it was observed on: 'OpenCode 1 rejects' was true of 1.18.18 and false of 1.18.33.
 
 ---
 

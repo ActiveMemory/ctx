@@ -82,7 +82,7 @@ For significant decisions:
 
 **Rationale**: Detecting the major at setup time (CTX_OPENCODE_MAJOR override, then opencode --version, then the OpenCode 2 plugin an earlier run deployed in the project, then OpenCode 1) keeps every 1.x install working and makes the choice visible in setup output. Both plugins deploy to the same .opencode/plugins/ctx.ts so re-running setup migrates in place.
 
-**Consequence**: Two embedded plugin sources and two typecheck gates to maintain until OpenCode 1 support is dropped. The MCP entry stays in the legacy mcp.ctx shape for both: OpenCode 1 rejects any config that contains OpenCode 2's mcp.servers container, and the two share one global file. Spec: specs/opencode-v2-compat.md.
+**Consequence**: Two embedded plugin sources and two typecheck gates to maintain until OpenCode 1 support is dropped. The MCP entry stays in the legacy mcp.ctx shape for both: OpenCode 1 before 1.18.24 rejects any config that contains OpenCode 2's mcp.servers container, and the two share one global file. A ctx entry already present in that container is removed, not synced: newer OpenCode 1 logs a conflict for the pair on every load. Spec: specs/opencode-v2-compat.md.
 
 ---
 
