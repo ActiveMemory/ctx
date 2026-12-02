@@ -308,10 +308,20 @@ arguments and stdin, and a free model that needs no credentials:
   wrote the same `mcp.ctx` entry, and deployed the v1 plugin;
   OpenCode 1 connected the MCP server.
 
-Not verified live: the Windows console-window behavior
-(`windowsHide`), preview-build version stamps, and a shell call that
-OpenCode moves to the background. Those rest on the upstream source
-and on unit tests.
+- **Windows 11, OpenCode 2.4.3** (reviewer's run on PR #211, with a
+  logging `ctx.exe` on the service's PATH): detection through
+  `opencode.exe` and through the npm `opencode.cmd` shim; the MCP
+  entry written and connected with no diagnostic; bootstrap and
+  warm-up once per session; both idle checks with the envelope;
+  `ctx hook pause` under the real session id; `post-commit` only
+  after a commit that exited 0; a subagent session left unprepared;
+  the subdirectory launch failing as documented. Console windows:
+  without `windowsHide` each plugin call opened a visible terminal
+  window for about a second; with it, none in any call.
+
+Not verified live: preview-build version stamps, a shell call that
+OpenCode moves to the background, and `pwsh` 7 as the agent's shell
+on Windows. Those rest on the upstream source and on unit tests.
 
 Notes for re-verification: `opencode run --archived` creates the
 session without emitting `session.created`. The compaction endpoint
