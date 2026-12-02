@@ -2273,7 +2273,8 @@ deploys the plugin for the OpenCode you have installed. It runs
 <p>If setup cannot detect the version (<code>opencode</code> is not on your <code>PATH</code>,
 or <code>opencode --version</code> prints no version), <code>ctx</code> keeps the OpenCode 2
 plugin when this project already has it and otherwise assumes
-OpenCode 1. It says which. Set <code>CTX_OPENCODE_MAJOR</code> to choose
+OpenCode 1. It says which, and when <code>opencode --version</code> itself
+failed it prints the error first. Set <code>CTX_OPENCODE_MAJOR</code> to choose
 explicitly:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">CTX_OPENCODE_MAJOR</span><span class="o">=</span><span class="m">2</span><span class="w"> </span>ctx<span class="w"> </span>setup<span class="w"> </span>opencode<span class="w"> </span>--write
 </span></code></pre></div>
@@ -2286,8 +2287,11 @@ OpenCode 1 works the same way.</p>
 <p>The MCP entry needs no migration. Both OpenCode generations read the
 same global config, and <code>ctx</code> writes the entry in the shape both
 accept, so a machine can run OpenCode 1 and OpenCode 2 side by side.
-(OpenCode 1 rejects a config that contains OpenCode 2's <code>mcp.servers</code>
-container, so <code>ctx</code> never creates it.)</p>
+(OpenCode 1 before 1.18.24 rejects a config that contains OpenCode 2's
+<code>mcp.servers</code> container, so <code>ctx</code> never creates it. If your config
+already has a <code>ctx</code> entry in that container, setup removes it and says
+so: the one <code>mcp.ctx</code> entry serves both, and a second copy makes newer
+OpenCode 1 releases log a conflict on every start.)</p>
 <p><strong>Start OpenCode from the project root.</strong> <code>ctx</code> looks for <code>.context/</code>
 in the directory OpenCode was started in and does not search parent
 directories. Started from a subdirectory, OpenCode still finds the
@@ -2637,7 +2641,7 @@ so restart that: <code>opencode service restart</code>.</p>
 </tr>
 <tr>
 <td>Setup says "OpenCode version not detected"</td>
-<td><code>opencode</code> was not on <code>PATH</code> when setup ran, or <code>opencode --version</code> printed no version</td>
+<td><code>opencode</code> was not on <code>PATH</code> when setup ran, or <code>opencode --version</code> printed no version; the line above it gives the error when the command failed</td>
 <td>Set <code>CTX_OPENCODE_MAJOR</code> to <code>1</code> or <code>2</code> and re-run setup</td>
 </tr>
 </tbody>

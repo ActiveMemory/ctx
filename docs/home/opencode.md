@@ -79,7 +79,8 @@ deploys the plugin for the OpenCode you have installed. It runs
 If setup cannot detect the version (`opencode` is not on your `PATH`,
 or `opencode --version` prints no version), `ctx` keeps the OpenCode 2
 plugin when this project already has it and otherwise assumes
-OpenCode 1. It says which. Set `CTX_OPENCODE_MAJOR` to choose
+OpenCode 1. It says which, and when `opencode --version` itself
+failed it prints the error first. Set `CTX_OPENCODE_MAJOR` to choose
 explicitly:
 
 ```bash
@@ -96,8 +97,11 @@ OpenCode 1 works the same way.
 The MCP entry needs no migration. Both OpenCode generations read the
 same global config, and `ctx` writes the entry in the shape both
 accept, so a machine can run OpenCode 1 and OpenCode 2 side by side.
-(OpenCode 1 rejects a config that contains OpenCode 2's `mcp.servers`
-container, so `ctx` never creates it.)
+(OpenCode 1 before 1.18.24 rejects a config that contains OpenCode 2's
+`mcp.servers` container, so `ctx` never creates it. If your config
+already has a `ctx` entry in that container, setup removes it and says
+so: the one `mcp.ctx` entry serves both, and a second copy makes newer
+OpenCode 1 releases log a conflict on every start.)
 
 **Start OpenCode from the project root.** `ctx` looks for `.context/`
 in the directory OpenCode was started in and does not search parent
@@ -262,7 +266,7 @@ so restart that: `opencode service restart`.
 | Plugin installed but no hooks fire | Flat-file vs. subdirectory discovery mismatch (OpenCode requires `.opencode/plugins/<name>.ts`, not a subfolder) | Verify the plugin is at `.opencode/plugins/ctx.ts`. Check with `opencode --print-logs --log-level DEBUG` |
 | `ctx agent` Markdown leaking into the TUI | BunShell command missing `.nothrow().quiet()` | Update to the latest plugin: `ctx setup opencode --write` and restart |
 | `opencode plugin list` shows the plugin with ID `-` (OpenCode 2) | An OpenCode 1 plugin deployed to OpenCode 2; the server log says "Plugin must export a default definition" | Re-run `ctx setup opencode --write` with OpenCode 2 on `PATH`, or with `CTX_OPENCODE_MAJOR=2` |
-| Setup says "OpenCode version not detected" | `opencode` was not on `PATH` when setup ran, or `opencode --version` printed no version | Set `CTX_OPENCODE_MAJOR` to `1` or `2` and re-run setup |
+| Setup says "OpenCode version not detected" | `opencode` was not on `PATH` when setup ran, or `opencode --version` printed no version; the line above it gives the error when the command failed | Set `CTX_OPENCODE_MAJOR` to `1` or `2` and re-run setup |
 
 ## Verify It Works
 

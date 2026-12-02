@@ -77,6 +77,13 @@ The first output line says which and how:
   OpenCode version not detected: assuming 1.x (set CTX_OPENCODE_MAJOR=2 to target OpenCode 2)
 ```
 
+When `opencode --version` could not be run or failed, a line with the
+error comes first:
+
+```text
+  opencode --version gave no version: exec: "opencode": executable file not found in $PATH
+```
+
 See [`ctx` for OpenCode](../home/opencode.md#opencode-1-and-opencode-2).
 
 **Examples**:
