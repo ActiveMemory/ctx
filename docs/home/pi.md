@@ -97,6 +97,10 @@ file inventory.
 Pi intentionally has no built-in MCP, so there is no MCP server to
 register; the extension is the lifecycle channel.
 
+The extension runs the first `ctx` it finds in the absolute
+directories of your `PATH`, never a `ctx` file that happens to sit in
+the project directory.
+
 ### What Is *Not* Included
 
 Dangerous-command blocking is Claude Code-specific and is not part of
@@ -141,6 +145,7 @@ extensions can be hot-reloaded with `/reload`; a restart always works.
 |---------|-------|-----|
 | Extension installed but nothing fires | Project not trusted | Trust the project when prompted; check `defaultProjectTrust` in Pi settings |
 | `ctx` commands resolve to the wrong project | Pi launched outside the project root | Launch `pi` from the project root |
+| Extension loads but no `ctx` call happens | `ctx` is not in a directory on the `PATH` Pi was started with | Put `ctx` on your `PATH` and restart Pi |
 | Extension not loading at all | Wrong location | Verify the extension is at `.pi/extensions/ctx.ts` (flat top-level file) |
 
 ## Verify It Works

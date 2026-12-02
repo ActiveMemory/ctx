@@ -2296,14 +2296,19 @@ OpenCode 1 releases log a conflict on every start.)</p>
 in the directory OpenCode was started in and does not search parent
 directories. Started from a subdirectory, OpenCode still finds the
 plugin, but every <code>ctx</code> call fails and the integration does nothing.</p>
-<p><strong>How the OpenCode 2 plugin finds <code>ctx</code>.</strong> OpenCode 2's background
+<p><strong>How the plugins find <code>ctx</code>.</strong> OpenCode 2's background
 service keeps the <code>PATH</code> it was started with, so the plugin does not
 rely on it. It runs the same <code>ctx</code> binary as the MCP entry, whose
 absolute path setup wrote, and falls back to the service's <code>PATH</code> only
 when that entry is missing, disabled, does not start <code>ctx</code> directly,
 or points at a file that is gone. If you move <code>ctx</code>, re-run
 <code>ctx setup opencode --write</code> to refresh the entry; the running service
-picks the change up.</p>
+picks the change up. The OpenCode 1 plugin uses the first <code>ctx</code> in
+the absolute directories of your <code>PATH</code>. Neither plugin ever runs a
+<code>ctx</code> file that happens to sit in the project directory.</p>
+<p>The agent's own shell is separate: commands the agent types, such as
+the <code>ctx hook pause</code> behind <code>/ctx-pause</code>, need <code>ctx</code> on your <code>PATH</code>
+as with any other agent.</p>
 <h3 id="what-gets-created">What Gets Created<a class="headerlink" href="#what-gets-created" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

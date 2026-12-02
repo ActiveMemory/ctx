@@ -108,14 +108,20 @@ in the directory OpenCode was started in and does not search parent
 directories. Started from a subdirectory, OpenCode still finds the
 plugin, but every `ctx` call fails and the integration does nothing.
 
-**How the OpenCode 2 plugin finds `ctx`.** OpenCode 2's background
+**How the plugins find `ctx`.** OpenCode 2's background
 service keeps the `PATH` it was started with, so the plugin does not
 rely on it. It runs the same `ctx` binary as the MCP entry, whose
 absolute path setup wrote, and falls back to the service's `PATH` only
 when that entry is missing, disabled, does not start `ctx` directly,
 or points at a file that is gone. If you move `ctx`, re-run
 `ctx setup opencode --write` to refresh the entry; the running service
-picks the change up.
+picks the change up. The OpenCode 1 plugin uses the first `ctx` in
+the absolute directories of your `PATH`. Neither plugin ever runs a
+`ctx` file that happens to sit in the project directory.
+
+The agent's own shell is separate: commands the agent types, such as
+the `ctx hook pause` behind `/ctx-pause`, need `ctx` on your `PATH`
+as with any other agent.
 
 ### What Gets Created
 
