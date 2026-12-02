@@ -1,4 +1,7 @@
-# OpenCode 2 Plugin: Run ctx by Absolute Path
+# Tool Plugins: Run ctx by Absolute Path
+
+Covers the OpenCode 2 plugin, the OpenCode 1 plugin and the Pi
+extension. (The file name predates the wider scope.)
 
 Follow-up to `specs/opencode-v2-compat.md`, which listed this as a
 non-goal. Raised in review of PR #211.
@@ -26,7 +29,12 @@ could run different binaries, or the hooks could find none:
    instruction entry.
 
 The first case is specific to OpenCode 2: OpenCode 1 and Pi are
-started from the user's shell and have its current PATH.
+started from the user's shell and have its current PATH. The second
+applies to all three, which all ran ctx by bare name with the
+project root as the working directory. It was confirmed live under
+OpenCode 2 on Windows (review of PR #213): with ctx on PATH and a
+decoy `ctx.exe` in the project root, the previous plugin ran the
+decoy for all four calls.
 
 ## Approach
 
@@ -45,6 +53,13 @@ each call, from two sources in order:
 2. **The absolute directories of PATH.** Used when the entry gives
    no usable binary. Relative PATH entries, and so the working
    directory, are skipped.
+
+**OpenCode 1 plugin and Pi extension.** Both use the PATH search
+alone (source 2). They have no stale-PATH problem to solve, and
+neither host offers a typed, read-only view of the ctx MCP entry.
+The OpenCode 1 plugin keeps running ctx through its BunShell, with
+the looked-up path and the arguments interpolated as separate
+words; the Pi extension keeps `execFile`.
 
 Rejected alternatives:
 
@@ -89,6 +104,7 @@ Rejected alternatives:
 | PATH unset or empty | Nothing is searched |
 | `ctx.exe` in the project root on Windows | Not run: only absolute paths are executed |
 | Relative PATH entry (`.`, `bin`) | Skipped |
+| OpenCode 1 plugin or Pi extension, ctx not on PATH | The call is skipped; there is no entry to fall back on |
 
 ### Validation Rules
 
@@ -114,7 +130,11 @@ None. No CLI surface, config key or environment variable changes.
 | File | Change |
 |------|--------|
 | `internal/assets/integrations/opencode/plugin-v2/index.ts` | Absolute-path lookup; MCP transform; `runCtx` takes the binary path |
-| `internal/cli/setup/core/opencode/v2_test.go` | Pin: transform registered, no bare-name `execFile` |
+| `internal/assets/integrations/opencode/plugin/index.ts` | PATH search; BunShell calls take the looked-up path |
+| `internal/assets/integrations/pi/extension/ctx.ts` | PATH search; `execFile` takes the looked-up path |
+| `internal/cli/setup/core/opencode/v2_test.go` | Pins for both OpenCode plugins |
+| `internal/cli/setup/core/pi/deploy_test.go` | Pin for the Pi extension |
+| `docs/home/pi.md` | How the extension finds ctx |
 | `docs/home/opencode.md` | How the plugin finds ctx; troubleshooting row |
 | `tools/typecheck/opencode-v2/README.md` | SDK bump checklist item |
 | `specs/opencode-v2-compat.md` | Non-goal now points here |
@@ -139,9 +159,11 @@ None.
 
 ## Testing
 
-- Unit (Go): the embedded plugin registers `ctx.mcp.transform(`,
-  passes `execFile` the looked-up path, and contains no
-  `execFile("ctx"`. This pins the source text, not the lookup's
+- Unit (Go): the embedded OpenCode 2 plugin registers
+  `ctx.mcp.transform(`, passes `execFile` the looked-up path, and
+  contains no `execFile("ctx"`; the OpenCode 1 plugin contains no
+  BunShell command that starts with the bare name; the Pi extension
+  passes `execFile` the looked-up path. This pins the source text, not the lookup's
   behavior; there is no TypeScript test runner in the repo, so the
   behavior rests on the live checks below.
 - Type gate: `tools/typecheck/opencode-v2` checks the transform
@@ -167,16 +189,34 @@ None.
   - config rewritten to a different binary while the service ran:
     the next session's calls ran through the new binary without a
     restart.
-- Not verified live: Windows (no machine available). The
-  working-directory case rests on the plugin never passing a bare
-  name to `execFile`.
+- Live, Windows 11, OpenCode 2.4.3 (reviewer's run on PR #213,
+  logging `ctx.exe` copies as the entry's binary, on the service's
+  PATH and as a decoy in the project root): the previous plugin ran
+  the decoy for all four calls; this plugin ran the entry's binary;
+  with no entry it ran the PATH copy (variable spelled `Path`); with
+  neither it ran nothing and the decoy never ran. `access(X_OK)`
+  passes for an `.exe` under Bun.
+- Live, OpenCode 1.18.18 and 1.18.33 on macOS, with `.` first on
+  PATH and a decoy `ctx` in the project root (the POSIX stand-in for
+  the Windows lookup): the previous OpenCode 1 plugin ran the decoy
+  for every call; this one ran the real binary for bootstrap,
+  warm-up, `check-task-completion` after a write, `post-commit`
+  after a commit and the idle check, each exiting 0 with stdin from
+  `/dev/null`. (`opencode run` exits as the session goes idle and
+  can cut the idle hook short, with either plugin.)
+- Pi extension, through a Node harness that loads the extension and
+  fires its handlers (Pi itself was not installed): same decoy
+  setup; the previous extension ran the decoy for all four calls,
+  this one the real binary; with ctx nowhere on PATH it ran nothing.
+- Not verified live: the OpenCode 1 plugin and the Pi extension on
+  Windows, and the Pi extension inside Pi.
 
 ## Non-Goals
 
-- The OpenCode 1 plugin and the Pi extension. Both are started from
-  the user's shell, so the stale-PATH case does not apply; the
-  Windows working-directory case does and stays tracked in
-  `TASKS.md`.
+- The agent's own shell. It runs with the environment of the
+  client that sent the prompt, not the service's, so `ctx` typed by
+  the agent (for example by the `/ctx-pause` skill) still needs ctx
+  on the user's PATH, as with any other agent.
 - Changing what setup writes. The MCP entry is unchanged.
 - Resolving OpenCode's global config directory in setup (tracked
   separately). The plugin side no longer depends on it, because

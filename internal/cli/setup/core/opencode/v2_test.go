@@ -294,6 +294,29 @@ func TestEmbeddedPluginBinary(t *testing.T) {
 	}
 }
 
+// TestEmbeddedPluginBinary_V1 pins the same rule for the OpenCode 1
+// plugin, which runs ctx through BunShell: every command starts with
+// the path found on PATH, never with the bare name.
+func TestEmbeddedPluginBinary_V1(t *testing.T) {
+	v1, v1Err := agent.OpenCodePlugin(asset.DirIntegrationsOpenCodePlugin)
+	if v1Err != nil {
+		t.Fatalf("read v1 plugin: %v", v1Err)
+	}
+	src := string(v1[cfgHook.FileIndexTs])
+	for _, want := range []string{
+		"$`${bin} ${args}`",             // runs the looked-up path
+		"$`${bin} ${args} < /dev/null`", // hook calls, stdin closed
+		"isAbsolute(entry)",             // relative PATH entries are skipped
+	} {
+		if !strings.Contains(src, want) {
+			t.Errorf("v1 plugin missing %s", want)
+		}
+	}
+	if strings.Contains(src, "$`ctx ") {
+		t.Error("v1 plugin must not run ctx by bare name")
+	}
+}
+
 // TestEmbeddedPluginCompaction pins how each plugin keeps the ctx
 // context pointer across compaction. OpenCode 1 can only re-add it
 // on every compaction. OpenCode 2 stores it once as a session

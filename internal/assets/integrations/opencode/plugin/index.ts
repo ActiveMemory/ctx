@@ -27,6 +27,17 @@
 // non-zero exits, quiet keeps stdout/stderr in BunShell's buffer
 // instead of echoing to OpenCode's process stdout (which would
 // surface as visible noise in the TUI or agent context).
+// ctx binary: every ctx call runs an absolute path, never the bare
+// name. On Windows a bare name is looked up in the working directory
+// first, and these calls run in the project root, so a ctx.exe there
+// would run in place of the installed one. The path is the first ctx
+// in the absolute directories of PATH, looked up before each call;
+// relative PATH entries (and so the working directory) are skipped.
+// When ctx is not found the call is skipped, like any other failure.
+// (The OpenCode 2 plugin also reads the path from the ctx MCP entry,
+// because its background service can hold a stale PATH; OpenCode 1
+// is started from the user's shell and has the current one.
+// specs/opencode-v2-ctx-binary.md)
 // experimental.session.compacting pushes to output.context (does
 // NOT set output.prompt) so it composes additively with other
 // compaction-aware plugins like oh-my-openagent.
@@ -34,12 +45,42 @@
 // corresponding branch silently no-ops; verify against the
 // OpenCode plugin SDK type definitions when bumping.
 import type { Plugin } from "@opencode-ai/plugin"
+import { constants } from "node:fs"
+import { access, stat } from "node:fs/promises"
+import { delimiter, isAbsolute, join } from "node:path"
 
 const SHELL_TOOLS = new Set(["shell", "bash"])
 const EDIT_TOOLS = new Set(["edit", "write", "file_edit"])
 // Match `git commit` but not `git commit-tree` / `git commit-graph`.
 // The negative lookahead rejects `-` immediately after the boundary.
 const GIT_COMMIT_RE = /\bgit\s+commit\b(?!-)/
+// File name of the ctx binary, for the PATH search.
+const CTX_BINARY = process.platform === "win32" ? "ctx.exe" : "ctx"
+
+// isExecutableFile reports whether file exists, is a regular file and
+// passes the execute-permission check (which on Windows only confirms
+// that it exists). It never rejects.
+async function isExecutableFile(file: string): Promise<boolean> {
+  try {
+    if (!(await stat(file)).isFile()) return false
+    await access(file, constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+// findOnPath returns the first ctx binary in the absolute directories
+// of PATH, or undefined. Relative entries (and so the working
+// directory) are skipped.
+async function findOnPath(): Promise<string | undefined> {
+  for (const entry of (process.env.PATH ?? "").split(delimiter)) {
+    if (!isAbsolute(entry)) continue
+    const candidate = join(entry, CTX_BINARY)
+    if (await isExecutableFile(candidate)) return candidate
+  }
+  return undefined
+}
 
 // extractCommand pulls the shell command string out of a tool.execute.after
 // input. Today the OpenCode SDK's bash tool sends args as either a raw
@@ -58,30 +99,48 @@ function extractCommand(input: unknown): string {
 
 export default (async (ctx) => {
   const $ = ctx.$.cwd(ctx.directory)
+
+  // callCtx runs one ctx subcommand through the ctx binary found on
+  // PATH and resolves with its output, or undefined when ctx is not
+  // found. It never rejects.
+  const callCtx = async (args: string[]) => {
+    const bin = await findOnPath()
+    if (bin === undefined) return undefined
+    return $`${bin} ${args}`.nothrow().quiet()
+  }
+
+  // callCtxHook is callCtx for the stdin-reading `ctx system` hook
+  // subcommands: stdin comes from /dev/null.
+  const callCtxHook = async (args: string[]) => {
+    const bin = await findOnPath()
+    if (bin === undefined) return undefined
+    return $`${bin} ${args} < /dev/null`.nothrow().quiet()
+  }
+
   return {
     event: async ({ event }) => {
       if (event.type === "session.created") {
-        await $`ctx system bootstrap`.nothrow().quiet()
-        await $`ctx agent --budget 4000`.nothrow().quiet()
+        await callCtx(["system", "bootstrap"])
+        await callCtx(["agent", "--budget", "4000"])
       } else if (event.type === "session.idle") {
-        await $`ctx system check-persistence < /dev/null`.nothrow().quiet()
-        await $`ctx system check-task-completion < /dev/null`.nothrow().quiet()
+        await callCtxHook(["system", "check-persistence"])
+        await callCtxHook(["system", "check-task-completion"])
       }
     },
     "tool.execute.after": async (input, _output) => {
       if (SHELL_TOOLS.has(input.tool)) {
         const cmd = extractCommand(input.args)
         if (GIT_COMMIT_RE.test(cmd)) {
-          await $`ctx system post-commit < /dev/null`.nothrow().quiet()
+          await callCtxHook(["system", "post-commit"])
         }
       }
       if (EDIT_TOOLS.has(input.tool)) {
-        await $`ctx system check-task-completion < /dev/null`.nothrow().quiet()
+        await callCtxHook(["system", "check-task-completion"])
       }
     },
     "experimental.session.compacting": async (_input, output) => {
-      const result = await $`ctx system bootstrap`.nothrow().quiet()
-      if (result.exitCode === 0) {
+      const result = await callCtx(["system", "bootstrap"])
+      if (result !== undefined && result.exitCode === 0) {
         const text = result.stdout.toString().trim()
         if (text.length > 0) {
           output.context.push(`ctx context state (preserved across compaction):\n${text}`)
