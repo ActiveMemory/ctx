@@ -2656,7 +2656,7 @@ shipped.
 
 - [ ] Keep the Claude Code 'plugin installed but not enabled' warning out of non-Claude callers of ctx system bootstrap: the OpenCode 2 plugin stores bootstrap stdout as a standing session instruction. PR #211 review #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:f9fef40b #added:2026-12-01-081152
 
-- [ ] Run ctx from the OpenCode 1 plugin and the Pi extension by absolute path instead of bare name: on Windows a ctx.exe in the project root wins over PATH. (Both are started from the user's shell, so the stale-service-PATH case does not apply to them.) The OpenCode 2 plugin is done: specs/opencode-v2-ctx-binary.md. PR #211 review #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:f9fef40b #added:2026-12-01-081152
+- [x] Run ctx from the OpenCode 1 plugin and the Pi extension by absolute path instead of bare name: both search the absolute directories of PATH before each call, so a ctx.exe in the project root can no longer win on Windows. Spec: specs/opencode-v2-ctx-binary.md. PR #211 review #priority:low #session:45d47165 #branch:fix/opencode-v2-ctx-binary #added:2026-12-01-081152 #completed:2026-12-01
 
 - [x] Run ctx from the OpenCode 2 plugin by absolute path: the plugin reads the binary from the ctx MCP entry through a read-only MCP transform and falls back to the absolute directories of PATH. Spec: specs/opencode-v2-ctx-binary.md. PR #211 review #session:45d47165 #branch:fix/opencode-v2-ctx-binary #added:2026-12-01-081152 #completed:2026-12-01
 
