@@ -30,8 +30,30 @@ const (
 //   - installed: Major the binary reported; set only when source is
 //     sourceDetected
 //   - source: How the generation was chosen
+//   - probeErr: Why `opencode --version` gave no version; set only
+//     when source is sourceKept or sourceAssumed and the probe failed
 type resolution struct {
 	deploy    int
 	installed int
 	source    majorSource
+	probeErr  error
+}
+
+// merge is what mergeServer changed in a decoded opencode.json.
+//
+// Fields:
+//   - written: The legacy mcp.ctx entry was added or updated
+//   - duplicateRemoved: A ctx entry in OpenCode 2's mcp.servers
+//     container was removed
+type merge struct {
+	written          bool
+	duplicateRemoved bool
+}
+
+// changed reports whether the config must be rewritten.
+//
+// Returns:
+//   - bool: True when mergeServer altered the config
+func (m merge) changed() bool {
+	return m.written || m.duplicateRemoved
 }

@@ -104,7 +104,10 @@ Subagent sessions (those with a parent) are skipped by the prompt
 and idle hooks. Preparing each would cost a bootstrap, an entry and
 a warm-up per subagent, and their idle events would advance nudge
 counters meant to count the user's turns. Edits and commits a
-subagent makes still reach ctx through the tool hook.
+subagent makes still reach ctx through the tool hook. A forked
+session has no parent and is prepared like any other. An automation
+run that starts a subagent is created with a parent too, so the
+prompt and idle hooks skip it as well.
 
 On a session's first prompt the plugin runs `ctx system bootstrap`
 (capped at 5 s, because the prompt waits on it), writes the entry,
@@ -161,16 +164,24 @@ written. OpenCode 2 reads it through its legacy normalizer, and
 OpenCode 1 output is byte-for-byte what it was.
 
 Setup never creates OpenCode 2's native `mcp.servers` container.
-Both generations read the same global file, and OpenCode 1.18.18
-rejects the whole config ("Configuration is invalid") when the
-container is present, so writing it for OpenCode 2 would break
-OpenCode 1 on any machine that has both, or that rolls back.
+Both generations read the same global file, and OpenCode 1 before
+1.18.24 rejects the whole config ("Configuration is invalid") when
+the container is present, so writing it for OpenCode 2 would break
+those releases on any machine that has both, or that rolls back.
+(1.18.24 added a compatibility layer that lowers the container into
+the OpenCode 1 shape; the legacy entry is still the only shape every
+1.x reads.)
 
 If the user's config already has the container with a `ctx` entry in
-it, that entry is brought up to date alongside the legacy one:
-OpenCode 2 flags a legacy and a native entry that share a name and
-differ, and lets the native one win, so a stale native entry would
-otherwise pin an old binary path. A legacy server the user happens
+it, setup removes that entry and says so: `mcp.ctx` already serves
+both generations, and a second `ctx` entry beside it only causes
+trouble. OpenCode 2 flags a legacy and a native entry that share a
+name and differ, and lets the native one win, so a stale native
+entry would pin an old binary path. OpenCode 1.18.24 and later
+compare the raw objects and log a conflict on every config load even
+when the two agree (`enabled: true` against `disabled: false`). A
+container the removal leaves empty is removed as well, so it cannot
+trip an older OpenCode 1. A legacy server the user happens
 to have named `servers` (it carries a `type`) is recognized as a
 server, not as the container, and nothing is written into it. The
 user's other entries, in either shape, are untouched.
@@ -199,9 +210,10 @@ manual checks for an SDK bump.
 - **One MCP shape, the legacy one, for both generations.** An
   earlier draft wrote OpenCode 2's native `mcp.servers.ctx` and
   removed the legacy entry. Review showed, and a live OpenCode
-  1.18.18 confirmed, that OpenCode 1 rejects any config containing
-  `mcp.servers`, and the two generations share one global file. The
-  legacy shape is the only one both read. If upstream ever drops the
+  1.18.18 confirmed, that OpenCode 1 before 1.18.24 rejects any
+  config containing `mcp.servers`, and the two generations share one
+  global file. The legacy shape is the only one every release of
+  both reads. If upstream ever drops the
   legacy normalizer, moving to the native shape becomes its own
   change, made when OpenCode 1 support is dropped.
 - **Default to OpenCode 1 when nothing is detected and nothing is
@@ -254,6 +266,15 @@ arguments and stdin, and a free model that needs no credentials:
 - **OpenCode 1 and the native container**: a config holding only
   `mcp.servers.ctx` made OpenCode 1.18.18 fail with "Configuration
   is invalid ... mcp.servers", which is why setup never creates it.
+  OpenCode 1.18.33 (`opencode debug config`) accepts that config
+  through the compatibility layer 1.18.24 added, and resolves it to
+  `mcp.ctx`.
+- **Duplicate `ctx` entry**: with `mcp.ctx` and `mcp.servers.ctx`
+  both present and naming the same command, OpenCode 1.18.33 logged
+  "configuration compatibility diagnostic" for
+  `mcp.servers.ctx` on load. After setup ran on such a config
+  (it printed the removal line and left only `mcp.ctx`), 1.18.33
+  loaded it with no diagnostic and 1.18.18 listed the server.
 - **Session start**: the first session after a service restart (the
   plugin not yet loaded) ran `system bootstrap` once, then
   `agent --budget 4000`.

@@ -8,6 +8,7 @@ package opencode
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -80,25 +81,25 @@ func TestResolveMajor(t *testing.T) {
 		wantErr  bool
 	}{
 		{"detects opencode 2", "", "opencode v2.4.3", nil,
-			resolution{2, 2, sourceDetected}, false},
+			resolution{deploy: 2, installed: 2, source: sourceDetected}, false},
 		{"detects opencode 1", "", "1.18.18", nil,
-			resolution{1, 1, sourceDetected}, false},
+			resolution{deploy: 1, installed: 1, source: sourceDetected}, false},
 		{"future major deploys v2", "", "opencode v3.1.0", nil,
-			resolution{2, 3, sourceDetected}, false},
+			resolution{deploy: 2, installed: 3, source: sourceDetected}, false},
 		{"not on PATH", "", "", notFound,
-			resolution{1, 0, sourceAssumed}, false},
+			resolution{deploy: 1, source: sourceAssumed, probeErr: notFound}, false},
 		{"version printed before an error", "", "opencode v2.4.3\n", notFound,
-			resolution{2, 2, sourceDetected}, false},
+			resolution{deploy: 2, installed: 2, source: sourceDetected}, false},
 		{"preview build", "", "0.0.0-beta-17404", nil,
-			resolution{1, 0, sourceAssumed}, false},
+			resolution{deploy: 1, source: sourceAssumed}, false},
 		{"unparseable output", "", "dev build", nil,
-			resolution{1, 0, sourceAssumed}, false},
+			resolution{deploy: 1, source: sourceAssumed}, false},
 		{"override wins over probe", "2", "1.18.18", nil,
-			resolution{2, 0, sourceOverride}, false},
+			resolution{deploy: 2, source: sourceOverride}, false},
 		{"override trims space", " 1 ", "opencode v2.4.3", nil,
-			resolution{1, 0, sourceOverride}, false},
+			resolution{deploy: 1, source: sourceOverride}, false},
 		{"empty override is unset", "  ", "opencode v2.4.3", nil,
-			resolution{2, 2, sourceDetected}, false},
+			resolution{deploy: 2, installed: 2, source: sourceDetected}, false},
 		{"unsupported override", "3", "opencode v2.4.3", nil,
 			resolution{}, true},
 	}
@@ -135,15 +136,18 @@ func TestResolveMajor_KeepsExistingV2(t *testing.T) {
 	if err := deployPlugin(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV2); err != nil {
 		t.Fatalf("seed v2 plugin: %v", err)
 	}
-	stubProbe(t, "", errors.New("not found"))
+	notFound := errors.New("not found")
+	stubProbe(t, "", notFound)
 
 	got, err := resolveMajor()
 	if err != nil {
 		t.Fatalf("resolveMajor: %v", err)
 	}
-	want := resolution{cfgHook.OpenCodeMajorV2, 0, sourceKept}
-	if got != want {
-		t.Fatalf("resolveMajor() = %+v, want %+v", got, want)
+	want := resolution{deploy: cfgHook.OpenCodeMajorV2, source: sourceKept}
+	withCause := want
+	withCause.probeErr = notFound
+	if got != withCause {
+		t.Fatalf("resolveMajor() = %+v, want %+v", got, withCause)
 	}
 
 	// A preview build names no major, so the deployed plugin decides.
@@ -214,6 +218,13 @@ func TestDeploy_ReportsHowTheVersionWasChosen(t *testing.T) {
 			}
 			if !strings.Contains(buf.String(), tc.want) {
 				t.Fatalf("output missing %q:\n%s", tc.want, buf.String())
+			}
+			// A fallback after a failed probe says why the probe
+			// failed; a detection never prints that line.
+			const probeLine = "opencode --version gave no version: not found"
+			if got := strings.Contains(buf.String(), probeLine); got != (tc.probeErr != nil) {
+				t.Fatalf("probe-failure line present = %v, want %v:\n%s",
+					got, tc.probeErr != nil, buf.String())
 			}
 			assertDeployedPlugin(t, tc.tree)
 		})
@@ -336,9 +347,9 @@ func v2Servers(t *testing.T, parsed map[string]interface{}) map[string]interface
 }
 
 // TestEnsureMCPConfig_NeverCreatesNativeContainer pins the shape both
-// OpenCode generations can read. OpenCode 1 rejects the whole config
-// ("Configuration is invalid") when mcp.servers exists, and both
-// generations share this file.
+// OpenCode generations can read. OpenCode 1 before 1.18.24 rejects the
+// whole config ("Configuration is invalid") when mcp.servers exists,
+// and both generations share this file.
 func TestEnsureMCPConfig_NeverCreatesNativeContainer(t *testing.T) {
 	home := setOpenCodeHome(t)
 	if err := ensureMCPConfig(testCmd(&bytes.Buffer{})); err != nil {
@@ -354,12 +365,14 @@ func TestEnsureMCPConfig_NeverCreatesNativeContainer(t *testing.T) {
 	}
 }
 
-// TestEnsureMCPConfig_SyncsExistingNativeEntry covers a config that
-// already has OpenCode 2's container with a ctx entry in it: a stale
-// native entry beside a fresh legacy one is what OpenCode 2 flags as
-// a conflict (and the native one wins), so both are brought current.
-// The user's other servers, in either shape, are untouched.
-func TestEnsureMCPConfig_SyncsExistingNativeEntry(t *testing.T) {
+// TestEnsureMCPConfig_RemovesDuplicateNativeEntry covers a config that
+// already has OpenCode 2's container with a ctx entry in it. mcp.ctx
+// serves both generations, and a second ctx entry beside it makes
+// OpenCode 2 report a conflict when the two differ and OpenCode
+// 1.18.24+ log one on every load even when they agree. So the native
+// ctx entry is removed and setup says so. The user's other servers,
+// in either shape, are untouched.
+func TestEnsureMCPConfig_RemovesDuplicateNativeEntry(t *testing.T) {
 	home := setOpenCodeHome(t)
 	seed := `{
   "theme": "dark",
@@ -374,8 +387,12 @@ func TestEnsureMCPConfig_SyncsExistingNativeEntry(t *testing.T) {
 	if err := os.WriteFile(configPath(home), []byte(seed), 0o600); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	if err := ensureMCPConfig(testCmd(&bytes.Buffer{})); err != nil {
+	var first bytes.Buffer
+	if err := ensureMCPConfig(testCmd(&first)); err != nil {
 		t.Fatalf("ensureMCPConfig: %v", err)
+	}
+	if !strings.Contains(first.String(), "removed the duplicate mcp.servers.ctx") {
+		t.Fatalf("removal was not reported:\n%s", first.String())
 	}
 	parsed := readMCP(t, configPath(home))
 	mcp := parsed["mcp"].(map[string]interface{})
@@ -384,13 +401,8 @@ func TestEnsureMCPConfig_SyncsExistingNativeEntry(t *testing.T) {
 		t.Fatalf("mcp.ctx was not written: %v", mcp["ctx"])
 	}
 	servers := v2Servers(t, parsed)
-	native, _ := servers["ctx"].(map[string]interface{})
-	if !reflect.DeepEqual(native["command"], legacy["command"]) {
-		t.Fatalf("native command %v not synced to %v",
-			native["command"], legacy["command"])
-	}
-	if native["disabled"] != false {
-		t.Fatalf("native entry lost its shape: %v", native)
+	if _, has := servers["ctx"]; has {
+		t.Fatalf("native ctx entry was kept: %v", servers["ctx"])
 	}
 	wantGitHub := map[string]interface{}{
 		"type": "remote", "url": "https://example.invalid/mcp",
@@ -408,12 +420,53 @@ func TestEnsureMCPConfig_SyncsExistingNativeEntry(t *testing.T) {
 		t.Fatal("unrelated top-level key was not preserved")
 	}
 
-	var buf bytes.Buffer
-	if err := ensureMCPConfig(testCmd(&buf)); err != nil {
+	var second bytes.Buffer
+	if err := ensureMCPConfig(testCmd(&second)); err != nil {
 		t.Fatalf("second run: %v", err)
 	}
-	if !strings.Contains(buf.String(), "skipped") {
-		t.Fatalf("expected skipped output, got %q", buf.String())
+	if !strings.Contains(second.String(), "skipped") {
+		t.Fatalf("expected skipped output, got %q", second.String())
+	}
+}
+
+// TestEnsureMCPConfig_RemovesEmptiedNativeContainer covers a container
+// whose only entry was ctx's: left behind empty, mcp.servers would
+// still make OpenCode 1 before 1.18.24 reject the config, so it goes
+// with the entry. A current mcp.ctx beside it still counts as a
+// change, because the file must be rewritten.
+func TestEnsureMCPConfig_RemovesEmptiedNativeContainer(t *testing.T) {
+	home := setOpenCodeHome(t)
+	if err := ensureMCPConfig(testCmd(&bytes.Buffer{})); err != nil {
+		t.Fatalf("seed run: %v", err)
+	}
+	parsed := readMCP(t, configPath(home))
+	mcp := parsed["mcp"].(map[string]interface{})
+	mcp["servers"] = map[string]interface{}{
+		"ctx": map[string]interface{}{
+			"type": "local", "command": []string{"/old/ctx"}, "disabled": false,
+		},
+	}
+	seed, marshalErr := json.Marshal(parsed)
+	if marshalErr != nil {
+		t.Fatalf("marshal seed: %v", marshalErr)
+	}
+	if err := os.WriteFile(configPath(home), seed, 0o600); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	var buf bytes.Buffer
+	if err := ensureMCPConfig(testCmd(&buf)); err != nil {
+		t.Fatalf("ensureMCPConfig: %v", err)
+	}
+	if !strings.Contains(buf.String(), "removed the duplicate mcp.servers.ctx") {
+		t.Fatalf("removal was not reported:\n%s", buf.String())
+	}
+	after := readMCP(t, configPath(home))["mcp"].(map[string]interface{})
+	if _, has := after["servers"]; has {
+		t.Fatalf("emptied mcp.servers was kept: %v", after)
+	}
+	if _, has := after["ctx"]; !has {
+		t.Fatalf("mcp.ctx was lost: %v", after)
 	}
 }
 
@@ -486,7 +539,7 @@ func TestDeploy_V2Override(t *testing.T) {
 		t.Fatal("Deploy did not write the MCP entry")
 	}
 	if _, has := mcp["servers"]; has {
-		t.Fatal("Deploy created mcp.servers, which OpenCode 1 rejects")
+		t.Fatal("Deploy created mcp.servers, which older OpenCode 1 rejects")
 	}
 }
 

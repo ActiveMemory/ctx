@@ -137,6 +137,12 @@ const (
 	// DescKeyWriteHookOpenCodeVersionAssumed is the text key for write hook
 	// opencode version assumed messages.
 	DescKeyWriteHookOpenCodeVersionAssumed = "write.hook-opencode-version-assumed"
+	// DescKeyWriteHookOpenCodeVersionProbe is the text key for write hook
+	// opencode version probe failure messages.
+	DescKeyWriteHookOpenCodeVersionProbe = "write.hook-opencode-version-probe"
+	// DescKeyWriteHookOpenCodeMCPDuplicate is the text key for write hook
+	// opencode duplicate mcp entry messages.
+	DescKeyWriteHookOpenCodeMCPDuplicate = "write.hook-opencode-mcp-duplicate"
 	// DescKeyWriteHookPiCreated is the text key for write hook pi created
 	// messages.
 	DescKeyWriteHookPiCreated = "write.hook-pi-created"

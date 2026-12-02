@@ -152,9 +152,6 @@ const (
 	// under [KeyMCP] (mcp.servers.<name>). OpenCode 1 keys servers
 	// directly under [KeyMCP].
 	KeyOpenCodeServers = "servers"
-	// KeyDisabled is the OpenCode 2 MCP server flag; it replaces
-	// OpenCode 1's [KeyEnabled] with the opposite polarity.
-	KeyDisabled = "disabled"
 )
 
 // OpenCode major-version detection. OpenCode 2 cannot load OpenCode 1

@@ -105,11 +105,11 @@ func ensureMCPConfig(cmd *cobra.Command) error {
 		return readErr
 	}
 
-	changed, mergeErr := mergeServer(existing)
+	done, mergeErr := mergeServer(existing)
 	if mergeErr != nil {
 		return mergeErr
 	}
-	if !changed {
+	if !done.changed() {
 		writeSetup.InfoOpenCodeSkipped(cmd, target)
 		return nil
 	}
@@ -137,6 +137,9 @@ func ensureMCPConfig(cmd *cobra.Command) error {
 		return errFs.FileWrite(target, writeFileErr)
 	}
 	writeSetup.InfoOpenCodeCreated(cmd, target)
+	if done.duplicateRemoved {
+		writeSetup.InfoOpenCodeDuplicateRemoved(cmd)
+	}
 	return nil
 }
 
@@ -190,29 +193,34 @@ func nativeServers(config map[string]interface{}) map[string]interface{} {
 	return servers
 }
 
-// mergeServer sets the ctx server as mcp.<name> with "enabled": true,
-// the shape OpenCode 1 defines and OpenCode 2 still reads. Both
-// generations read this one file, and OpenCode 1 rejects the whole
-// config when it finds OpenCode 2's mcp.servers container, so setup
-// never creates that container.
+// mergeServer brings the ctx entry of a decoded opencode.json up to
+// date. ctx writes one shape, the legacy mcp.ctx entry, for both
+// OpenCode generations: OpenCode 2 reads it through its legacy
+// normalizer, both generations read this one file, and OpenCode 1
+// before 1.18.24 rejects the whole config when it finds OpenCode 2's
+// mcp.servers container, so setup never creates that container.
 //
 // When the user's config already has the container and a ctx entry
-// in it, that entry is brought up to date as well: OpenCode 2 flags a
-// legacy and a native entry that share a name and differ, and lets
-// the native one win. Every other entry is left alone.
+// in it, that entry is removed: mcp.ctx already serves both
+// generations, and a second entry beside it is at best a duplicate.
+// OpenCode 2 flags the pair when the two differ and lets the native
+// one win, and OpenCode 1.18.24 and later log a conflict on every
+// config load even when they agree. A container left empty by the
+// removal is removed too, so it cannot trip an older OpenCode 1.
+// Every other entry is left alone.
 //
 // Parameters:
 //   - config: Decoded opencode.json, updated in place
 //
 // Returns:
-//   - bool: False when every ctx entry was already current
+//   - merge: What changed
 //   - error: Non-nil if an entry cannot be marshaled for comparison
-func mergeServer(config map[string]interface{}) (bool, error) {
+func mergeServer(config map[string]interface{}) (merge, error) {
 	mcp, _ := config[cfgHook.KeyMCP].(map[string]interface{})
 	if mcp == nil {
 		mcp = make(map[string]interface{})
 	}
-	changed := false
+	var done merge
 
 	want := map[string]interface{}{
 		cfgHook.KeyType:    cfgHook.MCPServerType,
@@ -221,34 +229,26 @@ func mergeServer(config map[string]interface{}) (bool, error) {
 	}
 	same, cmpErr := sameJSON(mcp[mcpServer.Name], want)
 	if cmpErr != nil {
-		return false, cmpErr
+		return merge{}, cmpErr
 	}
 	if !same {
 		mcp[mcpServer.Name] = want
-		changed = true
+		done.written = true
 	}
 
 	native := nativeServers(config)
-	if current, has := native[mcpServer.Name]; has {
-		wantNative := map[string]interface{}{
-			cfgHook.KeyType:     cfgHook.MCPServerType,
-			cfgHook.KeyCommand:  launchCommand(),
-			cfgHook.KeyDisabled: false,
+	if _, has := native[mcpServer.Name]; has {
+		delete(native, mcpServer.Name)
+		if len(native) == 0 {
+			delete(mcp, cfgHook.KeyOpenCodeServers)
 		}
-		sameNative, nativeErr := sameJSON(current, wantNative)
-		if nativeErr != nil {
-			return false, nativeErr
-		}
-		if !sameNative {
-			native[mcpServer.Name] = wantNative
-			changed = true
-		}
+		done.duplicateRemoved = true
 	}
 
-	if changed {
+	if done.changed() {
 		config[cfgHook.KeyMCP] = mcp
 	}
-	return changed, nil
+	return done, nil
 }
 
 // sameJSON reports whether two decoded JSON values encode

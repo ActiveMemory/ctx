@@ -232,6 +232,10 @@ write.hook-opencode-version-kept:
   short: '  OpenCode version not detected: keeping the OpenCode %d plugin already deployed (set %s to choose)'
 write.hook-opencode-version-assumed:
   short: '  OpenCode version not detected: assuming 1.x (set %s=2 to target OpenCode 2)'
+write.hook-opencode-version-probe:
+  short: '  opencode --version gave no version: %v'
+write.hook-opencode-mcp-duplicate:
+  short: '  ○ removed the duplicate mcp.servers.ctx entry (mcp.ctx serves OpenCode 1 and 2)'
 write.hook-pi-created:
   short: '  ✓ %s'
 write.hook-pi-skipped:

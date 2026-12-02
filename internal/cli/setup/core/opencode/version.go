@@ -105,12 +105,12 @@ func resolveMajor() (resolution, error) {
 				errSetup.OpenCodeMajor(cfgHook.EnvOpenCodeMajor, raw)
 		}
 	}
-	// Acceptable discard: the output is parsed whether or not the
-	// probe reports an error, because a launcher can print the
-	// version and still exit non-zero or outlive the timeout. An
-	// error with no version in the output is "not detected", which
-	// the fallbacks below cover and reportMajor reports.
-	out, _ := probeVersion()
+	// The output is parsed whether or not the probe reports an
+	// error, because a launcher can print the version and still exit
+	// non-zero or outlive the timeout. An error with no version in
+	// the output is "not detected": the fallbacks below cover it and
+	// reportMajor prints the error, so the user sees why.
+	out, probeErr := probeVersion()
 	if installed, ok := parseMajor(out); ok {
 		return resolution{
 			deploy:    deployMajor(installed),
@@ -120,23 +120,31 @@ func resolveMajor() (resolution, error) {
 	}
 	if deployedPluginIsV2() {
 		return resolution{
-			deploy: cfgHook.OpenCodeMajorV2, source: sourceKept,
+			deploy:   cfgHook.OpenCodeMajorV2,
+			source:   sourceKept,
+			probeErr: probeErr,
 		}, nil
 	}
 	return resolution{
-		deploy: cfgHook.OpenCodeMajorV1, source: sourceAssumed,
+		deploy:   cfgHook.OpenCodeMajorV1,
+		source:   sourceAssumed,
+		probeErr: probeErr,
 	}, nil
 }
 
 // reportMajor tells the user which OpenCode generation setup is
 // deploying for and how it was chosen, so a fallback never looks
-// like a detection.
+// like a detection. When the version probe failed and a fallback
+// decided, the probe's error is printed first.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
 //   - chosen: What resolveMajor decided
 func reportMajor(cmd *cobra.Command, chosen resolution) {
 	env := cfgHook.EnvOpenCodeMajor
+	if chosen.probeErr != nil {
+		writeSetup.InfoOpenCodeProbeFailed(cmd, chosen.probeErr)
+	}
 	switch chosen.source {
 	case sourceOverride:
 		writeSetup.InfoOpenCodeVersionOverride(cmd, chosen.deploy, env)

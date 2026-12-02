@@ -273,6 +273,27 @@ func InfoOpenCodeVersionAssumed(cmd *cobra.Command, env string) {
 		desc.Text(text.DescKeyWriteHookOpenCodeVersionAssumed), env))
 }
 
+// InfoOpenCodeProbeFailed reports why `opencode --version` gave no
+// version, ahead of the line that says which fallback was used.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - cause: Error the version probe returned
+func InfoOpenCodeProbeFailed(cmd *cobra.Command, cause error) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookOpenCodeVersionProbe), cause))
+}
+
+// InfoOpenCodeDuplicateRemoved reports that setup removed a ctx
+// entry from OpenCode 2's mcp.servers container, because the legacy
+// mcp.ctx entry already serves both OpenCode generations.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+func InfoOpenCodeDuplicateRemoved(cmd *cobra.Command) {
+	cmd.Println(desc.Text(text.DescKeyWriteHookOpenCodeMCPDuplicate))
+}
+
 // InfoCodexCreated reports that a Codex integration file was created.
 //
 // Parameters:
