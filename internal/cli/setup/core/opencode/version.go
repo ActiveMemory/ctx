@@ -90,8 +90,9 @@ func deployMajor(major int) int {
 //   - error: Non-nil when the override names an unsupported version
 func resolveMajor() (resolution, error) {
 	// An empty override reads as unset, per the shell convention.
-	if raw := os.Getenv(cfgHook.EnvOpenCodeMajor); strings.TrimSpace(raw) != "" {
-		switch strings.TrimSpace(raw) {
+	raw := os.Getenv(cfgHook.EnvOpenCodeMajor)
+	if trimmed := strings.TrimSpace(raw); trimmed != "" {
+		switch trimmed {
 		case strconv.Itoa(cfgHook.OpenCodeMajorV1):
 			return resolution{
 				deploy: cfgHook.OpenCodeMajorV1, source: sourceOverride,
@@ -118,7 +119,7 @@ func resolveMajor() (resolution, error) {
 			source:    sourceDetected,
 		}, nil
 	}
-	if deployedPluginIsV2() {
+	if pluginV2Deployed() {
 		return resolution{
 			deploy:   cfgHook.OpenCodeMajorV2,
 			source:   sourceKept,

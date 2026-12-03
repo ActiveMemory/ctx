@@ -20,13 +20,14 @@ import (
 //
 // Parameters:
 //   - cmd: Cobra command for output
-//   - sessionID: Session ID from flag (empty to read from stdin)
+//   - sessionID: Session ID from flag (empty to resolve from stdin
+//     or environment)
 //
 // Returns:
 //   - error: Always nil
 func Run(cmd *cobra.Command, sessionID string) error {
 	if sessionID == "" {
-		sessionID = coreSession.ReadID(os.Stdin)
+		sessionID = coreSession.ResolveID(os.Stdin)
 	}
 	if pauseErr := nudge.Pause(sessionID); pauseErr != nil {
 		return pauseErr

@@ -31,10 +31,11 @@ func stdinWith(t *testing.T, content string) *os.File {
 	return f
 }
 
-// TestReadID_Order pins where a session id comes from. The
-// environment step is what keeps `ctx hook pause`, run by hand inside
-// OpenCode 2, on the id the OpenCode 2 plugin sends in its envelopes.
-func TestReadID_Order(t *testing.T) {
+// TestResolveID_Order pins where an interactive session id comes
+// from. The environment step keeps `ctx hook pause`, run by hand
+// inside OpenCode 2, on the id the OpenCode 2 plugin sends in its
+// envelopes.
+func TestResolveID_Order(t *testing.T) {
 	const envID = "ses_dd0794edaffedYFgsfK5SUu1nO"
 	cases := []struct {
 		name  string
@@ -49,10 +50,25 @@ func TestReadID_Order(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv(hook.EnvOpenCodeSessionID, tc.env)
-			if got := ReadID(stdinWith(t, tc.stdin)); got != tc.want {
-				t.Fatalf("ReadID() = %q, want %q", got, tc.want)
+			if got := ResolveID(stdinWith(t, tc.stdin)); got != tc.want {
+				t.Fatalf("ResolveID() = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// TestReadID_IgnoresEnv pins ReadID to the stdin envelope only, so
+// callers that gate on hook-supplied stdin (such as the
+// unknown-subcommand relay) do not fire on manual shell typos when
+// OPENCODE_SESSION_ID is set.
+func TestReadID_IgnoresEnv(t *testing.T) {
+	t.Setenv(hook.EnvOpenCodeSessionID, "ses_dd0794edaffedYFgsfK5SUu1nO")
+	if got := ReadID(stdinWith(t, "")); got != cfgSession.IDUnknown {
+		t.Fatalf("ReadID(empty) = %q, want %q", got, cfgSession.IDUnknown)
+	}
+	got := ReadID(stdinWith(t, `{"session_id":"abc"}`))
+	if got != "abc" {
+		t.Fatalf("ReadID(envelope) = %q, want \"abc\"", got)
 	}
 }
 

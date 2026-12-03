@@ -152,10 +152,14 @@ const (
 	// under [KeyMCP] (mcp.servers.<name>). OpenCode 1 keys servers
 	// directly under [KeyMCP].
 	KeyOpenCodeServers = "servers"
+	// EnvOpenCodeSessionID is the variable OpenCode 2 exports to the
+	// shell commands it runs, naming the session that ran them.
+	EnvOpenCodeSessionID = "OPENCODE_SESSION_ID"
 )
 
 // OpenCode major-version detection. OpenCode 2 cannot load OpenCode 1
-// plugins and nests MCP servers differently, so setup deploys per major.
+// plugins, so setup probes the installed major version to pick the
+// matching embedded plugin.
 const (
 	// BinOpenCode is the OpenCode CLI binary name probed on PATH.
 	BinOpenCode = "opencode"
@@ -170,9 +174,6 @@ const (
 	// "@opencode-ai/plugin". Setup reads it to tell which generation
 	// an earlier run deployed.
 	OpenCodeV2PluginImport = `"@opencode/plugin"`
-	// EnvOpenCodeSessionID is the variable OpenCode 2 exports to the
-	// shell commands it runs, naming the session that ran them.
-	EnvOpenCodeSessionID = "OPENCODE_SESSION_ID"
 	// OpenCodeMajorV1 is the OpenCode 1.x major version.
 	OpenCodeMajorV1 = 1
 	// OpenCodeMajorV2 is the OpenCode 2.x major version.

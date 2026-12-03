@@ -23,6 +23,9 @@
 //     [HookInput] regardless of which event fired.
 //   - **[ReadID]**: convenience; pulls just the
 //     session ID from the envelope.
+//   - **[ResolveID]**: resolves the session ID from the
+//     stdin envelope, falling back to the host session
+//     environment variable.
 //   - **[FormatContext](payload)**: formats a JSON
 //     payload as the canonical "context block" that
 //     hooks emit on stdout to inject content into the

@@ -107,7 +107,7 @@ func pluginTree(major int) string {
 	return asset.DirIntegrationsOpenCodePlugin
 }
 
-// deployedPluginIsV2 reports whether the plugin an earlier setup run
+// pluginV2Deployed reports whether the plugin an earlier setup run
 // deployed in this project is the OpenCode 2 one. A plugin that is
 // missing or unreadable is not evidence of one, so those errors read
 // as false.
@@ -115,7 +115,7 @@ func pluginTree(major int) string {
 // Returns:
 //   - bool: True when .opencode/plugins/ctx.ts imports the OpenCode 2
 //     plugin SDK
-func deployedPluginIsV2() bool {
+func pluginV2Deployed() bool {
 	target := filepath.Join(
 		cfgHook.DirOpenCode,
 		cfgHook.DirOpenCodePlugins,

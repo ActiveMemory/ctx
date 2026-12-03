@@ -105,6 +105,7 @@ func TestResolveMajor(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			withTempProjectDir(t)
 			setOpenCodeHome(t)
 			t.Setenv(cfgHook.EnvOpenCodeMajor, tc.env)
 			stubProbe(t, tc.probeOut, tc.probeErr)
@@ -248,7 +249,12 @@ func TestEmbeddedPluginShapes(t *testing.T) {
 	if !strings.Contains(v1Src, `"@opencode-ai/plugin"`) {
 		t.Error("v1 plugin must import @opencode-ai/plugin types")
 	}
-	for _, want := range []string{`"@opencode/plugin"`, `id: "ctx"`, "setup(ctx)"} {
+	if strings.Contains(v1Src, cfgHook.OpenCodeV2PluginImport) {
+		t.Error("v1 plugin must not import the v2 SDK")
+	}
+	for _, want := range []string{
+		cfgHook.OpenCodeV2PluginImport, `id: "ctx"`, "setup(ctx)",
+	} {
 		if !strings.Contains(v2Src, want) {
 			t.Errorf("v2 plugin missing %s", want)
 		}

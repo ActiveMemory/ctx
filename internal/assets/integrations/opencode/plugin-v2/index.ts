@@ -249,14 +249,19 @@ export default {
     const children = new Map<string, Promise<boolean>>()
 
     // isChild reports whether a session is a subagent's. A failed
-    // lookup reads as "not a child", so the session is still served.
+    // lookup is forgotten so a transient service error does not stick
+    // for the rest of the session, and reads as "not a child" so the
+    // session is still served.
     const isChild = (sessionID: string): Promise<boolean> => {
       const known = children.get(sessionID)
       if (known) return known
       const lookup = ctx.session
         .get({ sessionID })
         .then((session) => Boolean(session.parentID))
-        .catch(() => false)
+        .catch(() => {
+          children.delete(sessionID)
+          return false
+        })
       children.set(sessionID, lookup)
       return lookup
     }

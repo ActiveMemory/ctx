@@ -237,8 +237,8 @@ func InfoOpenCodeVersion(cmd *cobra.Command, installed, deploy int) {
 }
 
 // InfoOpenCodeVersionKept reports that the OpenCode version could
-// not be detected and setup kept the generation an earlier run left
-// in the global config.
+// not be detected and setup kept the generation of the plugin
+// already deployed in the project.
 //
 // Parameters:
 //   - cmd: Cobra command for output
