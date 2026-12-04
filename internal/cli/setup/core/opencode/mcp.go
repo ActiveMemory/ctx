@@ -78,12 +78,12 @@ func globalConfigPath() (string, error) {
 }
 
 // ensureMCPConfig registers the ctx MCP server in the OpenCode
-// global config file (~/.config/opencode/opencode.json).
+// global config, merging with whatever the file already holds.
 //
-// Merge-safe: reads existing config, adds or updates the ctx
-// server under the "mcp" key, writes back, and preserves all
-// unrelated config keys. Treats a missing or empty file as "no
-// existing config" rather than an error.
+// Both OpenCode generations read the same file, so the entry is
+// written in the one shape both accept (see mergeServer). An existing
+// file keeps its permissions: the config can hold tokens, and a user
+// who made it private must find it private after the rewrite.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
@@ -100,49 +100,20 @@ func ensureMCPConfig(cmd *cobra.Command) error {
 		return validateErr
 	}
 
-	existing := make(map[string]interface{})
-	data, readErr := ctxIo.SafeReadUserFile(target)
-	if readErr == nil {
-		if len(bytes.TrimSpace(data)) > 0 {
-			if jErr := json.Unmarshal(data, &existing); jErr != nil {
-				return errSetup.MarshalConfig(jErr)
-			}
-		}
-	} else if !os.IsNotExist(readErr) {
-		return errFs.FileRead(target, readErr)
+	existing, readErr := readConfig(target)
+	if readErr != nil {
+		return readErr
 	}
 
-	servers, _ := existing[cfgHook.KeyMCP].(map[string]interface{})
-	if servers == nil {
-		servers = make(map[string]interface{})
+	done, mergeErr := mergeServer(existing)
+	if mergeErr != nil {
+		return mergeErr
+	}
+	if !done.changed() {
+		writeSetup.InfoOpenCodeSkipped(cmd, target)
+		return nil
 	}
 
-	newServer := map[string]interface{}{
-		cfgHook.KeyType:    cfgHook.MCPServerType,
-		cfgHook.KeyCommand: launchCommand(),
-		cfgHook.KeyEnabled: true,
-	}
-	if existingServer, ok := servers[mcpServer.Name]; ok {
-		if existingMap, mapOK := existingServer.(map[string]interface{}); mapOK {
-			current, marshalErr := json.Marshal(existingMap)
-			if marshalErr != nil {
-				return errSetup.MarshalConfig(marshalErr)
-			}
-			expected, marshalErr := json.Marshal(newServer)
-			if marshalErr != nil {
-				return errSetup.MarshalConfig(marshalErr)
-			}
-			if bytes.Equal(current, expected) {
-				writeSetup.InfoOpenCodeSkipped(cmd, target)
-				return nil
-			}
-		}
-	}
-
-	servers[mcpServer.Name] = newServer
-	existing[cfgHook.KeyMCP] = servers
-
-	// Ensure the directory exists.
 	dir := filepath.Dir(target)
 	if mkErr := ctxIo.SafeMkdirAll(dir, fs.PermExec); mkErr != nil {
 		return errFs.Mkdir(dir, mkErr)
@@ -156,11 +127,152 @@ func ensureMCPConfig(cmd *cobra.Command) error {
 	}
 	out = append(out, token.NewlineLF...)
 
+	perm := os.FileMode(fs.PermFile)
+	if info, statErr := os.Stat(target); statErr == nil {
+		perm = info.Mode().Perm()
+	}
 	if writeFileErr := ctxIo.SafeWriteFileAtomic(
-		target, out, fs.PermFile,
+		target, out, perm,
 	); writeFileErr != nil {
 		return errFs.FileWrite(target, writeFileErr)
 	}
 	writeSetup.InfoOpenCodeCreated(cmd, target)
+	if done.duplicateRemoved {
+		writeSetup.InfoOpenCodeDuplicateRemoved(cmd)
+	}
 	return nil
+}
+
+// readConfig decodes the OpenCode config at target. A missing or
+// empty file decodes to an empty object.
+//
+// Parameters:
+//   - target: Path to opencode.json
+//
+// Returns:
+//   - map[string]interface{}: Decoded config, never nil on success
+//   - error: Non-nil if the file cannot be read or is not JSON
+func readConfig(target string) (map[string]interface{}, error) {
+	config := make(map[string]interface{})
+	data, readErr := ctxIo.SafeReadUserFile(target)
+	if readErr != nil {
+		if os.IsNotExist(readErr) {
+			return config, nil
+		}
+		return nil, errFs.FileRead(target, readErr)
+	}
+	if len(bytes.TrimSpace(data)) == 0 {
+		return config, nil
+	}
+	if jErr := json.Unmarshal(data, &config); jErr != nil {
+		return nil, errSetup.MarshalConfig(jErr)
+	}
+	if config == nil {
+		// The file held a literal JSON null.
+		config = make(map[string]interface{})
+	}
+	return config, nil
+}
+
+// nativeServers returns OpenCode 2's mcp.servers container, or nil
+// when the config has none. A legacy server that happens to be named
+// "servers" is not the container: a server carries a string "type",
+// the container does not.
+//
+// Parameters:
+//   - config: Decoded opencode.json
+//
+// Returns:
+//   - map[string]interface{}: The container, or nil
+func nativeServers(config map[string]interface{}) map[string]interface{} {
+	mcp, _ := config[cfgHook.KeyMCP].(map[string]interface{})
+	servers, _ := mcp[cfgHook.KeyOpenCodeServers].(map[string]interface{})
+	if _, isServer := servers[cfgHook.KeyType].(string); isServer {
+		return nil
+	}
+	return servers
+}
+
+// mergeServer brings the ctx entry of a decoded opencode.json up to
+// date. ctx writes one shape, the legacy mcp.ctx entry, for both
+// OpenCode generations: OpenCode 2 reads it through its legacy
+// normalizer, both generations read this one file, and OpenCode 1
+// before 1.18.24 rejects the whole config when it finds OpenCode 2's
+// mcp.servers container, so setup never creates that container.
+//
+// When the user's config already has the container and a ctx entry
+// in it, that entry is removed: mcp.ctx already serves both
+// generations, and a second entry beside it is at best a duplicate.
+// OpenCode 2 flags the pair when the two differ and lets the native
+// one win, and OpenCode 1.18.24 and later log a conflict on every
+// config load even when they agree. A container left empty by the
+// removal is removed too, so it cannot trip an older OpenCode 1.
+// Every other entry is left alone.
+//
+// Parameters:
+//   - config: Decoded opencode.json, updated in place
+//
+// Returns:
+//   - merge: What changed
+//   - error: Non-nil if an entry cannot be marshaled for comparison
+func mergeServer(config map[string]interface{}) (merge, error) {
+	mcp, _ := config[cfgHook.KeyMCP].(map[string]interface{})
+	if mcp == nil {
+		mcp = make(map[string]interface{})
+	}
+	var done merge
+
+	want := map[string]interface{}{
+		cfgHook.KeyType:    cfgHook.MCPServerType,
+		cfgHook.KeyCommand: launchCommand(),
+		cfgHook.KeyEnabled: true,
+	}
+	same, cmpErr := sameJSON(mcp[mcpServer.Name], want)
+	if cmpErr != nil {
+		return merge{}, cmpErr
+	}
+	if !same {
+		mcp[mcpServer.Name] = want
+		done.written = true
+	}
+
+	native := nativeServers(config)
+	if _, has := native[mcpServer.Name]; has {
+		delete(native, mcpServer.Name)
+		if len(native) == 0 {
+			delete(mcp, cfgHook.KeyOpenCodeServers)
+		}
+		done.duplicateRemoved = true
+	}
+
+	if done.changed() {
+		config[cfgHook.KeyMCP] = mcp
+	}
+	return done, nil
+}
+
+// sameJSON reports whether two decoded JSON values encode
+// identically. Encoding normalizes the []interface{} a decoder
+// produces against the []string setup builds.
+//
+// Parameters:
+//   - current: Existing value; nil when absent
+//   - want: Value setup would write
+//
+// Returns:
+//   - bool: True when both encode to the same bytes
+//   - error: Non-nil if either value cannot be marshaled
+func sameJSON(current, want interface{}) (bool, error) {
+	if current == nil {
+		return false, nil
+	}
+	a, aErr := json.Marshal(current)
+	if aErr != nil {
+		return false, errSetup.MarshalConfig(aErr)
+	}
+	b, bErr := json.Marshal(want)
+	if bErr != nil {
+		return false, errSetup.MarshalConfig(bErr)
+	}
+	return bytes.Equal(a, b), nil
 }

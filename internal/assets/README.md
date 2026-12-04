@@ -118,7 +118,8 @@ subtree. Moving assets out of this tree without also moving
 | `integrations/copilot/*.md`                  | Markdown               | GitHub Copilot                | repo instructions                         |
 | `integrations/copilot-cli/*.{json,md}`       | JSON + Markdown        | Copilot CLI                   | hook config + instructions                |
 | `integrations/copilot-cli/skills/*/SKILL.md` | Markdown + frontmatter | Copilot CLI skills            | skill registry                            |
-| `integrations/opencode/plugin/index.ts`      | TypeScript             | OpenCode (Bun)                | `.opencode/plugins/ctx.ts`                |
+| `integrations/opencode/plugin/index.ts`      | TypeScript             | OpenCode 1 (Bun)              | `.opencode/plugins/ctx.ts`                |
+| `integrations/opencode/plugin-v2/index.ts`   | TypeScript             | OpenCode 2                    | `.opencode/plugins/ctx.ts`                |
 | `integrations/opencode/skills/*/SKILL.md`    | Markdown + frontmatter | OpenCode skills               | skill registry                            |
 
 The `read/` subtree under this directory is **not** an embedded
@@ -222,7 +223,7 @@ them are not the same:
 | Release pipeline | `release.yml` (`./hack/build-all.sh`) | manual `vsce publish` |
 | Version | pinned to the ctx release that compiled them | independent `version` in `package.json` |
 | Update reaches user via | ctx binary upgrade | VS Code extension update |
-| CI gate today | `typecheck-opencode-plugin` (embedded TS only) | `vscode-extension` (build + production tsc) |
+| CI gate today | `typecheck-opencode-plugin`, `typecheck-opencode-v2-plugin` (embedded TS only) | `vscode-extension` (build + production tsc) |
 | Lives in repo at | `internal/assets/...` | `editors/<editor-name>/...` |
 
 If you are adding a new harness, decide which model it follows

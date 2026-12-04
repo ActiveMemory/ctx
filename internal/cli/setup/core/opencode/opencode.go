@@ -29,6 +29,10 @@ import (
 //
 // Refreshes stale managed files and skips ones that already match.
 //
+// The plugin differs between OpenCode 1 and OpenCode 2, so Deploy
+// first resolves which major to target (see resolveMajor); the MCP
+// entry, skills and AGENTS.md are the same for both.
+//
 // Parameters:
 //   - cmd: Cobra command for output messages
 //
@@ -36,7 +40,14 @@ import (
 //   - error: Non-nil if plugin deployment fails (other errors are
 //     warned but do not halt deployment)
 func Deploy(cmd *cobra.Command) error {
-	if pluginErr := deployPlugin(cmd); pluginErr != nil {
+	chosen, majorErr := resolveMajor()
+	if majorErr != nil {
+		return majorErr
+	}
+	reportMajor(cmd, chosen)
+	major := chosen.deploy
+
+	if pluginErr := deployPlugin(cmd, major); pluginErr != nil {
 		return pluginErr
 	}
 

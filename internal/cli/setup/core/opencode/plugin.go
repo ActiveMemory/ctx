@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/agent"
+	"github.com/ActiveMemory/ctx/internal/config/asset"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
@@ -34,12 +35,18 @@ import (
 // host runtime provides the plugin context, so no runtime
 // dependency tree is needed.
 //
+// OpenCode 2 cannot load the OpenCode 1 plugin shape, so major
+// selects the embedded tree; both deploy to the same target path,
+// which is also what lets an upgraded user's re-run of setup replace
+// the OpenCode 1 plugin with the OpenCode 2 one in place.
+//
 // Parameters:
 //   - cmd: Cobra command for output messages
+//   - major: OpenCode major version to deploy for (from resolveMajor)
 //
 // Returns:
 //   - error: Non-nil if directory creation or file write fails
-func deployPlugin(cmd *cobra.Command) error {
+func deployPlugin(cmd *cobra.Command, major int) error {
 	pluginDir := filepath.Join(
 		cfgHook.DirOpenCode,
 		cfgHook.DirOpenCodePlugins,
@@ -51,7 +58,7 @@ func deployPlugin(cmd *cobra.Command) error {
 		return validateErr
 	}
 
-	files, readErr := agent.OpenCodePlugin()
+	files, readErr := agent.OpenCodePlugin(pluginTree(major))
 	if readErr != nil {
 		return readErr
 	}
@@ -83,4 +90,40 @@ func deployPlugin(cmd *cobra.Command) error {
 	writeSetup.InfoOpenCodeCreated(cmd, target)
 
 	return nil
+}
+
+// pluginTree returns the embedded plugin tree for an OpenCode major
+// version.
+//
+// Parameters:
+//   - major: cfgHook.OpenCodeMajorV1 or cfgHook.OpenCodeMajorV2
+//
+// Returns:
+//   - string: Embedded asset directory holding that major's plugin
+func pluginTree(major int) string {
+	if major == cfgHook.OpenCodeMajorV2 {
+		return asset.DirIntegrationsOpenCodePluginV2
+	}
+	return asset.DirIntegrationsOpenCodePlugin
+}
+
+// pluginV2Deployed reports whether the plugin an earlier setup run
+// deployed in this project is the OpenCode 2 one. A plugin that is
+// missing or unreadable is not evidence of one, so those errors read
+// as false.
+//
+// Returns:
+//   - bool: True when .opencode/plugins/ctx.ts imports the OpenCode 2
+//     plugin SDK
+func pluginV2Deployed() bool {
+	target := filepath.Join(
+		cfgHook.DirOpenCode,
+		cfgHook.DirOpenCodePlugins,
+		cfgHook.FileOpenCodePluginDeploy,
+	)
+	content, readErr := ctxIo.SafeReadUserFile(target)
+	if readErr != nil {
+		return false
+	}
+	return bytes.Contains(content, []byte(cfgHook.OpenCodeV2PluginImport))
 }

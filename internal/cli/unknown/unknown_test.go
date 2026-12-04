@@ -52,6 +52,7 @@ func tempStdin(t *testing.T, content string) *os.File {
 }
 
 func TestHandleSystemUnknownEmitsBoxSilencesUsageAndErrors(t *testing.T) {
+	t.Setenv(hook.EnvOpenCodeSessionID, "")
 	cmd := &cobra.Command{Use: "system"}
 	var out bytes.Buffer
 	cmd.SetOut(&out)
@@ -63,7 +64,10 @@ func TestHandleSystemUnknownEmitsBoxSilencesUsageAndErrors(t *testing.T) {
 	})()
 
 	// Empty stdin → no session → relay leg must be skipped.
-	err := handle(cmd, []string{"check-anchor-drift"}, tempStdin(t, ""), SystemConfig)
+	err := handle(
+		cmd, []string{"check-anchor-drift"},
+		tempStdin(t, ""), SystemConfig,
+	)
 	if err == nil {
 		t.Fatal("want non-nil error for an unknown subcommand")
 	}
@@ -209,5 +213,28 @@ func TestHandleHookUnknownRelayRefUsesHookLabel(t *testing.T) {
 		gotRef.Variant != hook.VariantUnknownSubcommand {
 		t.Errorf("relay ref = %+v, want hook=%q variant=%q",
 			gotRef, hook.Hook, hook.VariantUnknownSubcommand)
+	}
+}
+
+func TestHandleSystemUnknownIgnoresOpenCodeSessionEnv(t *testing.T) {
+	t.Setenv(hook.EnvOpenCodeSessionID, "ses_dd0794edaffedYFgsfK5SUu1nO")
+	cmd := &cobra.Command{Use: "system"}
+	cmd.SetOut(&bytes.Buffer{})
+
+	called := false
+	defer stubRelay(func(string, string, *entity.TemplateRef) error {
+		called = true
+		return nil
+	})()
+
+	err := handle(
+		cmd, []string{"check-anchor-drift"},
+		tempStdin(t, ""), SystemConfig,
+	)
+	if err == nil {
+		t.Fatal("want non-nil error for an unknown subcommand")
+	}
+	if called {
+		t.Error("relay must be skipped when stdin carries no session")
 	}
 }

@@ -82,3 +82,18 @@ func MissingEmbeddedAsset(name string) error {
 		desc.Text(text.DescKeyErrSetupMissingEmbeddedAsset), name,
 	)
 }
+
+// OpenCodeMajor returns an error for an OpenCode major-version
+// override that names a version setup cannot deploy for.
+//
+// Parameters:
+//   - env: the override environment variable name
+//   - value: the rejected value
+//
+// Returns:
+//   - error: "unsupported <env> value "<value>": want 1 or 2"
+func OpenCodeMajor(env, value string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSetupOpenCodeMajor), env, value,
+	)
+}

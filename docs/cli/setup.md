@@ -63,6 +63,29 @@ deploys `AGENTS.md` only. Either way, the hooks do not run until you
 trust them: start `codex`, run `/hooks`, and trust the `ctx` entries.
 See [`ctx` for Codex](../home/codex.md).
 
+`ctx setup opencode` deploys the plugin for the OpenCode generation
+it finds, because OpenCode 2 cannot load OpenCode 1 plugins. It
+picks, in order: the `CTX_OPENCODE_MAJOR` environment variable (`1`
+or `2`); the version `opencode --version` reports; an OpenCode 2
+plugin an earlier run deployed in this project; and last OpenCode 1.
+The first output line says which and how:
+
+```text
+  OpenCode 2.x detected: deploying the OpenCode 2 plugin
+  OpenCode 2.x selected by CTX_OPENCODE_MAJOR
+  OpenCode version not detected: keeping the OpenCode 2 plugin already deployed (set CTX_OPENCODE_MAJOR to choose)
+  OpenCode version not detected: assuming 1.x (set CTX_OPENCODE_MAJOR=2 to target OpenCode 2)
+```
+
+When `opencode --version` could not be run or failed, a line with the
+error comes first:
+
+```text
+  opencode --version gave no version: exec: "opencode": executable file not found in $PATH
+```
+
+See [`ctx` for OpenCode](../home/opencode.md#opencode-1-and-opencode-2).
+
 **Examples**:
 
 ```bash

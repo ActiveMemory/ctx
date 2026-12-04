@@ -23,9 +23,9 @@ import (
 
 // Run executes the prune logic.
 //
-// Scans the state directory for session-scoped files (identified by UUID
-// patterns) older than the given number of days and removes them. Global
-// state files (non-UUID) are preserved. Supports dry-run mode.
+// Scans the state directory for session-scoped files (those carrying
+// a session ID) older than the given number of days and removes them.
+// Global state files are preserved. Supports dry-run mode.
 //
 // Parameters:
 //   - cmd: Cobra command for output
@@ -56,8 +56,8 @@ func Run(cmd *cobra.Command, days int, dryRun bool) error {
 
 		name := entry.Name()
 
-		// Only prune files with UUID session IDs
-		if !regex.UUID.MatchString(name) {
+		// Only prune files that carry a session ID
+		if !regex.SessionFileID.MatchString(name) {
 			preserved++
 			continue
 		}

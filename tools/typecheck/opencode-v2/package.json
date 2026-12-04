@@ -1,0 +1,13 @@
+{
+  "name": "ctx-opencode-v2-plugin-typecheck",
+  "private": true,
+  "description": "Type-check gate for the embedded OpenCode 2 plugin at internal/assets/integrations/opencode/plugin-v2/index.ts. Not published; not embedded; CI-only dev tooling.",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.3",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}

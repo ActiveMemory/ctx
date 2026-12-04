@@ -985,7 +985,7 @@ pause:
     Pause all context nudge and reminder hooks for the current session.
     Security hooks (dangerous command blocking) and housekeeping hooks still fire.
 
-    The session ID is read from stdin JSON (same as hooks) or --session-id flag.
+    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
     Resume with: ctx hook resume
   short: Pause context hooks for this session
 permission:
@@ -1174,7 +1174,7 @@ resume:
   long: |-
     Resume context hooks after a pause. Silent no-op if not paused.
 
-    The session ID is read from stdin JSON (same as hooks) or --session-id flag.
+    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
   short: Resume context hooks for this session
 serve:
   long: |-
@@ -1533,7 +1533,7 @@ system.pause:
     Creates a session-scoped pause marker. While paused, all nudge
     and reminder hooks no-op. Security and housekeeping hooks still fire.
 
-    The session ID is read from stdin JSON (same as hooks) or --session-id flag.
+    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
   short: Pause context hooks for this session
 system.postcommit:
   long: |-
@@ -1549,7 +1549,8 @@ prune:
   long: |-
     Remove per-session state files from .context/state/ that are
     older than the specified age. Session state files are identified by
-    UUID suffixes (e.g. context-check-<session-id>, heartbeat-<session-id>).
+    session ID suffixes (UUIDs or OpenCode ses_ IDs, e.g.
+    context-check-<session-id>, heartbeat-<session-id>).
 
     Global files without session IDs (events.jsonl, memory-import.json, etc.)
     are always preserved.
@@ -1576,7 +1577,7 @@ system.resume:
     Removes the session-scoped pause marker. Hooks resume normal
     behavior. Silent no-op if not paused.
 
-    The session ID is read from stdin JSON (same as hooks) or --session-id flag.
+    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
   short: Resume context hooks for this session
 system.sessionevent:
   long: |-

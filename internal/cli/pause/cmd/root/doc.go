@@ -15,8 +15,7 @@
 // output until the session is explicitly resumed.
 //
 // The session ID can be provided via the --session-id
-// flag or read from stdin. When neither is provided,
-// stdin is read to obtain the session identifier.
+// flag, stdin JSON, or the host session environment.
 //
 // Pausing is idempotent: calling pause on an already-
 // paused session has no effect beyond confirming the
@@ -37,6 +36,6 @@
 //
 // Session pause state is managed by [nudge.Pause]
 // in the system/core/nudge package. Session ID
-// reading from stdin uses [coreSession.ReadID].
+// resolution uses [coreSession.ResolveID].
 // Output is routed through [session.Paused].
 package root

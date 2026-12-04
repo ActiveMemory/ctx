@@ -224,6 +224,76 @@ func InfoOpenCodeSummary(cmd *cobra.Command) {
 	cmd.Println(desc.Text(text.DescKeyWriteHookOpenCodeSummary))
 }
 
+// InfoOpenCodeVersion reports the OpenCode major version that setup
+// detected on PATH and is deploying for.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - installed: Major version the OpenCode binary reported
+//   - deploy: OpenCode generation setup deploys for
+func InfoOpenCodeVersion(cmd *cobra.Command, installed, deploy int) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookOpenCodeVersion), installed, deploy))
+}
+
+// InfoOpenCodeVersionKept reports that the OpenCode version could
+// not be detected and setup kept the generation of the plugin
+// already deployed in the project.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - major: OpenCode generation being kept
+//   - env: Name of the override environment variable
+func InfoOpenCodeVersionKept(cmd *cobra.Command, major int, env string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookOpenCodeVersionKept), major, env))
+}
+
+// InfoOpenCodeVersionOverride reports that an environment override,
+// not detection, selected the OpenCode major version.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - major: Selected OpenCode major version
+//   - env: Name of the override environment variable
+func InfoOpenCodeVersionOverride(cmd *cobra.Command, major int, env string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookOpenCodeVersionOverride), major, env))
+}
+
+// InfoOpenCodeVersionAssumed reports that the OpenCode version could
+// not be detected and no earlier OpenCode 2 setup was found, so setup
+// fell back to OpenCode 1.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - env: Name of the override environment variable
+func InfoOpenCodeVersionAssumed(cmd *cobra.Command, env string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookOpenCodeVersionAssumed), env))
+}
+
+// InfoOpenCodeProbeFailed reports why `opencode --version` gave no
+// version, ahead of the line that says which fallback was used.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - cause: Error the version probe returned
+func InfoOpenCodeProbeFailed(cmd *cobra.Command, cause error) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookOpenCodeVersionProbe), cause))
+}
+
+// InfoOpenCodeDuplicateRemoved reports that setup removed a ctx
+// entry from OpenCode 2's mcp.servers container, because the legacy
+// mcp.ctx entry already serves both OpenCode generations.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+func InfoOpenCodeDuplicateRemoved(cmd *cobra.Command) {
+	cmd.Println(desc.Text(text.DescKeyWriteHookOpenCodeMCPDuplicate))
+}
+
 // InfoCodexCreated reports that a Codex integration file was created.
 //
 // Parameters:

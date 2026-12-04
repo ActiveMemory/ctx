@@ -21,4 +21,7 @@ const (
 	// DescKeyErrSetupMissingEmbeddedAsset is the text key for the
 	// "embedded asset missing" setup error.
 	DescKeyErrSetupMissingEmbeddedAsset = "err.setup.missing-embedded-asset"
+	// DescKeyErrSetupOpenCodeMajor is the text key for an unsupported
+	// OpenCode major-version override.
+	DescKeyErrSetupOpenCodeMajor = "err.setup.opencode-major"
 )

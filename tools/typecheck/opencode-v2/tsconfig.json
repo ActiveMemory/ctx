@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": [
+      "ESNext"
+    ],
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "typeRoots": [
+      "./node_modules/@types",
+      "./node_modules"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@opencode/plugin": [
+        "./node_modules/@opencode/plugin/dist/promise/index.d.ts"
+      ],
+      "@opencode/*": [
+        "./node_modules/@opencode/*"
+      ]
+    }
+  },
+  "include": [
+    "../../../internal/assets/integrations/opencode/plugin-v2/**/*.ts"
+  ]
+}

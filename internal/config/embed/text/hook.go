@@ -125,6 +125,24 @@ const (
 	// DescKeyWriteHookOpenCodeSummary is the text key for write hook opencode
 	// summary messages.
 	DescKeyWriteHookOpenCodeSummary = "write.hook-opencode-summary"
+	// DescKeyWriteHookOpenCodeVersion is the text key for write hook opencode
+	// version messages.
+	DescKeyWriteHookOpenCodeVersion = "write.hook-opencode-version"
+	// DescKeyWriteHookOpenCodeVersionOverride is the text key for write hook
+	// opencode version override messages.
+	DescKeyWriteHookOpenCodeVersionOverride = "write.hook-opencode-version-override"
+	// DescKeyWriteHookOpenCodeVersionKept is the text key for write hook
+	// opencode version kept messages.
+	DescKeyWriteHookOpenCodeVersionKept = "write.hook-opencode-version-kept"
+	// DescKeyWriteHookOpenCodeVersionAssumed is the text key for write hook
+	// opencode version assumed messages.
+	DescKeyWriteHookOpenCodeVersionAssumed = "write.hook-opencode-version-assumed"
+	// DescKeyWriteHookOpenCodeVersionProbe is the text key for write hook
+	// opencode version probe failure messages.
+	DescKeyWriteHookOpenCodeVersionProbe = "write.hook-opencode-version-probe"
+	// DescKeyWriteHookOpenCodeMCPDuplicate is the text key for write hook
+	// opencode duplicate mcp entry messages.
+	DescKeyWriteHookOpenCodeMCPDuplicate = "write.hook-opencode-mcp-duplicate"
 	// DescKeyWriteHookPiCreated is the text key for write hook pi created
 	// messages.
 	DescKeyWriteHookPiCreated = "write.hook-pi-created"

@@ -17,8 +17,7 @@
 // "ctx hook pause" invocation.
 //
 // The session ID can be provided via the --session-id
-// flag or read from stdin. When neither is provided,
-// stdin is read to obtain the session identifier.
+// flag, stdin JSON, or the host session environment.
 //
 // Resuming is idempotent: calling resume on a session
 // that is not paused has no effect beyond confirming
@@ -39,6 +38,6 @@
 //
 // Session resume state is managed by [nudge.Resume]
 // in the system/core/nudge package. Session ID
-// reading from stdin uses [coreSession.ReadID].
+// resolution uses [coreSession.ResolveID].
 // Output is routed through [session.Resumed].
 package root

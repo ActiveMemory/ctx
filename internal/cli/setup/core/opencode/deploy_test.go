@@ -15,6 +15,7 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/agent"
 	asset "github.com/ActiveMemory/ctx/internal/config/asset"
+	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 )
 
 func withTempProjectDir(t *testing.T) string {
@@ -39,11 +40,11 @@ func TestDeployPlugin_RefreshesStalePlugin(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	if err := deployPlugin(testCmd(&buf)); err != nil {
+	if err := deployPlugin(testCmd(&buf), cfgHook.OpenCodeMajorV1); err != nil {
 		t.Fatalf("deployPlugin: %v", err)
 	}
 
-	files, err := agent.OpenCodePlugin()
+	files, err := agent.OpenCodePlugin(asset.DirIntegrationsOpenCodePlugin)
 	if err != nil {
 		t.Fatalf("OpenCodePlugin: %v", err)
 	}
@@ -192,7 +193,7 @@ func TestDeployPlugin_RejectsSymlinkTarget(t *testing.T) {
 		t.Fatalf("symlink: %v", err)
 	}
 
-	if err := deployPlugin(testCmd(&bytes.Buffer{})); err == nil {
+	if err := deployPlugin(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV1); err == nil {
 		t.Fatal("expected symlink rejection, got nil")
 	}
 }

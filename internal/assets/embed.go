@@ -20,6 +20,7 @@ import (
 //go:embed integrations/copilot-cli/*.json integrations/copilot-cli/*.md
 //go:embed integrations/copilot-cli/skills/*/SKILL.md
 //go:embed integrations/opencode/plugin/index.ts
+//go:embed integrations/opencode/plugin-v2/index.ts
 //go:embed integrations/opencode/skills/*/SKILL.md
 //go:embed integrations/opencode/skills/*/references/*
 //go:embed integrations/pi/extension/ctx.ts

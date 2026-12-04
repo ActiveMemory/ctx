@@ -141,6 +141,7 @@ have been initialized by `ctx init` (otherwise commands return
 |-------------------------|-----------------------------------------------------|
 | `CTX_TOKEN_BUDGET`      | Override default token budget                       |
 | `CTX_SESSION_ID`        | Active AI session ID (used by `ctx trace` for context linking) |
+| `CTX_OPENCODE_MAJOR`    | OpenCode generation `ctx setup opencode` deploys for (`1` or `2`); overrides detection |
 
 <!-- drift-check: diff <(grep 'yaml:' internal/rc/types.go | grep -oP '"[a-z_]+"' | tr -d '"' | sort) <(sed -n '/Configuration File/,/^##[^#]/p' docs/cli/index.md | grep -oP '`[a-z_]+`' | tr -d '`' | sort -u) -->
 ## Configuration File

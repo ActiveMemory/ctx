@@ -67,7 +67,7 @@ func AutoPrune(days int) int {
 			continue
 		}
 
-		if !regex.UUID.MatchString(entry.Name()) {
+		if !regex.SessionFileID.MatchString(entry.Name()) {
 			continue
 		}
 

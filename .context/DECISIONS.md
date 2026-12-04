@@ -58,6 +58,34 @@ For significant decisions:
 
 -->
 
+## [2026-11-30-221058] OpenCode 2 plugin keeps the context pointer in a session instruction entry written on the first prompt, with no compaction hook and no session.created subscription
+
+**Status**: Accepted
+
+**Context**: The OpenCode 1 plugin re-runs ctx system bootstrap on every compaction and pushes it into the compaction prompt. OpenCode 2 offers keyed session instruction entries that it preserves across compaction and forks itself. Its event stream is server-wide and plugins load lazily.
+
+**Decision**: OpenCode 2 plugin keeps the context pointer in a session instruction entry written on the first prompt, with no compaction hook and no session.created subscription
+
+**Rationale**: One write per session replaces a subprocess and prompt addition per compaction, and survival no longer depends on the summarizer. The prompt hook is location-scoped, awaited, and fires for sessions older than the plugin; session.created is delivered for other projects' sessions and is missed for the first session after a plugin load.
+
+**Consequence**: About 200 tokens of bootstrap output stand in the session instructions for every request (cached by providers that cache prompts). The entry API is experimental upstream; the pinned typecheck gate guards its shape. Spec: specs/opencode-v2-compat.md.
+
+---
+
+## [2026-11-30-221058] OpenCode setup deploys a plugin per detected major version and keeps one MCP shape both versions read
+
+**Status**: Accepted
+
+**Context**: OpenCode 2 cannot load OpenCode 1 plugins. It nests MCP servers under mcp.servers but still reads the legacy shape. A single dual-export plugin is possible, but OpenCode 1.x only accepts that object entrypoint from 1.18.29. Issue #210.
+
+**Decision**: OpenCode setup deploys a plugin per detected major version and keeps one MCP shape both versions read
+
+**Rationale**: Detecting the major at setup time (CTX_OPENCODE_MAJOR override, then opencode --version, then the OpenCode 2 plugin an earlier run deployed in the project, then OpenCode 1) keeps every 1.x install working and makes the choice visible in setup output. Both plugins deploy to the same .opencode/plugins/ctx.ts so re-running setup migrates in place.
+
+**Consequence**: Two embedded plugin sources and two typecheck gates to maintain until OpenCode 1 support is dropped. The MCP entry stays in the legacy mcp.ctx shape for both: OpenCode 1 before 1.18.24 rejects any config that contains OpenCode 2's mcp.servers container, and the two share one global file. A ctx entry already present in that container is removed, not synced: newer OpenCode 1 logs a conflict for the pair on every load. Spec: specs/opencode-v2-compat.md.
+
+---
+
 ## [2026-09-05-195906] Pi extension deploys as a flat single file (.pi/extensions/ctx.ts) with no package.json
 
 **Status**: Accepted

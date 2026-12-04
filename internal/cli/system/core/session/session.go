@@ -98,20 +98,42 @@ func ReadInput(r io.Reader) entity.HookInput {
 	return input
 }
 
-// ReadID reads the session ID from stdin JSON, returning the
-// fallback "unknown" if stdin is empty or unparseable.
+// ReadID reads the session ID from stdin JSON.
+// Returns cfgSession.IDUnknown ("unknown") if stdin is empty or
+// unparseable.
 //
 // Parameters:
 //   - stdin: File to read input from
 //
 // Returns:
-//   - string: Session ID or config.IDSessionUnknown
+//   - string: Session ID or cfgSession.IDUnknown
 func ReadID(stdin *os.File) string {
 	input := ReadInput(stdin)
 	if input.SessionID == "" {
 		return cfgSession.IDUnknown
 	}
 	return input.SessionID
+}
+
+// ResolveID resolves the session ID for interactive or skill-driven
+// commands (`ctx hook pause`, `ctx hook resume`). It checks stdin
+// JSON first, falls back to the session ID OpenCode 2 exports in the
+// shell environment, and last returns cfgSession.IDUnknown.
+//
+// Parameters:
+//   - stdin: File to read input from
+//
+// Returns:
+//   - string: Session ID or cfgSession.IDUnknown
+func ResolveID(stdin *os.File) string {
+	input := ReadInput(stdin)
+	if input.SessionID != "" {
+		return input.SessionID
+	}
+	if id := os.Getenv(hook.EnvOpenCodeSessionID); id != "" {
+		return id
+	}
+	return cfgSession.IDUnknown
 }
 
 // LatestPct returns the most recent context window usage percentage

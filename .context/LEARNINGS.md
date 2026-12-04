@@ -3,6 +3,7 @@
 <!-- INDEX:START -->
 | Date | Learning |
 |----|--------|
+| 2026-08-28 | JSONC trailing comma silently skips OpenCode MCP registration |
 | 2026-08-23 | Codex trust and hook wiring facts verified against codex 0.148 |
 | 2026-08-23 | hack scripts must survive macOS /bin/bash 3.2 and BSD grep |
 | 2026-08-23 | make lint SA5011 false positives mean a corrupted golangci-lint cache |
@@ -29,6 +30,36 @@ DO NOT UPDATE FOR:
 - Opinions without evidence
 -->
 
+
+## [2026-12-01-081152] OpenCode 1 before 1.18.24 rejects the whole config when mcp.servers exists
+
+**Context**: The first draft of the OpenCode 2 port wrote OpenCode 2's native mcp.servers.ctx and removed the legacy mcp.ctx. A reviewer flagged that both generations read the same global opencode.json.
+
+**Lesson**: OpenCode 1.18.18 fails with 'Configuration is invalid ... mcp.servers' on any config holding OpenCode 2's native container, so one setup run under OpenCode 2 broke OpenCode 1 on the same machine. OpenCode 2 reads the legacy mcp.<name> shape without complaint. The rejection is version-bound: 1.18.24 added a compatibility layer that accepts the container (found in review, reproduced on 1.18.33), and that layer logs a conflict on every load when mcp.ctx and mcp.servers.ctx both exist, even with matching commands. So setup removes a native ctx entry instead of syncing it.
+
+**Application**: Write a shared config file in the shape every reader accepts, and test a format change against every version that reads the file, not only the one it targets. State a version-specific finding with the version it was observed on: 'OpenCode 1 rejects' was true of 1.18.18 and false of 1.18.33.
+
+---
+
+## [2026-11-30-221058] OpenCode 2 reports a non-zero shell exit as a completed tool call
+
+**Context**: The OpenCode 2 plugin skipped post-commit when execute.after had status error, on the assumption that a failed git commit would arrive that way. A live failing git commit arrived with status completed.
+
+**Lesson**: In OpenCode 2, execute.after status describes the tool call, not the command: a shell command that exits 1 is completed, with the code at result.output.exitCode. Tool ids and result shapes are untyped in the SDK, so the typecheck gate cannot see them.
+
+**Application**: Gate on result.output.exitCode for shell commands, and re-verify tool ids and shapes against a live OpenCode when bumping @opencode/plugin. Verify behavioral claims with a failing case, not only the happy path.
+
+---
+
+## [2026-11-30-221058] OpenCode 2 delivers session.created server-wide and misses it for the first session after a plugin load
+
+**Context**: Building the OpenCode 2 plugin, a probe plugin for project A logged session.created for a session created in project B, and logged nothing for the first session after a service restart.
+
+**Lesson**: OpenCode 2 plugin instances are per project location but ctx.event.subscribe is a server-wide stream, and plugins load lazily on first use, after that session's creation event. Session hooks such as prompt are location-scoped and awaited.
+
+**Application**: Hang once-per-session work off ctx.session.hook("prompt") with a per-session guard. If an event subscription is ever needed, filter on event.data.location.directory.
+
+---
 
 ## [2026-09-08-153411] Hub cluster mode never started: two defects hid each other
 
@@ -77,6 +108,16 @@ DO NOT UPDATE FOR:
 **Lesson**: The golangci-lint package loader walks ./... into node_modules and fails on a directory it cannot open on Windows; the exit code, not the printed issue count, is the gate signal. Upstream CI is unaffected because lint and typecheck run in separate jobs.
 
 **Application**: Run the local typecheck in tools/typecheck/<tool>, then delete its node_modules before golangci-lint (or lint first). Treat a non-zero golangci exit with 0 issues as an environment failure, not a clean run.
+
+---
+
+## [2026-08-28-183206] JSONC trailing comma silently skips OpenCode MCP registration
+
+**Context**: Smoke-testing the OpenCode integration, ctx never appeared in opencode mcp list. The user's ~/.config/opencode/opencode.json had a trailing comma; ctx setup opencode --write failed the MCP merge with 'marshal mcp config: invalid character }' as a WARN, not a fatal, so setup looked successful (skills deployed fine).
+
+**Lesson**: ctx treats OpenCode's global config as strict JSON; any JSONC-ism makes the MCP merge a warning-level no-op while the rest of setup succeeds — a half-installed integration that is easy to misdiagnose.
+
+**Application**: When skills are present but the MCP server is missing, check opencode.json for JSONC constructs, fix, re-run setup, verify with opencode mcp list.
 
 ---
 
