@@ -303,16 +303,19 @@ func TestEmbeddedPluginBinary_V1(t *testing.T) {
 		t.Fatalf("read v1 plugin: %v", v1Err)
 	}
 	src := string(v1[cfgHook.FileIndexTs])
+	// Whitespace is dropped, as in TestEmbeddedPluginBinary, so the
+	// checks do not depend on spacing inside a command.
+	dense := strings.Join(strings.Fields(src), "")
 	for _, want := range []string{
-		"$`${bin} ${args}`",             // runs the looked-up path
-		"$`${bin} ${args} < /dev/null`", // hook calls, stdin closed
-		"isAbsolute(entry)",             // relative PATH entries are skipped
+		"$`${bin}${args}`",           // runs the looked-up path
+		"$`${bin}${args}</dev/null`", // hook calls, stdin closed
+		"isAbsolute(entry)",          // relative PATH entries are skipped
 	} {
-		if !strings.Contains(src, want) {
+		if !strings.Contains(dense, want) {
 			t.Errorf("v1 plugin missing %s", want)
 		}
 	}
-	if strings.Contains(src, "$`ctx ") {
+	if strings.Contains(dense, "$`ctx") {
 		t.Error("v1 plugin must not run ctx by bare name")
 	}
 }

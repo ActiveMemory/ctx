@@ -28,11 +28,12 @@
 // instead of echoing to OpenCode's process stdout (which would
 // surface as visible noise in the TUI or agent context).
 // ctx binary: every ctx call runs an absolute path, never the bare
-// name. On Windows a bare name is looked up in the working directory
-// first, and these calls run in the project root, so a ctx.exe there
-// would run in place of the installed one. The path is the first ctx
-// in the absolute directories of PATH, looked up before each call;
-// relative PATH entries (and so the working directory) are skipped.
+// name. BunShell resolves a bare name through PATH, relative entries
+// included, and these calls run in the project root, so with `.` or
+// another relative entry on PATH a ctx in the project would run in
+// place of the installed one. The path is the first ctx in the
+// absolute directories of PATH, looked up before each call; relative
+// PATH entries are skipped.
 // When ctx is not found the call is skipped, like any other failure.
 // (The OpenCode 2 plugin also reads the path from the ctx MCP entry,
 // because its background service can hold a stale PATH; OpenCode 1
@@ -72,9 +73,19 @@ async function isExecutableFile(file: string): Promise<boolean> {
 
 // findOnPath returns the first ctx binary in the absolute directories
 // of PATH, or undefined. Relative entries (and so the working
-// directory) are skipped.
+// directory) are skipped. On Windows an entry may be wrapped in double
+// quotes (`"C:\Program Files\ctx"`); one surrounding pair is stripped
+// before the entry is checked and searched.
 async function findOnPath(): Promise<string | undefined> {
-  for (const entry of (process.env.PATH ?? "").split(delimiter)) {
+  for (let entry of (process.env.PATH ?? "").split(delimiter)) {
+    if (
+      process.platform === "win32" &&
+      entry.length >= 2 &&
+      entry.startsWith('"') &&
+      entry.endsWith('"')
+    ) {
+      entry = entry.slice(1, -1)
+    }
     if (!isAbsolute(entry)) continue
     const candidate = join(entry, CTX_BINARY)
     if (await isExecutableFile(candidate)) return candidate

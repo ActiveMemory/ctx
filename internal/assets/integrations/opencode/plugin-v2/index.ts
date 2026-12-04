@@ -159,11 +159,13 @@ function shellExitCode(result: unknown): number | undefined {
 
 // entryBinary returns the ctx binary an MCP server command starts, or
 // undefined. Only the exact shape setup writes counts: an absolute
-// path followed by `mcp serve`. A command that reaches ctx through a
-// wrapper (`env ctx mcp serve`, `sh -c ...`) has another shape, so
-// the wrapper is never run with ctx's arguments. The file name is not
-// checked: setup run from a binary that is not on PATH writes that
-// binary's own path, whatever it is called.
+// path followed by `mcp serve`. A command that reaches ctx through
+// another program (`env ctx mcp serve`, `sh -c ...`) has a different
+// shape and is ignored. A wrapper script that is itself the absolute
+// first element, followed by `mcp serve`, cannot be told apart from
+// ctx and is used. The file name is not checked: setup run from a
+// binary that is not on PATH writes that binary's own path, whatever
+// it is called.
 function entryBinary(command: readonly string[]): string | undefined {
   const [bin, ...rest] = command
   if (bin === undefined || !isAbsolute(bin)) return undefined
@@ -187,9 +189,19 @@ async function isExecutableFile(file: string): Promise<boolean> {
 
 // findOnPath returns the first ctx binary in the absolute directories
 // of PATH, or undefined. Relative entries (and so the working
-// directory) are skipped.
+// directory) are skipped. On Windows an entry may be wrapped in double
+// quotes (`"C:\Program Files\ctx"`); one surrounding pair is stripped
+// before the entry is checked and searched.
 async function findOnPath(): Promise<string | undefined> {
-  for (const entry of (process.env.PATH ?? "").split(delimiter)) {
+  for (let entry of (process.env.PATH ?? "").split(delimiter)) {
+    if (
+      process.platform === "win32" &&
+      entry.length >= 2 &&
+      entry.startsWith('"') &&
+      entry.endsWith('"')
+    ) {
+      entry = entry.slice(1, -1)
+    }
     if (!isAbsolute(entry)) continue
     const candidate = join(entry, CTX_BINARY)
     if (await isExecutableFile(candidate)) return candidate
@@ -398,24 +410,28 @@ export default {
     // nothing, so the servers stay as configured. A disabled entry is
     // ignored: OpenCode does not start it, so the plugin does not run
     // its binary either. This registration is kept out of the list
-    // above on purpose: if it throws or is refused (an OpenCode 2
-    // without this API), the PATH search still serves every hook.
+    // above on purpose: if it throws, is refused (an OpenCode 2
+    // without this API) or returns something other than a promise,
+    // setup goes on and the PATH search still serves every hook.
     let noted: Promise<unknown> = Promise.resolve()
     try {
-      noted = ctx.mcp.transform((servers) => {
-        const entry = servers.get(CTX_MCP_SERVER)
-        mcpBinary =
-          entry?.type === "local" && entry.disabled !== true
-            ? entryBinary(entry.command)
-            : undefined
-      })
+      noted = Promise.resolve(
+        ctx.mcp.transform((servers) => {
+          const entry = servers.get(CTX_MCP_SERVER)
+          mcpBinary =
+            entry?.type === "local" && entry.disabled !== true
+              ? entryBinary(entry.command)
+              : undefined
+        }),
+      )
     } catch {
       // Leave mcpBinary undefined.
     }
-    await noted.catch(() => undefined)
 
-    // Wait for the registrations so a rejected one fails setup, where
-    // OpenCode logs it, instead of becoming an unhandled rejection.
-    await Promise.all(registrations)
+    // Wait for every registration in one call, so each has a handler
+    // from the start. A rejected hook registration fails setup, where
+    // OpenCode logs it, instead of becoming an unhandled rejection; a
+    // rejected transform registration is caught and does not.
+    await Promise.all([...registrations, noted.catch(() => undefined)])
   },
 } satisfies Plugin.Plugin

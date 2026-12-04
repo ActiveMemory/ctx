@@ -89,9 +89,19 @@ async function isExecutableFile(file: string): Promise<boolean> {
 
 // findOnPath returns the first ctx binary in the absolute directories
 // of PATH, or undefined. Relative entries (and so the working
-// directory) are skipped.
+// directory) are skipped. On Windows an entry may be wrapped in double
+// quotes (`"C:\Program Files\ctx"`); one surrounding pair is stripped
+// before the entry is checked and searched.
 async function findOnPath(): Promise<string | undefined> {
-	for (const entry of (process.env.PATH ?? "").split(delimiter)) {
+	for (let entry of (process.env.PATH ?? "").split(delimiter)) {
+		if (
+			process.platform === "win32" &&
+			entry.length >= 2 &&
+			entry.startsWith('"') &&
+			entry.endsWith('"')
+		) {
+			entry = entry.slice(1, -1);
+		}
 		if (!isAbsolute(entry)) {
 			continue;
 		}
