@@ -2304,8 +2304,9 @@ when that entry is missing, disabled, does not start <code>ctx</code> directly,
 or points at a file that is gone. If you move <code>ctx</code>, re-run
 <code>ctx setup opencode --write</code> to refresh the entry; the running service
 picks the change up. The OpenCode 1 plugin uses the first <code>ctx</code> in
-the absolute directories of your <code>PATH</code>. Neither plugin ever runs a
-<code>ctx</code> file that happens to sit in the project directory.</p>
+the absolute directories of your <code>PATH</code>. Neither plugin picks up a
+<code>ctx</code> file merely because it sits in the working directory: relative
+<code>PATH</code> entries are skipped.</p>
 <p>The agent's own shell is separate: commands the agent types, such as
 the <code>ctx hook pause</code> behind <code>/ctx-pause</code>, need <code>ctx</code> on your <code>PATH</code>
 as with any other agent.</p>
@@ -2654,7 +2655,7 @@ so restart that: <code>opencode service restart</code>.</p>
 </tr>
 <tr>
 <td>MCP tools work but no hooks fire (OpenCode 2)</td>
-<td>The MCP entry starts <code>ctx</code> through another command (a wrapper script, <code>env</code>) and <code>ctx</code> is not on the <code>PATH</code> the background service was started with</td>
+<td>The MCP entry's command is not <code>&lt;absolute path to ctx&gt; mcp serve</code> (for example it goes through <code>env</code> or a shell) and <code>ctx</code> is not on the <code>PATH</code> the background service was started with</td>
 <td>Re-run <code>ctx setup opencode --write</code>, or run <code>opencode service restart</code> from a shell that has <code>ctx</code> on <code>PATH</code></td>
 </tr>
 <tr>

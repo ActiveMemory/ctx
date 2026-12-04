@@ -98,8 +98,9 @@ Pi intentionally has no built-in MCP, so there is no MCP server to
 register; the extension is the lifecycle channel.
 
 The extension runs the first `ctx` it finds in the absolute
-directories of your `PATH`, never a `ctx` file that happens to sit in
-the project directory.
+directories of your `PATH`. A `ctx` file is not picked up merely
+because it sits in the working directory: relative `PATH` entries
+are skipped.
 
 ### What Is *Not* Included
 

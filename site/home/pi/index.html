@@ -2244,8 +2244,9 @@ file inventory.</p>
 <p>Pi intentionally has no built-in MCP, so there is no MCP server to
 register; the extension is the lifecycle channel.</p>
 <p>The extension runs the first <code>ctx</code> it finds in the absolute
-directories of your <code>PATH</code>, never a <code>ctx</code> file that happens to sit in
-the project directory.</p>
+directories of your <code>PATH</code>. A <code>ctx</code> file is not picked up merely
+because it sits in the working directory: relative <code>PATH</code> entries
+are skipped.</p>
 <h3 id="what-is-not-included">What Is <em>Not</em> Included<a class="headerlink" href="#what-is-not-included" title="Permanent link">&para;</a></h3>
 <p>Dangerous-command blocking is Claude Code-specific and is not part of
 the Pi integration.</p>

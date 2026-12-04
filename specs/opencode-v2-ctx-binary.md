@@ -21,20 +21,30 @@ could run different binaries, or the hooks could find none:
    integration silently does nothing until
    `opencode service restart`, while the MCP server (absolute path)
    keeps working.
-2. **Windows working-directory lookup.** On Windows a bare name is
-   looked up in the working directory before PATH. The plugin runs
-   ctx with the project root as its working directory, so a
-   `ctx.exe` in the project root would run in place of the
-   installed one, and its stdout would become the session's
-   instruction entry.
+2. **A ctx in the project root.** A bare name can resolve to a
+   file in the working directory, which is the project root, so a
+   `ctx` there would run in place of the installed one (under
+   OpenCode 2 its stdout would become the session's instruction
+   entry). How that happens depends on what starts the process:
+   - The OpenCode 2 plugin and the Pi extension run ctx through
+     `execFile` from `node:child_process`, which on Windows spawns
+     through libuv. libuv looks a bare name up in the working
+     directory before PATH, so a `ctx.exe` in the project root wins.
+   - The OpenCode 1 plugin runs ctx through Bun's shell, which
+     resolves a bare name through PATH, relative entries included.
+     A `.` or other relative PATH entry makes a `ctx` in the project
+     root run. The Windows working-directory lookup is not claimed
+     for it.
 
 The first case is specific to OpenCode 2: OpenCode 1 and Pi are
 started from the user's shell and have its current PATH. The second
 applies to all three, which all ran ctx by bare name with the
-project root as the working directory. It was confirmed live under
-OpenCode 2 on Windows (review of PR #213): with ctx on PATH and a
-decoy `ctx.exe` in the project root, the previous plugin ran the
-decoy for all four calls.
+project root as the working directory, by the route that matches
+each one. The Windows lookup was confirmed live under OpenCode 2 on
+Windows (review of PR #213): with ctx on PATH and a decoy `ctx.exe`
+in the project root, the previous plugin ran the decoy for all four
+calls. The relative-PATH route was confirmed live under OpenCode 1
+on macOS with `.` first on PATH (see Testing).
 
 ## Approach
 
@@ -90,7 +100,8 @@ Rejected alternatives:
 | Case | Expected behavior |
 |------|-------------------|
 | ctx not on the service's PATH, MCP entry present | Calls run through the entry's binary |
-| MCP entry starts ctx through a wrapper (`/usr/bin/env ctx mcp serve`, a shell, a script) | Entry ignored (the wrapper is never run with ctx's arguments); PATH is searched |
+| MCP entry starts ctx through another program that changes the command's shape (`/usr/bin/env ctx mcp serve`, `sh -c ...`) | Entry ignored; PATH is searched |
+| MCP entry's first element is itself a wrapper script at an absolute path, followed by `mcp serve` | Used: it has the shape setup writes, so the plugin cannot tell it from ctx, and it receives the hook arguments |
 | MCP entry removed, or remote | PATH is searched |
 | MCP entry disabled | Entry ignored (OpenCode does not start it, so the plugin does not run its binary either); PATH is searched |
 | Entry's binary is not named `ctx` (setup run from a downloaded `ctx-0.8.1-linux-amd64` that is not on PATH writes that path) | Used: the command shape is checked, not the file name |
@@ -104,6 +115,8 @@ Rejected alternatives:
 | PATH unset or empty | Nothing is searched |
 | `ctx.exe` in the project root on Windows | Not run: only absolute paths are executed |
 | Relative PATH entry (`.`, `bin`) | Skipped |
+| PATH entry wrapped in double quotes on Windows (`"C:\Program Files\ctx"`) | The quotes are stripped and the directory is searched |
+| Only a `ctx.cmd` or `ctx.bat` shim on Windows | Not found: only `ctx.exe` is searched (the documented install is `ctx.exe`) |
 | OpenCode 1 plugin or Pi extension, ctx not on PATH | The call is skipped; there is no entry to fall back on |
 
 ### Validation Rules
@@ -209,7 +222,10 @@ None.
   setup; the previous extension ran the decoy for all four calls,
   this one the real binary; with ctx nowhere on PATH it ran nothing.
 - Not verified live: the OpenCode 1 plugin and the Pi extension on
-  Windows, and the Pi extension inside Pi.
+  Windows; the Pi extension inside Pi; a plugin instance loading
+  for a second project in an already running service (whether
+  registering the transform then restarts MCP servers); and the
+  quoted-PATH handling, which was not run on Windows.
 
 ## Non-Goals
 
