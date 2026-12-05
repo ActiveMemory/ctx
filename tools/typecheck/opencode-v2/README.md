@@ -56,3 +56,8 @@ install:
    reads the command from the shell tool's `input.command`, and
    reads the exit code from `result.output.exitCode`; confirm all
    three still hold.
+4. With `ctx` removed from the service's `PATH`
+   (`opencode service stop`, then start OpenCode from a shell
+   without it), the hooks still reach `ctx`: the plugin reads the
+   binary's absolute path from the `ctx` MCP entry through
+   `ctx.mcp.transform`.
