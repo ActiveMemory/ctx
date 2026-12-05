@@ -366,3 +366,62 @@ func UnknownAction(action, id string) error {
 		desc.Text(text.DescKeyErrDreamUnknownAction), action, id,
 	)
 }
+
+// InvalidSource returns an error when --source or dream.source holds an
+// unrecognized value.
+//
+// Parameters:
+//   - value: the unrecognized source value
+//
+// Returns:
+//   - error: "dream: invalid dream source <value>: expected all, ideas,
+//     or sessions"
+func InvalidSource(value string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrDreamInvalidSource), value,
+	)
+}
+
+// EpisodeAction returns an error when a mechanical ideas-only action is
+// proposed or amended onto an episode target.
+//
+// Parameters:
+//   - id: the proposal ID
+//   - action: the disallowed action name
+//
+// Returns:
+//   - error: "dream: invalid proposal <id>: action <action> is not
+//     allowed for episode targets"
+func EpisodeAction(id, action string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrDreamEpisodeAction), id, action,
+	)
+}
+
+// ScanEpisodes wraps a failure to scan or discover session episodes.
+//
+// Parameters:
+//   - dir: the directory or project root scanned
+//   - cause: the underlying error
+//
+// Returns:
+//   - error: "dream: scan episodes <dir>: <cause>"
+func ScanEpisodes(dir string, cause error) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrDreamScanEpisodes), dir, cause,
+	)
+}
+
+// WriteEpisode wraps a failure to write an episode digest file.
+//
+// Parameters:
+//   - path: the episode digest file path
+//   - cause: the underlying error
+//
+// Returns:
+//   - error: "dream: write episode <path>: <cause>"
+func WriteEpisode(path string, cause error) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrDreamWriteEpisode), path, cause,
+	)
+}

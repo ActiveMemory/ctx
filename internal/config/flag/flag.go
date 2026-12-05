@@ -174,3 +174,11 @@ const (
 	// NoFold is the --no-fold flag for `ctx handover write`.
 	NoFold = "no-fold"
 )
+
+// Dream command flag names.
+const (
+	// Lookback is the --lookback flag for `ctx dream`.
+	Lookback = "lookback"
+	// Source is the --source flag for `ctx dream`.
+	Source = "source"
+)

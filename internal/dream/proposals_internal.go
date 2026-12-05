@@ -14,7 +14,8 @@ import (
 
 // runDirName reports whether name parses as a per-run timestamp
 // directory under the RunTimeLayout, so notebook artifacts like the
-// state file, ledger, lock, and failmark are not mistaken for runs.
+// state file, ledger, lock, failmark, and episodes directory are not
+// mistaken for runs.
 //
 // Parameters:
 //   - name: a directory base name under dreams/

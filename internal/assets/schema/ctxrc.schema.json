@@ -281,6 +281,16 @@
           "description": "Execution mode. Default: discipline. creative is deferred.",
           "enum": ["discipline", "creative"]
         },
+        "source": {
+          "type": "string",
+          "description": "Source scope for the pass (all, ideas, sessions). Default: all.",
+          "enum": ["all", "ideas", "sessions"]
+        },
+        "lookback": {
+          "type": "integer",
+          "description": "Maximum historical friction-bearing episode digests provided for clustering. Default: 50.",
+          "minimum": 1
+        },
         "max": {
           "type": "integer",
           "description": "Ceiling on ideas/ files processed per pass. Default: 50.",

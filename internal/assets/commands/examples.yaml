@@ -151,7 +151,8 @@ initialize:
 dream:
   short: |2-
       ctx dream
-      ctx dream --max 20 --force
+      ctx dream --source sessions --lookback 30
+      ctx dream --source ideas --max 20 --force
 
 dream.review:
   short: |2-

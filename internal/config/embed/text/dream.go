@@ -38,6 +38,9 @@ const (
 	// DescKeyWriteDreamReviewRationale is the text key for a
 	// proposal's rationale line.
 	DescKeyWriteDreamReviewRationale = "write.dream-review-rationale"
+	// DescKeyWriteDreamReviewDraftHint is the text key for a
+	// proposal's optional draft-hint line.
+	DescKeyWriteDreamReviewDraftHint = "write.dream-review-draft-hint"
 	// DescKeyWriteDreamAccepted is the text key for the accepted
 	// mechanical disposition confirmation.
 	DescKeyWriteDreamAccepted = "write.dream-accepted"

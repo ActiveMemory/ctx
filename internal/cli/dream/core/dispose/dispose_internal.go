@@ -8,13 +8,12 @@ package dispose
 
 import (
 	dreamPaths "github.com/ActiveMemory/ctx/internal/cli/dream/core/paths"
-	cfgDir "github.com/ActiveMemory/ctx/internal/config/dir"
 	engine "github.com/ActiveMemory/ctx/internal/dream"
-	errDream "github.com/ActiveMemory/ctx/internal/err/dream"
 )
 
 // load resolves the dream working locations and finds the proposal
-// with id in the latest run directory.
+// with id across all run directories, preferring the newest run when
+// an id appears more than once.
 //
 // Parameters:
 //   - id: the proposal ID to locate
@@ -22,21 +21,13 @@ import (
 // Returns:
 //   - dreamPaths.Resolved: the resolved working locations
 //   - engine.Proposal: the matching proposal
-//   - error: a resolution failure, no-runs, or proposal-not-found
+//   - error: a resolution failure, read failure, or proposal-not-found
 func load(id string) (dreamPaths.Resolved, engine.Proposal, error) {
 	loc, locErr := dreamPaths.Resolve()
 	if locErr != nil {
 		return dreamPaths.Resolved{}, engine.Proposal{}, locErr
 	}
-	runDir, runErr := engine.LatestRunDir(loc.Dreams)
-	if runErr != nil {
-		return loc, engine.Proposal{}, runErr
-	}
-	if runDir == "" {
-		return loc, engine.Proposal{},
-			errDream.ProposalNotFound(id, cfgDir.Dreams)
-	}
-	p, findErr := engine.FindProposal(runDir, id)
+	p, findErr := engine.FindProposalAcrossRuns(loc.Dreams, id)
 	if findErr != nil {
 		return loc, engine.Proposal{}, findErr
 	}

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -32,6 +33,56 @@ import (
 // minutesPerStep bounds the executor wall-clock budget per step so a
 // runaway loop cannot hang a headless cron pass indefinitely.
 const minutesPerStep = 2
+
+// normalizeOpts fills unset or non-positive run options from the
+// active .ctxrc dream configuration and package defaults.
+//
+// Parameters:
+//   - opts: raw run options from CLI flags or direct callers
+//
+// Returns:
+//   - Opts: options with empty/non-positive fields populated from rc
+func normalizeOpts(opts Opts) Opts {
+	if opts.Source == "" {
+		opts.Source = rc.DreamSource()
+	}
+	if opts.Mode == "" {
+		opts.Mode = rc.DreamMode()
+	}
+	if opts.Max <= 0 {
+		opts.Max = rc.DreamMax()
+	}
+	if opts.Lookback <= 0 {
+		opts.Lookback = rc.DreamLookback()
+	}
+	if opts.Budget <= 0 {
+		opts.Budget = rc.DreamBudget()
+	}
+	return opts
+}
+
+// sourceIncludesIdeas reports whether src requests scanning ideas/.
+//
+// Parameters:
+//   - src: validated dream source scope
+//
+// Returns:
+//   - bool: true when src is SourceAll or SourceIdeas
+func sourceIncludesIdeas(src cfgDream.Source) bool {
+	return src == cfgDream.SourceAll || src == cfgDream.SourceIdeas
+}
+
+// sourceIncludesSessions reports whether src requests scanning project
+// session traces into dreams/episodes/.
+//
+// Parameters:
+//   - src: validated dream source scope
+//
+// Returns:
+//   - bool: true when src is SourceAll or SourceSessions
+func sourceIncludesSessions(src cfgDream.Source) bool {
+	return src == cfgDream.SourceAll || src == cfgDream.SourceSessions
+}
 
 // dreamDue is the auto-trigger gate honored unless the run is forced.
 // The dream must be opt-in enabled; when a cron cadence is configured,
@@ -65,60 +116,106 @@ func dreamDue(dreamsDir string) bool {
 	return time.Since(stamp) >= quiet
 }
 
-// selectSources scans ideas/, computes the delta against saved state,
-// and bounds the result to at most maxFiles for this pass.
+// selectSources routes source scanning according to opts.Source,
+// computing the bounded ideas/ delta and/or syncing deterministic
+// session episode digests against prior saved state.
 //
 // Parameters:
-//   - loc: the resolved dream working locations
-//   - maxFiles: ceiling on sources for this pass
+//   - loc: resolved dream working locations
+//   - prior: previously saved SourceState records from dreams/state.json
+//   - opts: normalized run parameters
 //
 // Returns:
-//   - []string: the bounded, sorted delta paths to process
-//   - error: a scan or state-read failure
+//   - sourceSelection: ideas/ and session-episode deltas plus state
+//     snapshots for persistence
+//   - error: a scan or episode-sync failure
 func selectSources(
-	loc dreamPaths.Resolved, maxFiles int,
-) ([]string, error) {
-	current, scanErr := engine.ScanIdeas(loc.Root, loc.Ideas)
-	if scanErr != nil {
-		return nil, scanErr
+	loc dreamPaths.Resolved,
+	prior []engine.SourceState,
+	opts Opts,
+) (sourceSelection, error) {
+	var sel sourceSelection
+
+	if sourceIncludesIdeas(opts.Source) {
+		ideasCurrent, ideasErr := engine.ScanIdeas(loc.Root, loc.Ideas)
+		if ideasErr != nil {
+			return sourceSelection{}, ideasErr
+		}
+		ideasDelta := engine.DeltaSelect(prior, ideasCurrent)
+		if opts.Max > 0 && len(ideasDelta) > opts.Max {
+			ideasDelta = ideasDelta[:opts.Max]
+		}
+		sel.ideasCurrent = ideasCurrent
+		sel.ideasDelta = ideasDelta
 	}
-	prior, stateErr := engine.LoadState(loc.Dreams)
-	if stateErr != nil {
-		return nil, stateErr
+
+	if sourceIncludesSessions(opts.Source) {
+		quiet := time.Duration(rc.DreamQuietMinutes()) * time.Minute
+		epSync, syncErr := engine.ScanAndSyncEpisodes(
+			loc.Root, loc.Dreams, loc.Journal, prior,
+			quiet, opts.Max, opts.Lookback, opts.SessionFinder,
+		)
+		if syncErr != nil {
+			return sourceSelection{}, syncErr
+		}
+		sel.episodes = epSync
 	}
-	selected := engine.DeltaSelect(prior, current)
-	if maxFiles > 0 && len(selected) > maxFiles {
-		selected = selected[:maxFiles]
-	}
-	return selected, nil
+
+	return sel, nil
 }
 
-// persist merges the processed sources into saved state, marking each
-// active with its current hash so the discipline clock skips it until
-// the content changes.
+// persistState merges processed ideas/ records together with clean and
+// processed episode records over prior state and saves
+// dreams/state.json.
 //
 // Parameters:
-//   - loc: the resolved dream working locations
-//   - processed: the source paths handled this pass
+//   - dreamsDir: the dreams/ notebook directory
+//   - prior: previously saved SourceState records
+//   - sel: ideas and episode selections handled in this pass
 //
 // Returns:
-//   - error: a scan, state-read, or state-write failure
-func persist(loc dreamPaths.Resolved, processed []string) error {
-	current, scanErr := engine.ScanIdeas(loc.Root, loc.Ideas)
-	if scanErr != nil {
-		return scanErr
+//   - error: non-nil on state persistence failure
+func persistState(
+	dreamsDir string, prior []engine.SourceState, sel sourceSelection,
+) error {
+	ideaUpdates := buildIdeaStates(
+		prior, sel.ideasCurrent, sel.ideasDelta,
+	)
+	return mergeAndSaveStates(
+		dreamsDir, prior,
+		ideaUpdates,
+		sel.episodes.CleanStates,
+		sel.episodes.ProcessedStates,
+	)
+}
+
+// buildIdeaStates constructs updated SourceState records for processed
+// ideas/ paths, preserving existing lifecycle fields from prior when a
+// path has been seen before.
+//
+// Parameters:
+//   - prior: previously saved SourceState records
+//   - current: scanned ideas/ relative path to content hash map
+//   - processed: ideas/ relative paths processed in this pass
+//
+// Returns:
+//   - []engine.SourceState: updated SourceState records for processed
+func buildIdeaStates(
+	prior []engine.SourceState,
+	current map[string]string,
+	processed []string,
+) []engine.SourceState {
+	if len(processed) == 0 {
+		return nil
 	}
-	prior, stateErr := engine.LoadState(loc.Dreams)
-	if stateErr != nil {
-		return stateErr
-	}
-	byPath := make(map[string]engine.SourceState, len(prior))
+	priorByPath := make(map[string]engine.SourceState, len(prior))
 	for _, s := range prior {
-		byPath[s.Path] = s
+		priorByPath[s.Path] = s
 	}
 	now := time.Now().UTC()
+	updates := make([]engine.SourceState, 0, len(processed))
 	for _, p := range processed {
-		rec := byPath[p]
+		rec := priorByPath[p]
 		rec.Path = p
 		rec.Hash = current[p]
 		rec.LastModified = now
@@ -126,7 +223,46 @@ func persist(loc dreamPaths.Resolved, processed []string) error {
 		if rec.Status == "" {
 			rec.Status = cfgDream.SourceActive
 		}
-		byPath[p] = rec
+		updates = append(updates, rec)
+	}
+	return updates
+}
+
+// mergeAndSaveStates overlays one or more slices of updated SourceState
+// records onto prior by Path, sorts deterministically by Path, and
+// persists the result to dreams/state.json.
+//
+// Parameters:
+//   - dreamsDir: the dreams/ notebook directory
+//   - prior: previously saved SourceState records
+//   - groups: updated SourceState slices applied in order over prior
+//
+// Returns:
+//   - error: non-nil on SaveState failure
+func mergeAndSaveStates(
+	dreamsDir string,
+	prior []engine.SourceState,
+	groups ...[]engine.SourceState,
+) error {
+	byPath := make(map[string]engine.SourceState, len(prior))
+	for _, s := range prior {
+		byPath[s.Path] = s
+	}
+	for _, group := range groups {
+		for _, rec := range group {
+			if existing, ok := byPath[rec.Path]; ok {
+				if rec.SummaryRef == "" {
+					rec.SummaryRef = existing.SummaryRef
+				}
+				if rec.Merit == 0 {
+					rec.Merit = existing.Merit
+				}
+				if len(rec.History) == 0 {
+					rec.History = existing.History
+				}
+			}
+			byPath[rec.Path] = rec
+		}
 	}
 	merged := make([]engine.SourceState, 0, len(byPath))
 	for _, s := range byPath {
@@ -135,26 +271,27 @@ func persist(loc dreamPaths.Resolved, processed []string) error {
 	sort.Slice(merged, func(i, j int) bool {
 		return merged[i].Path < merged[j].Path
 	})
-	return engine.SaveState(loc.Dreams, merged)
+	return engine.SaveState(dreamsDir, merged)
 }
 
 // invoke resolves and runs the configured executor for one bounded
 // pass. A missing executor binary is a fail-loud error; the caller
-// writes the failmark. The executor reads ideas/ and writes proposals
-// into runDir.
+// writes the failmark. The executor reads ideas/ and/or episode digests
+// and writes proposals only into runDir.
 //
 // Parameters:
 //   - cmd: cobra command for the executor's stdout/stderr wiring
-//   - loc: the resolved dream working locations
-//   - runDir: the per-run directory the executor writes proposals into
-//   - opts: the resolved run parameters
+//   - loc: resolved dream working locations
+//   - runDir: per-run directory the executor writes proposals into
+//   - opts: normalized run parameters
+//   - sel: ideas and episode selections for this pass
 //
 // Returns:
 //   - error: ExecutorNotFound or ExecutorRun on failure; nil on a
 //     clean pass
 func invoke(
 	cmd *cobra.Command, loc dreamPaths.Resolved,
-	runDir string, opts Opts,
+	runDir string, opts Opts, sel sourceSelection,
 ) error {
 	bin := cfgDream.ExecutorDefaultBin
 	if override := rc.DreamExecutor(); override != "" {
@@ -169,10 +306,7 @@ func invoke(
 	if budget <= 0 {
 		budget = cfgDream.DefaultBudget
 	}
-	prompt := fmt.Sprintf(
-		cfgDream.ExecutorPromptTemplate,
-		opts.Mode, opts.Max, budget, loc.Ideas, runDir,
-	)
+	prompt := buildPrompt(loc, runDir, opts, sel, budget)
 	timeout := time.Duration(budget*minutesPerStep) * time.Minute
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
@@ -186,12 +320,57 @@ func invoke(
 	}
 	c := execDream.CommandContext(ctx, resolved, args...)
 	c.Dir = loc.Root
-	c.Stdout = cmd.OutOrStdout()
-	c.Stderr = cmd.ErrOrStderr()
+	if cmd != nil {
+		c.Stdout = cmd.OutOrStdout()
+		c.Stderr = cmd.ErrOrStderr()
+	}
 	if runErr := c.Run(); runErr != nil {
 		return errDream.ExecutorRun(bin, runErr)
 	}
 	return nil
+}
+
+// buildPrompt formats the headless executor prompt with the v2 pass
+// parameters, source delta lists, historical episode lookback list,
+// and sole allowed output directory.
+//
+// Parameters:
+//   - loc: resolved dream working locations
+//   - runDir: per-run directory the executor writes proposals into
+//   - opts: normalized run parameters
+//   - sel: ideas and episode selections for this pass
+//   - budget: resolved positive step/turn ceiling
+//
+// Returns:
+//   - string: formatted executor prompt
+func buildPrompt(
+	loc dreamPaths.Resolved, runDir string,
+	opts Opts, sel sourceSelection, budget int,
+) string {
+	return fmt.Sprintf(
+		cfgDream.ExecutorPromptTemplate,
+		opts.Mode, opts.Source, opts.Max, opts.Lookback, budget,
+		loc.Ideas, formatList(sel.ideasDelta),
+		loc.Episodes,
+		formatList(sel.episodes.ActionableDelta),
+		formatList(sel.episodes.LookbackPaths),
+		runDir,
+	)
+}
+
+// formatList joins non-empty path lists with a comma-space separator,
+// returning cfgDream.PromptListNone when items is empty.
+//
+// Parameters:
+//   - items: project-relative paths to render
+//
+// Returns:
+//   - string: comma-space joined paths, or "none" when empty
+func formatList(items []string) string {
+	if len(items) == 0 {
+		return cfgDream.PromptListNone
+	}
+	return strings.Join(items, cfgToken.CommaSpace)
 }
 
 // validateRun reads the proposals the executor wrote into runDir and

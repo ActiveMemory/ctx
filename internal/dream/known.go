@@ -7,7 +7,13 @@
 package dream
 
 import (
+	"path/filepath"
+	"strings"
+
+	cfgDir "github.com/ActiveMemory/ctx/internal/config/dir"
 	cfgDream "github.com/ActiveMemory/ctx/internal/config/dream"
+	cfgSan "github.com/ActiveMemory/ctx/internal/config/sanitize"
+	cfgToken "github.com/ActiveMemory/ctx/internal/config/token"
 )
 
 // statusKnown reports whether s is a recognized ProposalStatus.
@@ -56,4 +62,112 @@ func confidenceKnown(c cfgDream.Confidence) bool {
 		}
 	}
 	return false
+}
+
+// episodeTarget reports whether target resolves under dreams/episodes/,
+// matching both relative paths and absolute/rooted paths containing a
+// dreams/episodes segment. Both forward slashes and Windows backslashes
+// are normalized before cleaning so Windows-style paths are recognized
+// identically on every OS.
+//
+// Parameters:
+//   - target: the proposal target path to inspect
+//
+// Returns:
+//   - bool: true when target lies under dreams/episodes/
+func episodeTarget(target string) bool {
+	slashed := strings.ReplaceAll(
+		target, cfgSan.Backslash, cfgToken.Slash,
+	)
+	norm := filepath.ToSlash(filepath.Clean(slashed))
+	epRoot := strings.Join(
+		[]string{cfgDir.Dreams, cfgDream.DirEpisodes}, cfgToken.Slash,
+	)
+	epPrefix := epRoot + cfgToken.Slash
+	return norm == epRoot ||
+		strings.HasPrefix(norm, epPrefix) ||
+		strings.Contains(norm, cfgToken.Slash+epPrefix) ||
+		strings.HasSuffix(norm, cfgToken.Slash+epRoot)
+}
+
+// targetsEpisode reports whether any entry in targets resolves under
+// dreams/episodes/.
+//
+// Parameters:
+//   - targets: the proposal target paths to inspect
+//
+// Returns:
+//   - bool: true when at least one target lies under dreams/episodes/
+func targetsEpisode(targets []string) bool {
+	for _, t := range targets {
+		if episodeTarget(t) {
+			return true
+		}
+	}
+	return false
+}
+
+// targetsEpisodeUnderRoot reports whether any entry in targets resolves
+// under dreams/episodes/, either syntactically or after resolving
+// relative to projectRoot.
+//
+// Parameters:
+//   - projectRoot: absolute path to the project root (optional)
+//   - targets: the proposal target paths to inspect
+//
+// Returns:
+//   - bool: true when at least one target lies under dreams/episodes/
+func targetsEpisodeUnderRoot(
+	projectRoot string, targets []string,
+) bool {
+	for _, t := range targets {
+		if episodeTarget(t) {
+			return true
+		}
+		if projectRoot == "" {
+			continue
+		}
+		if rel, err := relUnderRoot(
+			projectRoot, t,
+		); err == nil && episodeTarget(rel) {
+			return true
+		}
+	}
+	return false
+}
+
+// episodeDisallowedAction reports whether a is a mechanical ideas-only
+// action that may never be applied to a dreams/episodes/ target.
+//
+// Parameters:
+//   - a: the action value to check
+//
+// Returns:
+//   - bool: true for archive or mark-blog
+func episodeDisallowedAction(a cfgDream.ProposalAction) bool {
+	return a == cfgDream.ActionArchive || a == cfgDream.ActionMarkBlog
+}
+
+// generativeAction reports whether a is a generative disposition that
+// records accepted intent in the ledger and defers file authoring to
+// the interactive agent reading the full source.
+//
+// Parameters:
+//   - a: the action value to check
+//
+// Returns:
+//   - bool: true for promote, merge, and all promote-* actions
+func generativeAction(a cfgDream.ProposalAction) bool {
+	switch a {
+	case cfgDream.ActionPromote,
+		cfgDream.ActionMerge,
+		cfgDream.ActionPromoteLearning,
+		cfgDream.ActionPromoteConvention,
+		cfgDream.ActionPromoteDecision,
+		cfgDream.ActionPromoteSkill,
+		cfgDream.ActionPromoteTask:
+		return true
+	default:
+		return false
+	}
 }

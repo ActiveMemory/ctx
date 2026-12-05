@@ -10,11 +10,16 @@ package dream
 // discipline; creative is sketched and deferred.
 type Mode = string
 
+// Source selects which raw inputs a dream pass consolidates (ideas,
+// sessions, or all).
+type Source = string
+
 // ProposalStatus is the observed classification the dream assigns to
-// an idea during triage.
+// an idea or session cluster during triage.
 type ProposalStatus = string
 
-// Proposal status constants — what the dream observed about an idea.
+// Proposal status constants — what the dream observed about an idea
+// or recurring session pattern.
 const (
 	// StatusImplemented means the idea is already realized in code/specs
 	// (the dream cites the commit or spec as evidence).
@@ -30,14 +35,25 @@ const (
 	StatusSidenote ProposalStatus = "sidenote"
 	// StatusBlogCandidate means the idea reads as publishable material.
 	StatusBlogCandidate ProposalStatus = "blog-candidate"
+	// StatusRecurringTrap means a repeated session dead end or error
+	// pattern with a verified pivot resolution.
+	StatusRecurringTrap ProposalStatus = "recurring-trap"
+	// StatusRecurringWorkflow means a repeated multi-step session
+	// procedure paired with deterministic verification commands.
+	StatusRecurringWorkflow ProposalStatus = "recurring-workflow"
+	// StatusToolingGap means chronic agent friction rooted in a
+	// misleading CLI flag, missing linter rule, or code defect.
+	StatusToolingGap ProposalStatus = "tooling-gap"
 )
 
-// ProposalAction is the disposition the dream recommends for an idea.
+// ProposalAction is the disposition the dream recommends for a
+// proposal.
 type ProposalAction = string
 
 // Proposal action constants — the recommended disposition. Mechanical
 // actions (archive, mark-blog, keep) apply with no LLM cost; generative
-// actions (merge, promote) drop to the agent reading the full source.
+// actions (merge, promote, promote-*) hand off to the agent reading the
+// full source after human acceptance.
 const (
 	// ActionArchive moves the idea to ideas/done/ (reversible by relocation).
 	ActionArchive ProposalAction = "archive"
@@ -50,6 +66,21 @@ const (
 	ActionMarkBlog ProposalAction = "mark-blog"
 	// ActionKeep leaves the idea untouched.
 	ActionKeep ProposalAction = "keep"
+	// ActionPromoteLearning routes an accepted session trap to
+	// LEARNINGS.md via ctx learning add.
+	ActionPromoteLearning ProposalAction = "promote-learning"
+	// ActionPromoteConvention routes an accepted session convention to
+	// CONVENTIONS.md via ctx convention add.
+	ActionPromoteConvention ProposalAction = "promote-convention"
+	// ActionPromoteDecision routes an accepted architectural rationale
+	// to DECISIONS.md via ctx decision add.
+	ActionPromoteDecision ProposalAction = "promote-decision"
+	// ActionPromoteSkill routes an accepted multi-step workflow to a
+	// project-local SKILL.md via /ctx-skill-create.
+	ActionPromoteSkill ProposalAction = "promote-skill"
+	// ActionPromoteTask routes an accepted tooling or code gap to
+	// TASKS.md via ctx task add.
+	ActionPromoteTask ProposalAction = "promote-task"
 )
 
 // Confidence is the dream's self-assessed confidence in a proposal,
@@ -122,6 +153,9 @@ const (
 	FieldEvidence = "evidence"
 	// FieldTargets labels the Targets field in a validation reason.
 	FieldTargets = "targets"
+	// FieldPatternKey labels the PatternKey field in a validation
+	// reason.
+	FieldPatternKey = "pattern_key"
 )
 
 // ReasonUnknownValue is the format for an invalid-proposal reason:

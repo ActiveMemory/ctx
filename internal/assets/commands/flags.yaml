@@ -57,12 +57,16 @@ doctor.json:
   short: Machine-readable JSON output
 dream.mode:
   short: 'Execution mode: discipline (default) or creative (deferred)'
+dream.source:
+  short: Source scope for the pass (all, ideas, sessions)
+dream.lookback:
+  short: Maximum historical episode digests provided for clustering
 dream.max:
-  short: Maximum ideas files processed per pass
+  short: Maximum new or changed sources processed per pass
 dream.budget:
   short: Step/token budget for the pass
 dream.action:
-  short: 'Action to apply when amending: archive, merge, promote, mark-blog, or keep'
+  short: 'Action to apply when amending: archive, merge, promote, promote-*, mark-blog, or keep'
 dream.note:
   short: Optional human note recorded with the disposition
 dream.force:

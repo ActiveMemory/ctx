@@ -253,13 +253,17 @@ decision.add:
   short: Add a new decision entry to DECISIONS.md
 dream:
   long: |-
-    Run a gated, proposing memory-consolidation pass over ideas/.
+    Run a gated, proposing memory-consolidation pass over ideas/ and
+    session traces.
 
     The dream is an executor-agnostic, opt-in process that only ever
-    proposes. It scans ideas/**.md by the discipline clock (content
-    hash change), invokes the configured executor to classify and
-    ground each idea, and writes provenance-bearing proposals into the
-    gitignored dreams/ notebook. It never autonomously mutates
+    proposes. Depending on --source (all, ideas, or sessions), it scans
+    ideas/**.md by content hash and pre-distills local session JSONL
+    transcripts into compact JSON episode digests under
+    dreams/episodes/ (bounded by --max and clustered against up to
+    --lookback historical digests). It invokes the configured executor
+    to ground recurring patterns and writes provenance-bearing proposals
+    into the gitignored dreams/ notebook. It never autonomously mutates
     canonical memory.
 
     Subcommands:
@@ -269,23 +273,27 @@ dream:
       amend   Accept a proposal with a different action
 
     Mechanical dispositions (archive, mark-blog, keep, reject) apply
-    instantly; generative ones (promote, merge) are recorded as intent
-    and completed by /ctx-serendipity from the full source.
+    instantly; generative ones (promote, promote-learning,
+    promote-convention, promote-decision, promote-skill, promote-task,
+    merge) are recorded as intent and completed by /ctx-serendipity
+    from the full source.
 
     Examples:
-      ctx dream                     # Run one pass
-      ctx dream --max 20            # Bound the pass to 20 files
-      ctx dream review              # Walk the pending proposals
-      ctx dream accept d-001        # Accept a proposal
-  short: Run a gated memory-consolidation pass over ideas
+      ctx dream                                    # Run one pass (ideas + sessions)
+      ctx dream --source sessions --lookback 30    # Distill session traces only
+      ctx dream --source ideas --max 20            # Scan ideas/ only, max 20 files
+      ctx dream review                             # Walk the pending proposals
+      ctx dream accept d-001                       # Accept a proposal
+  short: Run a gated memory-consolidation pass over ideas and sessions
 dream.review:
   long: |-
-    List pending proposals from the latest dream run.
+    List pending proposals across dream runs.
 
     Renders each proposal substance-forward (id, targets, status,
-    action, evidence, confidence, rationale) for a ~15-minute
-    serendipity review. Only proposals not yet recorded in the ledger
-    are shown.
+    action, evidence, confidence, rationale, and optional draft hint)
+    for a ~15-minute serendipity review, merging undecided proposals
+    across runs (newest wins per id). Only proposals not yet recorded
+    in the ledger are shown.
   short: List pending dream proposals for review
 dream.accept:
   long: |-
@@ -293,8 +301,10 @@ dream.accept:
 
     Mechanical actions (archive, mark-blog, keep) apply immediately
     and pass both structural guards before any write. Generative
-    actions (promote, merge) are recorded as accepted intent and
-    completed by /ctx-serendipity from the full source.
+    actions (promote, promote-learning, promote-convention,
+    promote-decision, promote-skill, promote-task, merge) are recorded
+    as accepted intent and completed by /ctx-serendipity from the full
+    source.
   short: Accept a dream proposal by id
 dream.reject:
   long: |-

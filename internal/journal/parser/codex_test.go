@@ -9,6 +9,7 @@ package parser
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -226,6 +227,9 @@ func TestCodexParser_ParseFile_Probe(t *testing.T) {
 	if results[0].Content != "Script completed\nWall time 1.0 seconds\nOutput:\nprobe\n" {
 		t.Errorf("tool result content = %q", results[0].Content)
 	}
+	if results[0].IsError {
+		t.Error("probe tool result IsError should be false for exit_code 0")
+	}
 
 	// Message order: user, tool-use, tool-result, assistant (developer,
 	// injected, reasoning, and event lines contribute nothing).
@@ -318,6 +322,12 @@ func TestCodexParser_ParseFile_Malformed(t *testing.T) {
 	}
 	if results[1].ToolUseID != "call_ls_1" {
 		t.Errorf("second tool result = %+v", results[1])
+	}
+	if results[0].IsError || results[1].IsError {
+		t.Errorf("expected IsError=false on both results, got %+v", results)
+	}
+	if s.HasErrors {
+		t.Error("HasErrors should be false when exit_code is 0")
 	}
 
 	assistants := textMessages(s, cfgCodex.RoleAssistant)
@@ -524,5 +534,288 @@ func TestCodexParser_ScanNestedSessionsDir(t *testing.T) {
 	}
 	if len(sessions) != 1 || sessions[0].Tool != session.ToolCodex {
 		t.Errorf("ScanDirectory found %+v", sessions)
+	}
+}
+
+// writeRolloutLines writes a synthetic Codex rollout JSONL file in a
+// temp directory and parses it, asserting exactly one session.
+func writeAndParseRollout(
+	t *testing.T, p *Codex, lines []string,
+) *entity.Session {
+	t.Helper()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "rollout-2026-12-05T10-00-00-test.jsonl")
+	data := []byte(strings.Join(lines, "\n") + "\n")
+	if writeErr := ctxIo.SafeWriteFile(path, data, 0600); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+	sessions, parseErr := p.ParseFile(path)
+	if parseErr != nil {
+		t.Fatalf("ParseFile: %v", parseErr)
+	}
+	if len(sessions) != 1 {
+		t.Fatalf("expected 1 session, got %d", len(sessions))
+	}
+	return sessions[0]
+}
+
+// allToolResults collects every ToolResult across a session's messages
+// in chronological order.
+func allToolResults(s *entity.Session) []entity.ToolResult {
+	var out []entity.ToolResult
+	for _, m := range s.Messages {
+		out = append(out, m.ToolResults...)
+	}
+	return out
+}
+
+func TestCodexParser_ToolResultIsError_ItemCompleted(t *testing.T) {
+	t.Run("between call and output: non-zero then zero exit_code", func(t *testing.T) {
+		s := writeAndParseRollout(t, NewCodex(), []string{
+			`{"timestamp":"2026-12-05T10:00:00Z","type":"session_meta","payload":{"id":"sess-shape-a1","cwd":"/tmp/proj"}}`,
+			`{"timestamp":"2026-12-05T10:00:01Z","type":"response_item","payload":{"type":"message","id":"m1","role":"user","content":[{"type":"input_text","text":"Run the tests"}]}}`,
+			`{"timestamp":"2026-12-05T10:00:02Z","type":"response_item","payload":{"type":"custom_tool_call","id":"ctc1","call_id":"call_fail","name":"exec","input":"go test ./..."}}`,
+			`{"timestamp":"2026-12-05T10:00:03Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","id":"exec-1","exit_code":1}}}`,
+			`{"timestamp":"2026-12-05T10:00:04Z","type":"response_item","payload":{"type":"custom_tool_call_output","id":"ctco1","call_id":"call_fail","output":[{"type":"input_text","text":"Script completed\nWall time 0.5 seconds\nOutput:\nFAIL\n"}]}}`,
+			`{"timestamp":"2026-12-05T10:00:05Z","type":"response_item","payload":{"type":"custom_tool_call","id":"ctc2","call_id":"call_ok","name":"exec","input":"go test -short ./..."}}`,
+			`{"timestamp":"2026-12-05T10:00:06Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","id":"exec-2","exit_code":0}}}`,
+			`{"timestamp":"2026-12-05T10:00:07Z","type":"response_item","payload":{"type":"custom_tool_call_output","id":"ctco2","call_id":"call_ok","output":[{"type":"input_text","text":"Script completed\nWall time 0.2 seconds\nOutput:\nPASS\n"}]}}`,
+		})
+
+		if !s.HasErrors {
+			t.Error("expected Session.HasErrors = true")
+		}
+		results := allToolResults(s)
+		if len(results) != 2 {
+			t.Fatalf("expected 2 tool results, got %d", len(results))
+		}
+		if results[0].ToolUseID != "call_fail" || !results[0].IsError {
+			t.Errorf("results[0] = %+v, want call_fail with IsError=true", results[0])
+		}
+		if results[1].ToolUseID != "call_ok" || results[1].IsError {
+			t.Errorf("results[1] = %+v, want call_ok with IsError=false", results[1])
+		}
+	})
+
+	t.Run("after tool result: non-zero and zero exit_code", func(t *testing.T) {
+		s := writeAndParseRollout(t, NewCodex(), []string{
+			`{"timestamp":"2026-12-05T10:01:00Z","type":"session_meta","payload":{"id":"sess-shape-a2","cwd":"/tmp/proj"}}`,
+			`{"timestamp":"2026-12-05T10:01:01Z","type":"response_item","payload":{"type":"message","id":"m1","role":"user","content":[{"type":"input_text","text":"Check status"}]}}`,
+			`{"timestamp":"2026-12-05T10:01:02Z","type":"response_item","payload":{"type":"custom_tool_call","id":"ctc1","call_id":"call_after_fail","name":"exec","input":"false"}}`,
+			`{"timestamp":"2026-12-05T10:01:03Z","type":"response_item","payload":{"type":"custom_tool_call_output","id":"ctco1","call_id":"call_after_fail","output":"Script completed\nOutput:\nboom\n"}}`,
+			`{"timestamp":"2026-12-05T10:01:04Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","id":"exec-after-1","exit_code":2}}}`,
+			`{"timestamp":"2026-12-05T10:01:05Z","type":"response_item","payload":{"type":"custom_tool_call","id":"ctc2","call_id":"call_after_ok","name":"exec","input":"true"}}`,
+			`{"timestamp":"2026-12-05T10:01:06Z","type":"response_item","payload":{"type":"custom_tool_call_output","id":"ctco2","call_id":"call_after_ok","output":"Script completed\nOutput:\nok\n"}}`,
+			`{"timestamp":"2026-12-05T10:01:07Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","id":"exec-after-2","exit_code":0}}}`,
+		})
+
+		if !s.HasErrors {
+			t.Error("expected Session.HasErrors = true")
+		}
+		results := allToolResults(s)
+		if len(results) != 2 {
+			t.Fatalf("expected 2 tool results, got %d", len(results))
+		}
+		if results[0].ToolUseID != "call_after_fail" || !results[0].IsError {
+			t.Errorf("results[0] = %+v, want IsError=true", results[0])
+		}
+		if results[1].ToolUseID != "call_after_ok" || results[1].IsError {
+			t.Errorf("results[1] = %+v, want IsError=false", results[1])
+		}
+	})
+
+	t.Run("parallel apply_patch and exec binds exit_code to exec only", func(t *testing.T) {
+		s := writeAndParseRollout(t, NewCodex(), []string{
+			`{"timestamp":"2026-12-05T10:02:00Z","type":"session_meta","payload":{"id":"sess-parallel","cwd":"/tmp/proj"}}`,
+			`{"timestamp":"2026-12-05T10:02:01Z","type":"response_item","payload":{"type":"message","id":"m1","role":"user","content":[{"type":"input_text","text":"Patch and test"}]}}`,
+			`{"timestamp":"2026-12-05T10:02:02Z","type":"response_item","payload":{"type":"custom_tool_call","id":"ctc1","call_id":"call_patch","name":"apply_patch","input":"*** Begin Patch"}}`,
+			`{"timestamp":"2026-12-05T10:02:03Z","type":"response_item","payload":{"type":"custom_tool_call","id":"ctc2","call_id":"call_exec","name":"exec","input":"go test"}}`,
+			`{"timestamp":"2026-12-05T10:02:04Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","id":"exec-par","exit_code":1}}}`,
+			`{"timestamp":"2026-12-05T10:02:05Z","type":"response_item","payload":{"type":"custom_tool_call_output","id":"ctco1","call_id":"call_patch","output":"Success. Updated files."}}`,
+			`{"timestamp":"2026-12-05T10:02:06Z","type":"response_item","payload":{"type":"custom_tool_call_output","id":"ctco2","call_id":"call_exec","output":"FAIL"}}`,
+		})
+
+		results := allToolResults(s)
+		if len(results) != 2 {
+			t.Fatalf("expected 2 tool results, got %d", len(results))
+		}
+		if results[0].ToolUseID != "call_patch" || results[0].IsError {
+			t.Errorf("apply_patch result = %+v, want IsError=false", results[0])
+		}
+		if results[1].ToolUseID != "call_exec" || !results[1].IsError {
+			t.Errorf("exec result = %+v, want IsError=true", results[1])
+		}
+	})
+}
+
+func TestCodexParser_ToolResultIsError_InlineOutput(t *testing.T) {
+	t.Run("JSON metadata exit_code non-zero sets IsError and HasErrors", func(t *testing.T) {
+		s := writeAndParseRollout(t, NewCodex(), []string{
+			`{"timestamp":"2026-12-05T11:00:00Z","type":"session_meta","payload":{"id":"sess-shape-b1","cwd":"/tmp/proj"}}`,
+			`{"timestamp":"2026-12-05T11:00:01Z","type":"response_item","payload":{"type":"message","id":"m1","role":"user","content":[{"type":"input_text","text":"Build project"}]}}`,
+			`{"timestamp":"2026-12-05T11:00:02Z","type":"response_item","payload":{"type":"local_shell_call","id":"lsc1","call_id":"call_ls_fail","action":{"type":"exec","command":["go","build"]}}}`,
+			`{"timestamp":"2026-12-05T11:00:03Z","type":"response_item","payload":{"type":"function_call_output","id":"fco1","call_id":"call_ls_fail","output":"{\"output\":\"undefined: foo\",\"metadata\":{\"exit_code\":2,\"duration_seconds\":0.1}}"}}`,
+			`{"timestamp":"2026-12-05T11:00:04Z","type":"response_item","payload":{"type":"local_shell_call","id":"lsc2","call_id":"call_ls_ok","action":{"type":"exec","command":["go","build"]}}}`,
+			`{"timestamp":"2026-12-05T11:00:05Z","type":"response_item","payload":{"type":"function_call_output","id":"fco2","call_id":"call_ls_ok","output":"{\"output\":\"Exit code: 1 mentioned in docs\",\"metadata\":{\"exit_code\":0,\"duration_seconds\":0.1}}"}}`,
+		})
+
+		if !s.HasErrors {
+			t.Error("expected Session.HasErrors = true")
+		}
+		results := allToolResults(s)
+		if len(results) != 2 {
+			t.Fatalf("expected 2 tool results, got %d", len(results))
+		}
+		if !results[0].IsError {
+			t.Errorf("results[0] = %+v, want IsError=true for metadata.exit_code=2", results[0])
+		}
+		if results[1].IsError {
+			t.Errorf("results[1] = %+v, want IsError=false for metadata.exit_code=0", results[1])
+		}
+	})
+
+	t.Run("JSON metadata exit_code zero keeps Session.HasErrors false", func(t *testing.T) {
+		s := writeAndParseRollout(t, NewCodex(), []string{
+			`{"timestamp":"2026-12-05T11:01:00Z","type":"session_meta","payload":{"id":"sess-shape-b0","cwd":"/tmp/proj"}}`,
+			`{"timestamp":"2026-12-05T11:01:01Z","type":"response_item","payload":{"type":"message","id":"m1","role":"user","content":[{"type":"input_text","text":"Status"}]}}`,
+			`{"timestamp":"2026-12-05T11:01:02Z","type":"response_item","payload":{"type":"function_call","id":"fc1","call_id":"call_fc_ok","name":"shell","arguments":"{\"command\":[\"git\",\"status\"]}"}}`,
+			`{"timestamp":"2026-12-05T11:01:03Z","type":"response_item","payload":{"type":"function_call_output","id":"fco1","call_id":"call_fc_ok","output":"{\"output\":\"clean\",\"metadata\":{\"exit_code\":0,\"duration_seconds\":0.05}}"}}`,
+		})
+
+		if s.HasErrors {
+			t.Error("expected Session.HasErrors = false")
+		}
+		results := allToolResults(s)
+		if len(results) != 1 || results[0].IsError {
+			t.Errorf("results = %+v, want 1 result with IsError=false", results)
+		}
+	})
+
+	t.Run("plain-text exit status headers", func(t *testing.T) {
+		s := writeAndParseRollout(t, NewCodex(), []string{
+			`{"timestamp":"2026-12-05T11:02:00Z","type":"session_meta","payload":{"id":"sess-shape-b-text","cwd":"/tmp/proj"}}`,
+			`{"timestamp":"2026-12-05T11:02:01Z","type":"response_item","payload":{"type":"message","id":"m1","role":"user","content":[{"type":"input_text","text":"Run commands"}]}}`,
+			`{"timestamp":"2026-12-05T11:02:02Z","type":"response_item","payload":{"type":"function_call","id":"fc1","call_id":"c_proc_fail","name":"exec_command","arguments":"{}"}}`,
+			`{"timestamp":"2026-12-05T11:02:03Z","type":"response_item","payload":{"type":"function_call_output","id":"fco1","call_id":"c_proc_fail","output":"Chunk ID: a1\nWall time: 0.05 seconds\nProcess exited with code 127\nOutput:\nsh: missing: not found\n"}}`,
+			`{"timestamp":"2026-12-05T11:02:04Z","type":"response_item","payload":{"type":"function_call","id":"fc2","call_id":"c_exit_fail","name":"shell","arguments":"{}"}}`,
+			`{"timestamp":"2026-12-05T11:02:05Z","type":"response_item","payload":{"type":"function_call_output","id":"fco2","call_id":"c_exit_fail","output":"Exit code: 1\nWall time: 0.1 seconds\nOutput:\nfatal: bad flag\n"}}`,
+			`{"timestamp":"2026-12-05T11:02:06Z","type":"response_item","payload":{"type":"function_call","id":"fc3","call_id":"c_proc_ok","name":"exec_command","arguments":"{}"}}`,
+			`{"timestamp":"2026-12-05T11:02:07Z","type":"response_item","payload":{"type":"function_call_output","id":"fco3","call_id":"c_proc_ok","output":"Chunk ID: a2\nWall time: 0.02 seconds\nProcess exited with code 0\nOutput:\nExit code: 1 inside file body\n"}}`,
+		})
+
+		if !s.HasErrors {
+			t.Error("expected Session.HasErrors = true")
+		}
+		results := allToolResults(s)
+		if len(results) != 3 {
+			t.Fatalf("expected 3 tool results, got %d", len(results))
+		}
+		if !results[0].IsError {
+			t.Errorf("c_proc_fail IsError = false, want true")
+		}
+		if !results[1].IsError {
+			t.Errorf("c_exit_fail IsError = false, want true")
+		}
+		if results[2].IsError {
+			t.Errorf("c_proc_ok IsError = true, want false when header exit code is 0")
+		}
+	})
+
+	t.Run("plain-text without Output separator bounds header scan", func(t *testing.T) {
+		s := writeAndParseRollout(t, NewCodex(), []string{
+			`{"timestamp":"2026-12-05T11:03:00Z","type":"session_meta","payload":{"id":"sess-shape-b-no-sep","cwd":"/tmp/proj"}}`,
+			`{"timestamp":"2026-12-05T11:03:01Z","type":"response_item","payload":{"type":"message","id":"m1","role":"user","content":[{"type":"input_text","text":"Inspect log output"}]}}`,
+			`{"timestamp":"2026-12-05T11:03:02Z","type":"response_item","payload":{"type":"function_call","id":"fc1","call_id":"c_body_line10","name":"exec_command","arguments":"{}"}}`,
+			`{"timestamp":"2026-12-05T11:03:03Z","type":"response_item","payload":{"type":"function_call_output","id":"fco1","call_id":"c_body_line10","output":"line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nExit code: 1\n"}}`,
+			`{"timestamp":"2026-12-05T11:03:04Z","type":"response_item","payload":{"type":"function_call","id":"fc2","call_id":"c_hdr_line2","name":"exec_command","arguments":"{}"}}`,
+			`{"timestamp":"2026-12-05T11:03:05Z","type":"response_item","payload":{"type":"function_call_output","id":"fco2","call_id":"c_hdr_line2","output":"Chunk ID: a9\nExit code: 1\nWall time: 0.1 seconds\n"}}`,
+		})
+
+		results := allToolResults(s)
+		if len(results) != 2 {
+			t.Fatalf("expected 2 tool results, got %d", len(results))
+		}
+		if results[0].ToolUseID != "c_body_line10" || results[0].IsError {
+			t.Errorf("c_body_line10 IsError = %v, want false when Exit code: 1 is on line 10 without Output: separator", results[0].IsError)
+		}
+		if results[1].ToolUseID != "c_hdr_line2" || !results[1].IsError {
+			t.Errorf("c_hdr_line2 IsError = %v, want true when Exit code: 1 is on line 2 without Output: separator", results[1].IsError)
+		}
+	})
+}
+
+func TestCodexParser_ParseLine_ToolResultIsError(t *testing.T) {
+	p := NewCodex()
+	tests := []struct {
+		name      string
+		line      string
+		wantError bool
+	}{
+		{
+			name:      "JSON metadata exit_code 1",
+			line:      `{"timestamp":"2026-12-05T12:00:00Z","type":"response_item","payload":{"type":"function_call_output","id":"fco1","call_id":"c1","output":"{\"output\":\"err\",\"metadata\":{\"exit_code\":1}}"}}`,
+			wantError: true,
+		},
+		{
+			name:      "JSON metadata exit_code 0",
+			line:      `{"timestamp":"2026-12-05T12:00:01Z","type":"response_item","payload":{"type":"function_call_output","id":"fco2","call_id":"c2","output":"{\"output\":\"ok\",\"metadata\":{\"exit_code\":0}}"}}`,
+			wantError: false,
+		},
+		{
+			name:      "plain-text Process exited with code 2",
+			line:      `{"timestamp":"2026-12-05T12:00:02Z","type":"response_item","payload":{"type":"custom_tool_call_output","id":"ctco1","call_id":"c3","output":"Process exited with code 2\nOutput:\nfailed\n"}}`,
+			wantError: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			msg, _, parseErr := p.ParseLine([]byte(tt.line))
+			if parseErr != nil {
+				t.Fatalf("ParseLine: %v", parseErr)
+			}
+			if msg == nil || len(msg.ToolResults) != 1 {
+				t.Fatalf("expected 1 ToolResult, got %+v", msg)
+			}
+			if msg.ToolResults[0].IsError != tt.wantError {
+				t.Errorf("IsError = %v, want %v", msg.ToolResults[0].IsError, tt.wantError)
+			}
+		})
+	}
+}
+
+func TestCodexParser_StatelessAcrossFiles(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("HOME", tmp)
+	t.Setenv("USERPROFILE", tmp)
+
+	p := NewCodex()
+
+	// Parse a failing rollout with an unconsumed trailing CommandExecution error.
+	failing := writeAndParseRollout(t, p, []string{
+		`{"timestamp":"2026-12-05T12:10:00Z","type":"session_meta","payload":{"id":"sess-dirty","cwd":"/tmp/proj"}}`,
+		`{"timestamp":"2026-12-05T12:10:01Z","type":"response_item","payload":{"type":"message","id":"m1","role":"user","content":[{"type":"input_text","text":"Run failing cmd"}]}}`,
+		`{"timestamp":"2026-12-05T12:10:02Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","id":"exec-orphan","exit_code":1}}}`,
+	})
+	if !failing.HasErrors {
+		t.Fatal("expected failing session HasErrors = true")
+	}
+
+	// Reusing the same *Codex instance on a clean rollout must not leak error state.
+	cleanSessions, parseErr := p.ParseFile(codexFixture(codexFixtureProbe))
+	if parseErr != nil {
+		t.Fatalf("ParseFile(probe): %v", parseErr)
+	}
+	if len(cleanSessions) != 1 {
+		t.Fatalf("expected 1 session, got %d", len(cleanSessions))
+	}
+	clean := cleanSessions[0]
+	if clean.HasErrors {
+		t.Error("expected clean session HasErrors = false")
+	}
+	for _, tr := range allToolResults(clean) {
+		if tr.IsError {
+			t.Errorf("unexpected IsError=true leaked into clean session: %+v", tr)
+		}
 	}
 }

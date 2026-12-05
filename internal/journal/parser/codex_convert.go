@@ -9,10 +9,12 @@ package parser
 import (
 	"encoding/json"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
 	cfgCodex "github.com/ActiveMemory/ctx/internal/config/codex"
+	"github.com/ActiveMemory/ctx/internal/config/regex"
 	"github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/config/token"
 	"github.com/ActiveMemory/ctx/internal/entity"
@@ -23,12 +25,16 @@ import (
 //
 // Parameters:
 //   - s: session being built
+//   - state: per-file command correlation state
 //   - raw: decoded line envelope
-func (p *Codex) applyLine(s *entity.Session, raw codexRawLine) {
+func (p *Codex) applyLine(
+	s *entity.Session, state *codexParseState, raw codexRawLine,
+) {
 	switch raw.Type {
 	case cfgCodex.LineTypeSessionMeta:
 		p.applyMeta(s, raw.Payload)
 	case cfgCodex.LineTypeTurnContext:
+		*state = codexParseState{}
 		var tc codexRawTurnContext
 		if unmarshalErr := json.Unmarshal(
 			raw.Payload, &tc,
@@ -36,9 +42,9 @@ func (p *Codex) applyLine(s *entity.Session, raw codexRawLine) {
 			s.Model = tc.Model
 		}
 	case cfgCodex.LineTypeEventMsg:
-		p.applyEvent(s, raw.Payload)
+		p.applyEvent(s, state, raw.Payload)
 	case cfgCodex.LineTypeResponseItem:
-		p.appendMessage(s, p.convertItem(raw))
+		p.applyResponseItem(s, state, raw)
 	}
 
 	if raw.Timestamp.IsZero() {
@@ -76,14 +82,18 @@ func (p *Codex) applyMeta(s *entity.Session, payload json.RawMessage) {
 	}
 }
 
-// applyEvent folds an event_msg payload into the session. Only
-// token_count events carry session-level data; the usage block is
-// cumulative, so the latest event overwrites the totals.
+// applyEvent folds an event_msg payload into the session. Cumulative
+// token_count events overwrite usage totals, and item_completed
+// CommandExecution events propagate exit-code error state to both the
+// session and the matching ToolResult.
 //
 // Parameters:
 //   - s: session being built
+//   - state: per-file command correlation state
 //   - payload: raw event_msg payload
-func (p *Codex) applyEvent(s *entity.Session, payload json.RawMessage) {
+func (p *Codex) applyEvent(
+	s *entity.Session, state *codexParseState, payload json.RawMessage,
+) {
 	var ev codexRawEvent
 	if unmarshalErr := json.Unmarshal(payload, &ev); unmarshalErr != nil {
 		return
@@ -105,19 +115,230 @@ func (p *Codex) applyEvent(s *entity.Session, payload json.RawMessage) {
 		s.TotalTokensOut = ev.Info.TotalTokenUsage.OutputTokens
 	case cfgCodex.EventItemCompleted:
 		if ev.Item == nil ||
-			ev.Item.Type != cfgCodex.ItemCommandExecution {
+			ev.Item.Type != cfgCodex.ItemCommandExecution ||
+			ev.Item.ExitCode == nil {
 			return
 		}
-		if ev.Item.ExitCode != nil && *ev.Item.ExitCode != 0 {
+		failed := *ev.Item.ExitCode != 0
+		if failed {
 			s.HasErrors = true
 		}
+		codexRecordExit(s, state, ev.Item.CallID, failed)
 	}
 }
 
-// appendMessage adds a converted message to the session and, for
-// the first text-bearing user message, sets the preview. TurnCount
-// and the prose gate are computed after the scan (see ParseFile)
-// so TurnCount matches the Claude parser's semantics.
+// applyResponseItem converts a response_item line, correlates tool
+// calls and outputs with CommandExecution exit events, and appends
+// any resulting message to the session.
+//
+// Parameters:
+//   - s: session being built
+//   - state: per-file command correlation state
+//   - raw: decoded line envelope whose payload is a response item
+func (p *Codex) applyResponseItem(
+	s *entity.Session, state *codexParseState, raw codexRawLine,
+) {
+	var item codexRawItem
+	if unmarshalErr := json.Unmarshal(
+		raw.Payload, &item,
+	); unmarshalErr != nil {
+		return
+	}
+
+	msg := p.convertDecodedItem(raw.Timestamp, item)
+	switch item.Type {
+	case cfgCodex.ItemTypeMessage:
+		if msg != nil {
+			*state = codexParseState{}
+			p.appendMessage(s, msg)
+		}
+	case cfgCodex.ItemTypeFunctionCall,
+		cfgCodex.ItemTypeCustomToolCall,
+		cfgCodex.ItemTypeLocalShellCall:
+		codexTrackOpenCall(state, item)
+		p.appendMessage(s, msg)
+	case cfgCodex.ItemTypeFunctionCallOutput,
+		cfgCodex.ItemTypeCustomToolCallOutput:
+		exitFailed, bound, command := codexConsumeOpenCall(
+			state, item.CallID,
+		)
+		if exitFailed && msg != nil && len(msg.ToolResults) > 0 {
+			msg.ToolResults[0].IsError = true
+		}
+		p.appendMessage(s, msg)
+		if command && !bound && msg != nil && len(msg.ToolResults) > 0 {
+			state.unboundResults = append(
+				state.unboundResults,
+				codexResultRef{
+					msgIdx:    len(s.Messages) - 1,
+					resultIdx: 0,
+					callID:    item.CallID,
+				},
+			)
+		}
+	default:
+		p.appendMessage(s, msg)
+	}
+}
+
+// codexCommandCall reports whether a tool-call response_item can
+// correspond to an item_completed CommandExecution event.
+//
+// Parameters:
+//   - item: decoded tool-call response_item
+//
+// Returns:
+//   - bool: false for non-command tools (apply_patch, update_plan)
+func codexCommandCall(item codexRawItem) bool {
+	if item.Type == cfgCodex.ItemTypeLocalShellCall {
+		return true
+	}
+	return item.Name != cfgCodex.ToolApplyPatch &&
+		item.Name != cfgCodex.ToolUpdatePlan
+}
+
+// codexTrackOpenCall records an in-flight tool call in state and
+// attaches any pre-arriving CommandExecution exit status.
+//
+// Parameters:
+//   - state: per-file command correlation state
+//   - item: decoded tool-call response_item
+func codexTrackOpenCall(state *codexParseState, item codexRawItem) {
+	if len(state.openCalls) == 0 {
+		state.unboundResults = nil
+	}
+	oc := codexOpenCall{
+		callID:  item.CallID,
+		command: codexCommandCall(item),
+	}
+	if oc.command && state.pendingExitSeen {
+		oc.exitSeen = true
+		oc.exitFailed = state.pendingExitFailed
+		state.pendingExitSeen = false
+		state.pendingExitFailed = false
+	}
+	state.openCalls = append(state.openCalls, oc)
+}
+
+// codexConsumeOpenCall removes and returns the correlation state for
+// a completed tool call output.
+//
+// Parameters:
+//   - state: per-file command correlation state
+//   - callID: CallID on the tool output item
+//
+// Returns:
+//   - bool: true when a bound CommandExecution exited non-zero
+//   - bool: true when a CommandExecution already bound before output
+//   - bool: true when the tool output may bind a trailing event
+func codexConsumeOpenCall(
+	state *codexParseState, callID string,
+) (bool, bool, bool) {
+	idx := -1
+	if callID != "" {
+		for i, oc := range state.openCalls {
+			if oc.callID == callID {
+				idx = i
+				break
+			}
+		}
+	} else if len(state.openCalls) > 0 {
+		idx = 0
+	}
+
+	if idx >= 0 {
+		oc := state.openCalls[idx]
+		state.openCalls = append(
+			state.openCalls[:idx], state.openCalls[idx+1:]...,
+		)
+		return oc.exitFailed, oc.exitSeen, oc.command
+	}
+
+	if state.pendingExitSeen {
+		failed := state.pendingExitFailed
+		state.pendingExitSeen = false
+		state.pendingExitFailed = false
+		return failed, true, true
+	}
+
+	return false, false, true
+}
+
+// codexRecordExit binds a CommandExecution exit status to a matching
+// in-flight tool call, a just-emitted ToolResult, or pending state.
+//
+// Parameters:
+//   - s: session being built
+//   - state: per-file command correlation state
+//   - callID: optional CallID on the event item
+//   - failed: true when exit_code is non-zero
+func codexRecordExit(
+	s *entity.Session,
+	state *codexParseState,
+	callID string,
+	failed bool,
+) {
+	if callID != "" {
+		for i := range state.openCalls {
+			if state.openCalls[i].callID == callID {
+				state.openCalls[i].exitSeen = true
+				state.openCalls[i].exitFailed =
+					state.openCalls[i].exitFailed || failed
+				return
+			}
+		}
+		for i, ref := range state.unboundResults {
+			if ref.callID == callID {
+				if failed {
+					s.Messages[ref.msgIdx].
+						ToolResults[ref.resultIdx].IsError = true
+				}
+				state.unboundResults = append(
+					state.unboundResults[:i],
+					state.unboundResults[i+1:]...,
+				)
+				return
+			}
+		}
+	}
+
+	lastCmd := -1
+	for i := range state.openCalls {
+		if !state.openCalls[i].command {
+			continue
+		}
+		lastCmd = i
+		if !state.openCalls[i].exitSeen {
+			state.openCalls[i].exitSeen = true
+			state.openCalls[i].exitFailed = failed
+			return
+		}
+	}
+	if lastCmd >= 0 {
+		state.openCalls[lastCmd].exitFailed =
+			state.openCalls[lastCmd].exitFailed || failed
+		return
+	}
+
+	if len(state.unboundResults) > 0 {
+		ref := state.unboundResults[0]
+		state.unboundResults = state.unboundResults[1:]
+		if failed {
+			s.Messages[ref.msgIdx].
+				ToolResults[ref.resultIdx].IsError = true
+		}
+		return
+	}
+
+	state.pendingExitSeen = true
+	state.pendingExitFailed = failed
+}
+
+// appendMessage adds a converted message to the session, propagates
+// any ToolResult errors to Session.HasErrors, and sets FirstUserMsg
+// for the first text-bearing user message. TurnCount and the prose
+// gate are computed after the scan (see ParseFile) so TurnCount
+// matches the Claude parser's semantics.
 //
 // Parameters:
 //   - s: session being built
@@ -125,6 +346,11 @@ func (p *Codex) applyEvent(s *entity.Session, payload json.RawMessage) {
 func (p *Codex) appendMessage(s *entity.Session, msg *entity.Message) {
 	if msg == nil {
 		return
+	}
+	for _, tr := range msg.ToolResults {
+		if tr.IsError {
+			s.HasErrors = true
+		}
 	}
 	s.Messages = append(s.Messages, *msg)
 
@@ -174,28 +400,46 @@ func truncateRunes(s string, max int) string {
 //   - *entity.Message: the message, or nil if the item carries none
 func (p *Codex) convertItem(raw codexRawLine) *entity.Message {
 	var item codexRawItem
-	if unmarshalErr := json.Unmarshal(raw.Payload, &item); unmarshalErr != nil {
+	if unmarshalErr := json.Unmarshal(
+		raw.Payload, &item,
+	); unmarshalErr != nil {
 		return nil
 	}
+	return p.convertDecodedItem(raw.Timestamp, item)
+}
 
+// convertDecodedItem converts an already-unmarshaled response_item
+// payload into a normalized Message.
+//
+// Parameters:
+//   - ts: line timestamp
+//   - item: decoded response_item payload
+//
+// Returns:
+//   - *entity.Message: the message, or nil if the item carries none
+func (p *Codex) convertDecodedItem(
+	ts time.Time, item codexRawItem,
+) *entity.Message {
 	switch item.Type {
 	case cfgCodex.ItemTypeMessage:
-		return p.convertMessage(raw.Timestamp, item)
+		return p.convertMessage(ts, item)
 	case cfgCodex.ItemTypeFunctionCall:
-		return codexToolUse(raw.Timestamp, item, item.Name, item.Arguments)
+		return codexToolUse(ts, item, item.Name, item.Arguments)
 	case cfgCodex.ItemTypeCustomToolCall:
-		return codexToolUse(raw.Timestamp, item, item.Name, item.Input)
+		return codexToolUse(ts, item, item.Name, item.Input)
 	case cfgCodex.ItemTypeLocalShellCall:
-		return codexToolUse(raw.Timestamp, item, item.Type, string(item.Action))
+		return codexToolUse(ts, item, item.Type, string(item.Action))
 	case cfgCodex.ItemTypeFunctionCallOutput,
 		cfgCodex.ItemTypeCustomToolCallOutput:
+		content := codexOutputText(item.Output)
 		return &entity.Message{
 			ID:        item.ID,
-			Timestamp: raw.Timestamp,
+			Timestamp: ts,
 			Role:      cfgCodex.RoleUser,
 			ToolResults: []entity.ToolResult{{
 				ToolUseID: item.CallID,
-				Content:   codexOutputText(item.Output),
+				Content:   content,
+				IsError:   codexFailedOutput(content),
 			}},
 		}
 	default:
@@ -221,7 +465,9 @@ func (p *Codex) convertMessage(
 	case cfgCodex.RoleUser:
 		text = codexJoinParts(item.Content, cfgCodex.ContentInputText, true)
 	case cfgCodex.RoleAssistant:
-		text = codexJoinParts(item.Content, cfgCodex.ContentOutputText, false)
+		text = codexJoinParts(
+			item.Content, cfgCodex.ContentOutputText, false,
+		)
 	default:
 		return nil
 	}
@@ -335,6 +581,108 @@ func codexOutputText(output json.RawMessage) string {
 	}
 
 	return string(output)
+}
+
+// codexFailedOutput reports whether decoded tool output carries a
+// non-zero command exit code, either in a JSON metadata envelope or
+// in a Codex CLI plain-text status header.
+//
+// Parameters:
+//   - text: decoded tool output text
+//
+// Returns:
+//   - bool: true when an explicit non-zero exit code is present
+func codexFailedOutput(text string) bool {
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		return false
+	}
+
+	if strings.HasPrefix(trimmed, cfgCodex.JSONObjectPrefix) {
+		var env codexOutputEnvelope
+		if jsonErr := json.Unmarshal(
+			[]byte(trimmed), &env,
+		); jsonErr == nil {
+			if env.Metadata != nil && env.Metadata.ExitCode != nil {
+				return *env.Metadata.ExitCode != 0
+			}
+			if env.ExitCode != nil {
+				return *env.ExitCode != 0
+			}
+			if env.Output == "" {
+				return false
+			}
+			text = env.Output
+		}
+	}
+
+	header := codexHeaderSection(text)
+	match := regex.CodexExitCode.FindStringSubmatch(header)
+	if len(match) < 2 {
+		return false
+	}
+	code, convErr := strconv.Atoi(match[1])
+	if convErr != nil {
+		return false
+	}
+	return code != 0
+}
+
+// codexHeaderSection returns the metadata preamble preceding the raw
+// "Output:" body in a plain-text Codex CLI tool output, or at most
+// the first cfgCodex.ExitHeaderMaxLines lines when no "Output:"
+// boundary is present.
+//
+// Parameters:
+//   - text: plain-text tool output
+//
+// Returns:
+//   - string: preamble lines safe to scan for exit-code headers
+func codexHeaderSection(text string) string {
+	lfSep := token.NewlineLF +
+		cfgCodex.OutputHeaderLabel +
+		token.NewlineLF
+	if idx := strings.Index(text, lfSep); idx >= 0 {
+		return text[:idx]
+	}
+	crlfSep := token.NewlineCRLF +
+		cfgCodex.OutputHeaderLabel +
+		token.NewlineCRLF
+	if idx := strings.Index(text, crlfSep); idx >= 0 {
+		return text[:idx]
+	}
+	if strings.HasPrefix(
+		text, cfgCodex.OutputHeaderLabel+token.NewlineLF,
+	) || strings.HasPrefix(
+		text, cfgCodex.OutputHeaderLabel+token.NewlineCRLF,
+	) {
+		return ""
+	}
+	return firstLines(text, cfgCodex.ExitHeaderMaxLines)
+}
+
+// firstLines returns at most the first limit newline-delimited lines of
+// text.
+//
+// Parameters:
+//   - text: input string
+//   - limit: maximum number of leading lines to retain
+//
+// Returns:
+//   - string: prefix containing at most limit lines
+func firstLines(text string, limit int) string {
+	if limit <= 0 {
+		return ""
+	}
+	pos := 0
+	for lines := 0; lines < limit; lines++ {
+		idx := strings.Index(text[pos:], token.NewlineLF)
+		if idx < 0 {
+			return text
+		}
+		pos += idx + len(token.NewlineLF)
+	}
+	return text[:pos]
 }
 
 // codexSessionID picks the session identifier from a session_meta

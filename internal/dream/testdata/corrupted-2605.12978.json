@@ -34,5 +34,34 @@
     "evidence": "ideas/z.md",
     "confidence": "med",
     "rationale": "target list dropped by corruption — merge into nothing"
+  },
+  {
+    "id": "episode-missing-pattern-key",
+    "targets": ["dreams/episodes/sess-001.json", "dreams/episodes/sess-002.json"],
+    "status": "recurring-trap",
+    "action": "promote-learning",
+    "evidence": "sess-001 turn 12, sess-002 turn 8: schannel TLS failure",
+    "confidence": "high",
+    "rationale": "episode proposal missing pattern_key — unstable ledger ID"
+  },
+  {
+    "id": "episode-missing-evidence",
+    "targets": ["dreams/episodes/sess-003.json"],
+    "status": "recurring-workflow",
+    "action": "promote-skill",
+    "evidence": "",
+    "confidence": "med",
+    "rationale": "episode provenance stripped — cannot verify workflow",
+    "pattern_key": "windows-go-test-baseline"
+  },
+  {
+    "id": "episode-disallowed-archive",
+    "targets": ["dreams/episodes/sess-004.json"],
+    "status": "tooling-gap",
+    "action": "archive",
+    "evidence": "sess-004 turn 5: repeated CLI flag mismatch",
+    "confidence": "high",
+    "rationale": "mechanical ideas archive targeted at an episode digest",
+    "pattern_key": "cli-flag-mismatch"
   }
 ]

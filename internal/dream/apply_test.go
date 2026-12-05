@@ -313,3 +313,367 @@ func TestBackupSnapshotsSource(t *testing.T) {
 		t.Fatal("backup must not remove the original")
 	}
 }
+
+// writeEpisodeFixture creates a gitignored episode digest file under
+// dreams/episodes/ and returns its absolute path.
+func writeEpisodeFixture(t *testing.T, root, name, body string) string {
+	t.Helper()
+	epPath := filepath.Join(
+		root, cfgDir.Dreams, cfgDream.DirEpisodes, name,
+	)
+	if wrErr := writeFixture(epPath, body); wrErr != nil {
+		t.Fatalf("write episode fixture: %v", wrErr)
+	}
+	return epPath
+}
+
+// TestAcceptPromoteActionsAreGenerative verifies that every promote-*
+// action (and merge) returns Generative=true, appends accepted intent to
+// the ledger, and performs zero file mutations.
+func TestAcceptPromoteActionsAreGenerative(t *testing.T) {
+	actions := []cfgDream.ProposalAction{
+		cfgDream.ActionPromoteLearning,
+		cfgDream.ActionPromoteConvention,
+		cfgDream.ActionPromoteDecision,
+		cfgDream.ActionPromoteSkill,
+		cfgDream.ActionPromoteTask,
+		cfgDream.ActionMerge,
+	}
+
+	for _, action := range actions {
+		t.Run(action, func(t *testing.T) {
+			root, dreamsDir := fixtureRepo(t)
+			const orig = "{\"session_id\":\"s1\"}\n"
+			epPath := writeEpisodeFixture(t, root, "s1.json", orig)
+
+			p := dream.Proposal{
+				ID:         "ep-" + action,
+				Targets:    []string{"dreams/episodes/s1.json"},
+				Status:     cfgDream.StatusRecurringTrap,
+				Action:     action,
+				Evidence:   "s1 turn 5",
+				Confidence: cfgDream.ConfidenceHigh,
+				PatternKey: "windows-git-schannel",
+			}
+
+			res, err := dream.Accept(root, dreamsDir, p, "")
+			if err != nil {
+				t.Fatalf("Accept(%s): %v", action, err)
+			}
+			if !res.Generative || res.Performed {
+				t.Fatalf(
+					"%s must be generative, not performed: %+v",
+					action, res,
+				)
+			}
+			if res.Action != action {
+				t.Fatalf("res.Action = %q, want %q", res.Action, action)
+			}
+			data, readErr := os.ReadFile(epPath)
+			if readErr != nil {
+				t.Fatalf("read episode after accept: %v", readErr)
+			}
+			if string(data) != orig {
+				t.Fatalf(
+					"episode file mutated: got %q, want %q",
+					string(data), orig,
+				)
+			}
+			if !ledgerHas(
+				t, dreamsDir, p.ID,
+				cfgDream.DecisionAccepted, action,
+			) {
+				t.Fatalf("ledger missing accepted %s intent", action)
+			}
+		})
+	}
+}
+
+// TestAcceptEpisodeDisallowedActionRefused verifies that Accept refuses
+// archive and mark-blog on dreams/episodes/ targets (relative and
+// absolute Unix/Windows/native path forms) without mutating the episode
+// file or the ledger.
+func TestAcceptEpisodeDisallowedActionRefused(t *testing.T) {
+	cases := []struct {
+		name     string
+		targetFn func(root string) string
+		action   cfgDream.ProposalAction
+	}{
+		{
+			name:     "archive unix path",
+			targetFn: func(string) string { return "dreams/episodes/s1.json" },
+			action:   cfgDream.ActionArchive,
+		},
+		{
+			name:     "archive windows path",
+			targetFn: func(string) string { return `dreams\episodes\s1.json` },
+			action:   cfgDream.ActionArchive,
+		},
+		{
+			name:     "archive dot-slash path",
+			targetFn: func(string) string { return "./dreams/episodes/s1.json" },
+			action:   cfgDream.ActionArchive,
+		},
+		{
+			name:     "archive unix absolute path",
+			targetFn: func(string) string { return "/repo/dreams/episodes/s1.json" },
+			action:   cfgDream.ActionArchive,
+		},
+		{
+			name:     "archive windows absolute path",
+			targetFn: func(string) string { return `C:\repo\dreams\episodes\s1.json` },
+			action:   cfgDream.ActionArchive,
+		},
+		{
+			name: "archive native absolute path",
+			targetFn: func(root string) string {
+				return filepath.Join(root, "dreams", "episodes", "s1.json")
+			},
+			action: cfgDream.ActionArchive,
+		},
+		{
+			name:     "mark-blog unix path",
+			targetFn: func(string) string { return "dreams/episodes/s1.json" },
+			action:   cfgDream.ActionMarkBlog,
+		},
+		{
+			name:     "mark-blog windows path",
+			targetFn: func(string) string { return `dreams\episodes\s1.json` },
+			action:   cfgDream.ActionMarkBlog,
+		},
+		{
+			name:     "mark-blog unix absolute path",
+			targetFn: func(string) string { return "/repo/dreams/episodes/s1.json" },
+			action:   cfgDream.ActionMarkBlog,
+		},
+		{
+			name:     "mark-blog windows absolute path",
+			targetFn: func(string) string { return `C:\repo\dreams\episodes\s1.json` },
+			action:   cfgDream.ActionMarkBlog,
+		},
+		{
+			name: "mark-blog native absolute path",
+			targetFn: func(root string) string {
+				return filepath.Join(root, "dreams", "episodes", "s1.json")
+			},
+			action: cfgDream.ActionMarkBlog,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root, dreamsDir := fixtureRepo(t)
+			const orig = "{\"session_id\":\"s1\"}\n"
+			epPath := writeEpisodeFixture(t, root, "s1.json", orig)
+			target := tc.targetFn(root)
+
+			p := dream.Proposal{
+				ID:         "ep-refuse-accept",
+				Targets:    []string{target},
+				Status:     cfgDream.StatusRecurringTrap,
+				Action:     tc.action,
+				Evidence:   "s1 turn 3",
+				Confidence: cfgDream.ConfidenceHigh,
+				PatternKey: "sample-trap",
+			}
+
+			_, err := dream.Accept(root, dreamsDir, p, "")
+			if err == nil {
+				t.Fatalf("Accept(%s) on %q must be refused", tc.action, target)
+			}
+			if !strings.Contains(err.Error(), tc.action) {
+				t.Fatalf("error %q should mention %q", err.Error(), tc.action)
+			}
+			data, readErr := os.ReadFile(epPath)
+			if readErr != nil {
+				t.Fatalf("episode file should remain intact: %v", readErr)
+			}
+			if string(data) != orig {
+				t.Fatalf(
+					"episode file modified: got %q, want %q",
+					string(data), orig,
+				)
+			}
+			if _, statErr := os.Stat(
+				filepath.Join(root, cfgDir.Ideas, cfgDir.Done, "s1.json"),
+			); !os.IsNotExist(statErr) {
+				t.Fatal("episode must never be moved into ideas/done/")
+			}
+			entries, ledgerErr := dream.ReadLedger(dreamsDir)
+			if ledgerErr != nil {
+				t.Fatalf("read ledger: %v", ledgerErr)
+			}
+			if len(entries) != 0 {
+				t.Fatalf("refused Accept must not write ledger: %+v", entries)
+			}
+		})
+	}
+}
+
+// TestAmendEpisodeDisallowedActionRefused verifies that Amend refuses
+// archive and mark-blog on episode targets (relative and absolute
+// Unix/Windows/native path forms) before writing to the ledger or
+// touching any file.
+func TestAmendEpisodeDisallowedActionRefused(t *testing.T) {
+	cases := []struct {
+		name      string
+		targetFn  func(root string) string
+		newAction cfgDream.ProposalAction
+	}{
+		{
+			name:      "amend to archive unix",
+			targetFn:  func(string) string { return "dreams/episodes/s1.json" },
+			newAction: cfgDream.ActionArchive,
+		},
+		{
+			name:      "amend to archive windows",
+			targetFn:  func(string) string { return `dreams\episodes\s1.json` },
+			newAction: cfgDream.ActionArchive,
+		},
+		{
+			name:      "amend to archive unix absolute",
+			targetFn:  func(string) string { return "/repo/dreams/episodes/s1.json" },
+			newAction: cfgDream.ActionArchive,
+		},
+		{
+			name:      "amend to archive windows absolute",
+			targetFn:  func(string) string { return `C:\repo\dreams\episodes\s1.json` },
+			newAction: cfgDream.ActionArchive,
+		},
+		{
+			name: "amend to archive native absolute",
+			targetFn: func(root string) string {
+				return filepath.Join(root, "dreams", "episodes", "s1.json")
+			},
+			newAction: cfgDream.ActionArchive,
+		},
+		{
+			name:      "amend to mark-blog unix",
+			targetFn:  func(string) string { return "dreams/episodes/s1.json" },
+			newAction: cfgDream.ActionMarkBlog,
+		},
+		{
+			name:      "amend to mark-blog windows",
+			targetFn:  func(string) string { return `dreams\episodes\s1.json` },
+			newAction: cfgDream.ActionMarkBlog,
+		},
+		{
+			name:      "amend to mark-blog unix absolute",
+			targetFn:  func(string) string { return "/repo/dreams/episodes/s1.json" },
+			newAction: cfgDream.ActionMarkBlog,
+		},
+		{
+			name:      "amend to mark-blog windows absolute",
+			targetFn:  func(string) string { return `C:\repo\dreams\episodes\s1.json` },
+			newAction: cfgDream.ActionMarkBlog,
+		},
+		{
+			name: "amend to mark-blog native absolute",
+			targetFn: func(root string) string {
+				return filepath.Join(root, "dreams", "episodes", "s1.json")
+			},
+			newAction: cfgDream.ActionMarkBlog,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root, dreamsDir := fixtureRepo(t)
+			const orig = "{\"session_id\":\"s1\"}\n"
+			epPath := writeEpisodeFixture(t, root, "s1.json", orig)
+			target := tc.targetFn(root)
+
+			p := dream.Proposal{
+				ID:         "ep-refuse-amend",
+				Targets:    []string{target},
+				Status:     cfgDream.StatusRecurringTrap,
+				Action:     cfgDream.ActionPromoteLearning,
+				Evidence:   "s1 turn 4",
+				Confidence: cfgDream.ConfidenceHigh,
+				PatternKey: "sample-trap",
+			}
+
+			_, err := dream.Amend(
+				root, dreamsDir, p, tc.newAction, "try mechanical",
+			)
+			if err == nil {
+				t.Fatalf(
+					"Amend(%s) on %q must be refused",
+					tc.newAction, target,
+				)
+			}
+			if !strings.Contains(err.Error(), tc.newAction) {
+				t.Fatalf(
+					"error %q should mention %q", err.Error(), tc.newAction,
+				)
+			}
+			data, readErr := os.ReadFile(epPath)
+			if readErr != nil {
+				t.Fatalf("episode file should remain intact: %v", readErr)
+			}
+			if string(data) != orig {
+				t.Fatalf(
+					"episode file modified: got %q, want %q",
+					string(data), orig,
+				)
+			}
+			if _, statErr := os.Stat(
+				filepath.Join(root, cfgDir.Ideas, cfgDir.Done, "s1.json"),
+			); !os.IsNotExist(statErr) {
+				t.Fatal("episode must never be moved into ideas/done/")
+			}
+			entries, ledgerErr := dream.ReadLedger(dreamsDir)
+			if ledgerErr != nil {
+				t.Fatalf("read ledger: %v", ledgerErr)
+			}
+			if len(entries) != 0 {
+				t.Fatalf("refused Amend must not write ledger: %+v", entries)
+			}
+		})
+	}
+}
+
+// TestAmendEpisodeToPromoteTaskIsGenerative verifies that amending an
+// episode proposal from promote-learning to promote-task succeeds with
+// Generative=true and records the amended entry without file writes.
+func TestAmendEpisodeToPromoteTaskIsGenerative(t *testing.T) {
+	root, dreamsDir := fixtureRepo(t)
+	const orig = "{\"session_id\":\"s1\"}\n"
+	epPath := writeEpisodeFixture(t, root, "s1.json", orig)
+
+	p := dream.Proposal{
+		ID:         "ep-amend-task",
+		Targets:    []string{"dreams/episodes/s1.json"},
+		Status:     cfgDream.StatusRecurringTrap,
+		Action:     cfgDream.ActionPromoteLearning,
+		Evidence:   "s1 turn 9, s2 turn 11",
+		Confidence: cfgDream.ConfidenceHigh,
+		PatternKey: "missing-cli-flag-hint",
+	}
+
+	res, err := dream.Amend(
+		root, dreamsDir, p, cfgDream.ActionPromoteTask, "fix at source",
+	)
+	if err != nil {
+		t.Fatalf("Amend to promote-task: %v", err)
+	}
+	if !res.Generative || res.Performed {
+		t.Fatalf("promote-task amend must be generative: %+v", res)
+	}
+	if res.Action != cfgDream.ActionPromoteTask {
+		t.Fatalf("res.Action = %q, want promote-task", res.Action)
+	}
+	data, readErr := os.ReadFile(epPath)
+	if readErr != nil {
+		t.Fatalf("read episode after amend: %v", readErr)
+	}
+	if string(data) != orig {
+		t.Fatalf("episode file modified: got %q, want %q", string(data), orig)
+	}
+	if !ledgerHas(
+		t, dreamsDir, p.ID,
+		cfgDream.DecisionAmended, cfgDream.ActionPromoteTask,
+	) {
+		t.Fatal("ledger missing amended promote-task entry")
+	}
+}

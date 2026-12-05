@@ -98,6 +98,8 @@ err.dream.backup-failed:
   short: 'dream: backup failed for %s: %w'
 err.dream.check-ignore:
   short: 'dream: git check-ignore %s: %w'
+err.dream.episode-action:
+  short: 'dream: invalid proposal %q: action %q is not allowed for episode targets'
 err.dream.executor-not-found:
   short: '[dream] FAIL: executor %q not on PATH: %w'
 err.dream.executor-run:
@@ -106,6 +108,8 @@ err.dream.guard-refused:
   short: '%s'
 err.dream.invalid-proposal:
   short: 'dream: invalid proposal %s: %s'
+err.dream.invalid-source:
+  short: 'dream: invalid dream source %q: expected all, ideas, or sessions'
 err.dream.lock-acquire:
   short: 'dream: acquire lock %s: %w'
 err.dream.move-source:
@@ -116,6 +120,8 @@ err.dream.read-proposals:
   short: 'dream: read proposals %s: %w'
 err.dream.read-source:
   short: 'dream: read source %s: %w'
+err.dream.scan-episodes:
+  short: 'dream: scan episodes %s: %w'
 err.dream.scan-ideas:
   short: 'dream: scan ideas %s: %w'
 err.dream.unknown-action:
@@ -138,6 +144,8 @@ err.dream.resolve-root:
   short: 'dream: resolve project root: %w'
 err.dream.unmarshal-state:
   short: 'dream: unmarshal state %s: %w'
+err.dream.write-episode:
+  short: 'dream: write episode %s: %w'
 err.dream.write-scope:
   short: 'ctx-dream guard: write outside dream scope refused: %s'
 err.dream.write-state:
