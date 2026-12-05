@@ -2656,13 +2656,17 @@ shipped.
 
 - [ ] Keep the Claude Code 'plugin installed but not enabled' warning out of non-Claude callers of ctx system bootstrap: the OpenCode 2 plugin stores bootstrap stdout as a standing session instruction. PR #211 review #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:f9fef40b #added:2026-12-01-081152
 
-- [ ] Run ctx from the OpenCode and Pi plugins by absolute path instead of bare name: a service started before ctx was on PATH never finds it, and on Windows a ctx.exe in the project root wins over PATH. PR #211 review #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:f9fef40b #added:2026-12-01-081152
+- [x] Run ctx from the OpenCode and Pi plugins by absolute path instead of bare name: a service started before ctx was on PATH never finds it, and on Windows a ctx.exe in the project root wins over PATH. PR #211 review #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:f9fef40b #added:2026-12-01-081152 #completed:2026-12-01
+
+- [x] Run ctx from the OpenCode 2 plugin by absolute path: the plugin reads the binary from the ctx MCP entry through a read-only MCP transform and falls back to the absolute directories of PATH. Spec: specs/opencode-v2-ctx-binary.md. PR #211 review #session:45d47165 #branch:fix/opencode-v2-ctx-binary #added:2026-12-01-081152 #completed:2026-12-01
 
 - [ ] Resolve OpenCode's global config directory the way OpenCode 2 does (OPENCODE_CONFIG_DIR, then XDG_CONFIG_HOME/opencode, then ~/.config/opencode): ctx uses OPENCODE_HOME or ~/.config/opencode, so with XDG_CONFIG_HOME set it writes a file OpenCode never reads. Pre-existing; PR #211 review. What OpenCode 1 honors is verified (reviewer, 1.18.33 on Windows, opencode debug paths/config): global dir is $XDG_CONFIG_HOME/opencode, else ~/.config/opencode; OPENCODE_HOME is ignored (1.19.6 source never references it); OPENCODE_CONFIG_DIR is an additional config dir in OpenCode 1 but the global dir in OpenCode 2. So $XDG_CONFIG_HOME/opencode then ~/.config/opencode is what both read; decide what to do with OPENCODE_HOME (ctx honors it, neither OpenCode does) and with OPENCODE_CONFIG_DIR (means something different in each) #priority:medium #session:45d47165 #branch:feat/opencode-v2-compat #commit:f9fef40b #added:2026-12-01-081152
 
 - [ ] Hook log lines shorten the session id to 8 characters, which for OpenCode 2 ids (ses_ plus 26 alphanumerics) keeps mostly the prefix: use a part that tells sessions apart. Cosmetic; PR #211 review #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #added:2026-12-01-081152
 
 - [ ] Surface ctx hook nudges to the agent in the OpenCode 2 plugin: post-commit now emits its nudge with the hook envelope, but the plugin discards hook stdout (execute.after can append to the tool result). Listed as a non-goal in specs/opencode-v2-compat.md #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:a0058eac #added:2026-11-30-221103
+
+- [x] OpenCode 2 plugin never ran post-commit on 2.2.x: shellExitCode read only result.output.exitCode (2.3.0 onward), while 2.2.x reports result.output.exit and both keep result.metadata.exit. It now takes the first number among the three; source-text pin test added, spec and typecheck README updated. Spec: specs/opencode-v2-compat.md #priority:medium #session:45d47165 #branch:fix/opencode-v2-shell-exit-code #issue:216 #added:2026-12-05-050715 #completed:2026-12-05
 
 - [x] After PR #160 merges: rebase feat/opencode-mirror-sync onto main and open its PR (branch pushed to fork, stacked on #160) #session:45d47165 #branch:feat/opencode-mirror-sync #commit:e9e9139b #added:2026-08-28-183210
 

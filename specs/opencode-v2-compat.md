@@ -146,7 +146,12 @@ up, the same limit the v1 plugin documents.
 
 **`post-commit` is gated on the shell call's exit code.** OpenCode 2
 reports a shell command that exits non-zero as a *completed* tool
-call, with the exit code at `result.output.exitCode`. The plugin
+call. Where the exit code sits depends on the version: OpenCode
+2.3.0 onward puts it at `result.output.exitCode`, OpenCode 2.2.x at
+`result.output.exit`, and both keep a copy at `result.metadata.exit`.
+The plugin takes the first number it finds, in that order (issue
+#216). The 2.2.x shape was read from OpenCode's source and observed
+by a user on 2.2.5; live verification here was on 2.4.3 only. The plugin
 runs `post-commit` only when the shell call containing `git commit`
 exited 0, so a plain failed `git commit` no longer triggers it. The
 code belongs to the whole call, which is a known limit for chained
@@ -342,6 +347,8 @@ Requests to the service select a project with the
 - Resolving the global config directory the way OpenCode 2 does
   (`OPENCODE_CONFIG_DIR`, then `$XDG_CONFIG_HOME/opencode`); ctx
   uses `$OPENCODE_HOME` or `~/.config/opencode`, as before.
-- Running ctx from the plugin by absolute path instead of by name.
+- Running ctx from the plugin by absolute path instead of by name
+  (done since, for both OpenCode plugins and the Pi extension:
+  `specs/opencode-v2-ctx-binary.md`).
 - Keeping the Claude Code plugin warning that `ctx system bootstrap`
   can print out of the OpenCode instruction entry.

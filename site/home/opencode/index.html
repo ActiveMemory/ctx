@@ -2296,6 +2296,20 @@ OpenCode 1 releases log a conflict on every start.)</p>
 in the directory OpenCode was started in and does not search parent
 directories. Started from a subdirectory, OpenCode still finds the
 plugin, but every <code>ctx</code> call fails and the integration does nothing.</p>
+<p><strong>How the plugins find <code>ctx</code>.</strong> OpenCode 2's background
+service keeps the <code>PATH</code> it was started with, so the plugin does not
+rely on it. It runs the same <code>ctx</code> binary as the MCP entry, whose
+absolute path setup wrote, and falls back to the service's <code>PATH</code> only
+when that entry is missing, disabled, does not start <code>ctx</code> directly,
+or points at a file that is gone. If you move <code>ctx</code>, re-run
+<code>ctx setup opencode --write</code> to refresh the entry; the running service
+picks the change up. The OpenCode 1 plugin uses the first <code>ctx</code> in
+the absolute directories of your <code>PATH</code>. Neither plugin picks up a
+<code>ctx</code> file merely because it sits in the working directory: relative
+<code>PATH</code> entries are skipped.</p>
+<p>The agent's own shell is separate: commands the agent types, such as
+the <code>ctx hook pause</code> behind <code>/ctx-pause</code>, need <code>ctx</code> on your <code>PATH</code>
+as with any other agent.</p>
 <h3 id="what-gets-created">What Gets Created<a class="headerlink" href="#what-gets-created" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2638,6 +2652,11 @@ so restart that: <code>opencode service restart</code>.</p>
 <td><code>opencode plugin list</code> shows the plugin with ID <code>-</code> (OpenCode 2)</td>
 <td>An OpenCode 1 plugin deployed to OpenCode 2; the server log says "Plugin must export a default definition"</td>
 <td>Re-run <code>ctx setup opencode --write</code> with OpenCode 2 on <code>PATH</code>, or with <code>CTX_OPENCODE_MAJOR=2</code></td>
+</tr>
+<tr>
+<td>MCP tools work but no hooks fire (OpenCode 2)</td>
+<td>The MCP entry's command is not <code>&lt;absolute path to ctx&gt; mcp serve</code> (for example it goes through <code>env</code> or a shell) and <code>ctx</code> is not on the <code>PATH</code> the background service was started with</td>
+<td>Re-run <code>ctx setup opencode --write</code>, or run <code>opencode service restart</code> from a shell that has <code>ctx</code> on <code>PATH</code></td>
 </tr>
 <tr>
 <td>Setup says "OpenCode version not detected"</td>

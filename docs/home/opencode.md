@@ -108,6 +108,22 @@ in the directory OpenCode was started in and does not search parent
 directories. Started from a subdirectory, OpenCode still finds the
 plugin, but every `ctx` call fails and the integration does nothing.
 
+**How the plugins find `ctx`.** OpenCode 2's background
+service keeps the `PATH` it was started with, so the plugin does not
+rely on it. It runs the same `ctx` binary as the MCP entry, whose
+absolute path setup wrote, and falls back to the service's `PATH` only
+when that entry is missing, disabled, does not start `ctx` directly,
+or points at a file that is gone. If you move `ctx`, re-run
+`ctx setup opencode --write` to refresh the entry; the running service
+picks the change up. The OpenCode 1 plugin uses the first `ctx` in
+the absolute directories of your `PATH`. Neither plugin picks up a
+`ctx` file merely because it sits in the working directory: relative
+`PATH` entries are skipped.
+
+The agent's own shell is separate: commands the agent types, such as
+the `ctx hook pause` behind `/ctx-pause`, need `ctx` on your `PATH`
+as with any other agent.
+
 ### What Gets Created
 
 | File | Purpose |
@@ -266,6 +282,7 @@ so restart that: `opencode service restart`.
 | Plugin installed but no hooks fire | Flat-file vs. subdirectory discovery mismatch (OpenCode requires `.opencode/plugins/<name>.ts`, not a subfolder) | Verify the plugin is at `.opencode/plugins/ctx.ts`. Check with `opencode --print-logs --log-level DEBUG` |
 | `ctx agent` Markdown leaking into the TUI | BunShell command missing `.nothrow().quiet()` | Update to the latest plugin: `ctx setup opencode --write` and restart |
 | `opencode plugin list` shows the plugin with ID `-` (OpenCode 2) | An OpenCode 1 plugin deployed to OpenCode 2; the server log says "Plugin must export a default definition" | Re-run `ctx setup opencode --write` with OpenCode 2 on `PATH`, or with `CTX_OPENCODE_MAJOR=2` |
+| MCP tools work but no hooks fire (OpenCode 2) | The MCP entry's command is not `<absolute path to ctx> mcp serve` (for example it goes through `env` or a shell) and `ctx` is not on the `PATH` the background service was started with | Re-run `ctx setup opencode --write`, or run `opencode service restart` from a shell that has `ctx` on `PATH` |
 | Setup says "OpenCode version not detected" | `opencode` was not on `PATH` when setup ran, or `opencode --version` printed no version; the line above it gives the error when the command failed | Set `CTX_OPENCODE_MAJOR` to `1` or `2` and re-run setup |
 
 ## Verify It Works

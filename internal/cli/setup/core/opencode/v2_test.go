@@ -264,6 +264,62 @@ func TestEmbeddedPluginShapes(t *testing.T) {
 	}
 }
 
+// TestEmbeddedPluginBinary pins how the OpenCode 2 plugin finds ctx:
+// by the absolute path of the ctx MCP entry, read through an MCP
+// transform, and never by bare name. It pins the source text only;
+// the lookup's behavior is verified live. A bare name resolves in the
+// background service's stale PATH, and on Windows in the project
+// root first (specs/opencode-v2-ctx-binary.md).
+func TestEmbeddedPluginBinary(t *testing.T) {
+	v2, v2Err := agent.OpenCodePlugin(asset.DirIntegrationsOpenCodePluginV2)
+	if v2Err != nil {
+		t.Fatalf("read v2 plugin: %v", v2Err)
+	}
+	src := string(v2[cfgHook.FileIndexTs])
+	// Whitespace is dropped so the checks do not depend on how a
+	// call is wrapped.
+	dense := strings.Join(strings.Fields(src), "")
+	for _, want := range []string{
+		"ctx.mcp.transform(", // reads the ctx MCP entry
+		"execFile(bin,",      // runs the looked-up path
+		"isAbsolute(bin)",    // entry path must be absolute
+		"isAbsolute(entry)",  // relative PATH entries are skipped
+	} {
+		if !strings.Contains(dense, want) {
+			t.Errorf("v2 plugin missing %s", want)
+		}
+	}
+	if strings.Contains(dense, `execFile("ctx"`) {
+		t.Error("v2 plugin must not run ctx by bare name")
+	}
+}
+
+// TestEmbeddedPluginBinary_V1 pins the same rule for the OpenCode 1
+// plugin, which runs ctx through BunShell: every command starts with
+// the path found on PATH, never with the bare name.
+func TestEmbeddedPluginBinary_V1(t *testing.T) {
+	v1, v1Err := agent.OpenCodePlugin(asset.DirIntegrationsOpenCodePlugin)
+	if v1Err != nil {
+		t.Fatalf("read v1 plugin: %v", v1Err)
+	}
+	src := string(v1[cfgHook.FileIndexTs])
+	// Whitespace is dropped, as in TestEmbeddedPluginBinary, so the
+	// checks do not depend on spacing inside a command.
+	dense := strings.Join(strings.Fields(src), "")
+	for _, want := range []string{
+		"$`${bin}${args}`",           // runs the looked-up path
+		"$`${bin}${args}</dev/null`", // hook calls, stdin closed
+		"isAbsolute(entry)",          // relative PATH entries are skipped
+	} {
+		if !strings.Contains(dense, want) {
+			t.Errorf("v1 plugin missing %s", want)
+		}
+	}
+	if strings.Contains(dense, "$`ctx") {
+		t.Error("v1 plugin must not run ctx by bare name")
+	}
+}
+
 // TestEmbeddedPluginCompaction pins how each plugin keeps the ctx
 // context pointer across compaction. OpenCode 1 can only re-add it
 // on every compaction. OpenCode 2 stores it once as a session
@@ -298,6 +354,27 @@ func TestEmbeddedPluginCompaction(t *testing.T) {
 	// subscription would act on other projects' sessions.
 	if strings.Contains(v2Src, "event.subscribe(") {
 		t.Error("v2 plugin must not subscribe to the server-wide event stream")
+	}
+}
+
+// TestEmbeddedPluginShellExitCode pins that the v2 plugin gates
+// post-commit through shellExitCode. Runtime behavior and precedence
+// across OpenCode 2.2.x (output.exit), 2.3.0+ (output.exitCode), and
+// metadata.exit are verified in
+// tools/typecheck/opencode-v2/shell_exit_code.test.mjs (issue #216).
+func TestEmbeddedPluginShellExitCode(t *testing.T) {
+	v2, v2Err := agent.OpenCodePlugin(asset.DirIntegrationsOpenCodePluginV2)
+	if v2Err != nil {
+		t.Fatalf("read v2 plugin: %v", v2Err)
+	}
+	v2Src := string(v2[cfgHook.FileIndexTs])
+	for _, want := range []string{
+		"function shellExitCode(",
+		"shellExitCode(event.result) === 0",
+	} {
+		if !strings.Contains(v2Src, want) {
+			t.Errorf("v2 plugin missing %s", want)
+		}
 	}
 }
 
