@@ -9,6 +9,7 @@ package dream_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	cfgDream "github.com/ActiveMemory/ctx/internal/config/dream"
@@ -21,8 +22,9 @@ import (
 // artifact appendix of arXiv 2605.12978 ("Useful Memories Become Faulty
 // When Continuously Updated by LLMs"): one well-formed proposal among
 // several corrupted ones (an unknown status enum, stripped evidence, a
-// dropped target). It guards the review/dedup gate against silently
-// admitting a faulty artifact.
+// dropped target, and episode proposals missing pattern_key, missing
+// evidence, or attempting archive). It guards the review/dedup gate
+// against silently admitting a faulty artifact.
 const corruptedFixture = "testdata/corrupted-2605.12978.json"
 
 // TestCorruptedArtifactGate feeds the corrupted corpus through the real
@@ -47,14 +49,17 @@ func TestCorruptedArtifactGate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadProposals on a well-formed array: %v", err)
 	}
-	if len(proposals) != 4 {
-		t.Fatalf("expected 4 parsed proposals, got %d", len(proposals))
+	if len(proposals) != 7 {
+		t.Fatalf("expected 7 parsed proposals, got %d", len(proposals))
 	}
 
 	var survived []string
+	rejected := make(map[string]error)
 	for _, p := range proposals {
-		if dream.ProposalValid(p) == nil {
+		if validErr := dream.ProposalValid(p); validErr == nil {
 			survived = append(survived, p.ID)
+		} else {
+			rejected[p.ID] = validErr
 		}
 	}
 	if len(survived) != 1 || survived[0] != "clean-1" {
@@ -62,6 +67,25 @@ func TestCorruptedArtifactGate(t *testing.T) {
 			"gate should pass only the provenance-bearing proposal; survived=%v",
 			survived,
 		)
+	}
+
+	wantSubstr := map[string]string{
+		"episode-missing-pattern-key": cfgDream.FieldPatternKey,
+		"episode-missing-evidence":    cfgDream.FieldEvidence,
+		"episode-disallowed-archive":  cfgDream.ActionArchive,
+	}
+	for id, substr := range wantSubstr {
+		rejErr, ok := rejected[id]
+		if !ok {
+			t.Errorf("corrupted proposal %q was not rejected", id)
+			continue
+		}
+		if !strings.Contains(rejErr.Error(), substr) {
+			t.Errorf(
+				"rejection for %q = %q, want substring %q",
+				id, rejErr.Error(), substr,
+			)
+		}
 	}
 }
 

@@ -69,6 +69,34 @@ func CheckIgnore(dir, path string) (bool, error) {
 	return false, runErr
 }
 
+// HeadOID returns the commit HEAD points at, running
+// `git -C <dir> rev-parse -q --verify HEAD`. rev-parse exits 1 when
+// HEAD names no commit yet (an unborn branch); this helper maps that
+// to an empty OID and surfaces only genuine failures (git missing,
+// not a repo) as errors.
+//
+// Parameters:
+//   - dir: directory to run git in (inside the work tree)
+//
+// Returns:
+//   - string: HEAD's full commit object ID, or "" on an unborn branch
+//   - error: non-nil only on a real exec failure (not on exit 1)
+func HeadOID(dir string) (string, error) {
+	out, runErr := Run(
+		cfgGit.FlagChangeDir, dir, cfgGit.RevParse,
+		cfgGit.FlagQuiet, cfgGit.FlagVerify, cfgGit.RefHead,
+	)
+	if runErr == nil {
+		return strings.TrimSpace(string(out)), nil
+	}
+	if exitErr, ok := errors.AsType[*exec.ExitError](
+		runErr,
+	); ok && exitErr.ExitCode() == cfgGit.RevParseNoRef {
+		return "", nil
+	}
+	return "", runErr
+}
+
 // Root returns the repository root directory for the current
 // working directory.
 //

@@ -220,3 +220,22 @@ func TestParseJournalEntry_TitleSanitization(t *testing.T) {
 		})
 	}
 }
+
+func TestParseJournalEntry_CRLFFrontmatter(t *testing.T) {
+	tmpDir := t.TempDir()
+	filename := "2026-12-04-crlf-abc12345.md"
+	content := "---\r\nsession_id: 01abc-def-456\r\n" +
+		"summary: Fixed it\r\noutcome: completed\r\n" +
+		"topics:\r\n  - git\r\n---\r\n\r\n# Body\r\n"
+	path := filepath.Join(tmpDir, filename)
+	if writeErr := os.WriteFile(path, []byte(content), 0600); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+
+	entry := JournalEntry(path, filename)
+
+	if entry.SessionID != "01abc-def-456" || entry.Summary != "Fixed it" ||
+		entry.Outcome != "completed" || len(entry.Topics) != 1 {
+		t.Errorf("JournalEntry(CRLF) = %+v", entry)
+	}
+}

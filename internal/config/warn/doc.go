@@ -40,6 +40,13 @@
 //   - [CopilotClose]: Copilot CLI file close.
 //   - [AgyAnchor]: Antigravity hook that cannot move
 //     into a workspace directory.
+//   - [DreamSkipRun], [DreamSkipProposal]: a dream
+//     run or proposal review skips at read time.
+//   - [DreamPrune], [DreamPruneFile]: dream
+//     retention prune failures.
+//   - [DreamSkipSession], [DreamRemoveDigest]: a
+//     dream pass skips a transcript it cannot stat or
+//     keeps a stale digest it cannot remove.
 //
 // # Context Identifiers
 //

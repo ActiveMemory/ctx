@@ -80,33 +80,9 @@ func Write(params entity.EntryParams) error {
 		return nil
 	}
 
-	var formatted string
-	switch fType {
-	case entry.Decision:
-		out, fErr := format.Decision(
-			params.Content, params.Context, params.Rationale, params.Consequence,
-		)
-		if fErr != nil {
-			return fErr
-		}
-		formatted = out
-	case entry.Task:
-		formatted = format.Task(
-			params.Content, params.Priority,
-			params.SessionID, params.Branch, params.Commit,
-		)
-	case entry.Learning:
-		out, fErr := format.Learning(
-			params.Content, params.Context, params.Lesson, params.Application,
-		)
-		if fErr != nil {
-			return fErr
-		}
-		formatted = out
-	case entry.Convention:
-		formatted = format.Convention(params.Content)
-	default:
-		return errAdd.UnknownType(fType)
+	formatted, fmtErr := Format(params)
+	if fmtErr != nil {
+		return fmtErr
 	}
 
 	newContent := coreAppend.AppendEntry(
@@ -120,6 +96,39 @@ func Write(params entity.EntryParams) error {
 	}
 
 	return nil
+}
+
+// Format renders the entry block Write appends for params, so a
+// preview shows the exact text that lands in the context file (the
+// timestamp in its heading is taken at render time).
+//
+// Parameters:
+//   - params: entry parameters with type, content, and the type's
+//     fields
+//
+// Returns:
+//   - string: the formatted entry block
+//   - error: non-nil for an unknown type or a formatting failure
+func Format(params entity.EntryParams) (string, error) {
+	switch fType := i18n.Fold(params.Type); fType {
+	case entry.Decision:
+		return format.Decision(
+			params.Content, params.Context, params.Rationale, params.Consequence,
+		)
+	case entry.Task:
+		return format.Task(
+			params.Content, params.Priority,
+			params.SessionID, params.Branch, params.Commit,
+		), nil
+	case entry.Learning:
+		return format.Learning(
+			params.Content, params.Context, params.Lesson, params.Application,
+		)
+	case entry.Convention:
+		return format.Convention(params.Content), nil
+	default:
+		return "", errAdd.UnknownType(fType)
+	}
 }
 
 // ValidateAndWrite validates the entry params and writes the entry.

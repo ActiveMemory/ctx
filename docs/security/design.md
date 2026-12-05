@@ -51,7 +51,9 @@ This means:
   storing secrets, tokens, API keys, or credentials in `.context/`
   files.
 * **Local only**: `ctx` runs entirely locally with no external
-  network calls.
+  network calls. The opt-in [`ctx dream`](../cli/dream.md) executor
+  is an exception: it sends what it reads (the `ideas/` delta and, if
+  you opt in, redacted session digests) to its model provider.
 * **No code execution**: `ctx` reads and writes Markdown files only;
   it does not execute arbitrary code.
 * **Git-tracked**: Core context files are meant to be committed, so

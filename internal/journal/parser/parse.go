@@ -127,6 +127,8 @@ func (p *ClaudeCode) convertMessage(raw claudeRawMessage) entity.Message {
 	msg.SourceToolAssistantUUID = raw.SourceToolAssistantUUID
 	msg.ToolUseResult = raw.ToolUseResult
 	msg.Origin = parseOriginKind(raw.Origin)
+	msg.Injected = raw.IsMeta || raw.IsCompactSummary ||
+		(msg.Origin != "" && msg.Origin != claude.OriginKindHuman)
 
 	if raw.Message.Usage != nil {
 		msg.TokensIn = raw.Message.Usage.InputTokens

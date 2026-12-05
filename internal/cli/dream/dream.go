@@ -32,10 +32,12 @@ import (
 //     subcommands
 func Cmd() *cobra.Command {
 	var (
-		mode   string
-		maxN   int
-		budget int
-		force  bool
+		mode     string
+		source   string
+		lookback int
+		maxN     int
+		budget   int
+		force    bool
 	)
 
 	short, long := desc.Command(cmd.DescKeyDream)
@@ -45,18 +47,29 @@ func Cmd() *cobra.Command {
 		Long:    long,
 		Example: desc.Example(cmd.DescKeyDream),
 		Args:    cobra.NoArgs,
+		PreRunE: func(_ *cobra.Command, _ []string) error {
+			return dreamPass.CheckBounds(maxN, lookback, budget)
+		},
 		RunE: func(cobraCmd *cobra.Command, _ []string) error {
 			return dreamPass.Run(cobraCmd, dreamPass.Opts{
-				Mode:   mode,
-				Max:    maxN,
-				Budget: budget,
-				Force:  force,
+				Mode:     mode,
+				Source:   source,
+				Lookback: lookback,
+				Max:      maxN,
+				Budget:   budget,
+				Force:    force,
 			})
 		},
 	}
 
 	flagbind.StringFlagDefault(c, &mode,
 		cFlag.Mode, rc.DreamMode(), flag.DescKeyDreamMode,
+	)
+	flagbind.StringFlagDefault(c, &source,
+		cFlag.Source, rc.DreamSource(), flag.DescKeyDreamSource,
+	)
+	flagbind.IntFlag(c, &lookback,
+		cFlag.Lookback, rc.DreamLookback(), flag.DescKeyDreamLookback,
 	)
 	flagbind.IntFlag(c, &maxN,
 		cFlag.Max, rc.DreamMax(), flag.DescKeyDreamMax,

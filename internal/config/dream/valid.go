@@ -6,6 +6,14 @@
 
 package dream
 
+// KnownSources enumerates every valid Source scope accepted by ctx
+// dream (--source and dream.source).
+var KnownSources = []Source{
+	SourceAll,
+	SourceIdeas,
+	SourceSessions,
+}
+
 // KnownStatuses enumerates every valid ProposalStatus. It is the
 // single source of truth a validator checks an observed classification
 // against, and it keeps every status constant referenced from
@@ -16,18 +24,25 @@ var KnownStatuses = []ProposalStatus{
 	StatusMeritorious,
 	StatusSidenote,
 	StatusBlogCandidate,
+	StatusRecurringTrap,
+	StatusRecurringWorkflow,
+	StatusToolingGap,
 }
 
-// KnownActions enumerates every valid ProposalAction. ActionPromote is
-// the only action that sanctions a write into specs/, so callers also
-// match against it directly; listing it here keeps every action
-// constant referenced from production code.
+// KnownActions enumerates every valid ProposalAction. Callers also
+// match generative promotion actions directly; listing every action
+// here keeps all action constants referenced from production code.
 var KnownActions = []ProposalAction{
 	ActionArchive,
 	ActionMerge,
 	ActionPromote,
 	ActionMarkBlog,
 	ActionKeep,
+	ActionPromoteLearning,
+	ActionPromoteConvention,
+	ActionPromoteDecision,
+	ActionPromoteSkill,
+	ActionPromoteTask,
 }
 
 // KnownConfidences enumerates every valid Confidence level.

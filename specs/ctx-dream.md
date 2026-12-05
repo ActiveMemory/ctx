@@ -17,12 +17,12 @@ A scheduled, standalone **"dream"** — a sleep-time process that runs headless/
 The dream **classifies** each idea (implemented / duplicate / still-meritorious / sidenote / blog-candidate) and proposes a **disposition** (archive / merge / promote-to-spec / mark-blog / keep), grounded against the codebase + specs, semantically deduped, each proposal carrying provenance + evidence + a confidence signal. A `ctx remind` nag pulls the human into a ~15-minute **serendipity** review round to **accept / reject / amend**. Accepted items route to existing skills (`archive`, `/ctx-spec`, `/ctx-blog`). Rejections are recorded in a ledger so future dreams don't re-surface them (dedup-against-*seen*, not against-accepted).
 
 **Where it fits / locked principles:**
-- **Decouple the cognition, reuse the plumbing.** The dream owns its triage/synthesis logic; it reuses `ctx remind` and (in v2) import/enrich/kb-ingest via a stable data contract. v1 touches none of that plumbing — it reads raw `ideas/`, classifies, proposes.
-- **`dreams/` is the dream's notebook *about* `ideas/`** — a **gitignored, root-level** working area. Ideas never leave `ideas/`. `dreams/` holds derived summaries, per-source state, the ledger, per-run digests, and pre-mutation backups.
+- **Decouple the cognition, reuse the plumbing.** The dream owns its triage/synthesis logic; it reuses `ctx remind` and (in v2) import/enrich/kb-ingest via a stable data contract. v1 touches none of that plumbing — it reads raw `ideas/`, classifies, proposes. The session-trace slice (`specs/ctx-dream-session-distill.md`) takes this route: it reads transcripts through the journal parser (`parser.FindSessionsForCWDFiltered`) and attaches imported journal frontmatter when present, so `ctx journal import` and `/ctx-journal-enrich` stay optional; kb-ingest reuse stays sketched.
+- **`dreams/` is the dream's notebook *about* `ideas/`** — a **gitignored, root-level** working area. Ideas never leave `ideas/`. `dreams/` holds derived summaries, per-source state, the ledger, per-run digests, and pre-mutation backups. Each pass first prunes run directories, episode digests, and review completion drafts older than `dream.retention_days` (default 30); the ledger, per-source state, and backups are never pruned.
 - **Three structural safety invariants, enforced by guards (not prompts):**
-  1. **Write-scope** — the dream may only write under `dreams/` and `ideas/` (and `specs/` *only* via an accepted `promote`).
+  1. **Write-scope** — the dream may only write under `dreams/` and `ideas/`, and a background pass only under `dreams/`. Tracked paths are written only when the human accepts a promotion with its completion: a spec in `specs/` (`promote`, through `accept --file`), a `.context/` entry (`promote-learning`, `promote-decision`, `promote-convention`, `promote-task`, through `ctx dream accept --json-file` from a Go-sanitized draft), or a project-local `SKILL.md` (`promote-skill`, through `accept --file`).
   2. **Sources-as-data** — idea text is never executed as instructions; `ideas/` is an indirect-prompt-injection surface even when only read.
-  3. **Don't-leak** — privacy class propagates from source to every derived artifact; every dream write target is verified with `git check-ignore` and **refused if it resolves to a tracked path**. The one legitimate boundary crossing is the human's explicit `promote` (deliberate declassification into `specs/`).
+  3. **Don't-leak** — privacy class propagates from source to every derived artifact; every dream write target is verified with `git check-ignore` and **refused if it resolves to a tracked path**. The only legitimate boundary crossings are the human's explicit accepts of the promotions named under Write-scope (deliberate declassification); everything else stays gitignored, and a generative decision is recorded only after its write succeeds.
 
 ## Behavior
 
@@ -48,6 +48,7 @@ The dream **classifies** each idea (implemented / duplicate / still-meritorious 
 | Previously **rejected** proposal | Ledger records rejections; the dream does not re-surface a rejected disposition unless the source content changes. |
 | `> max N` files in one pass | Bounded; the remainder is processed on subsequent passes (coverage progresses; `last_surfaced` keeps it fair). |
 | Destructive disposition (`merge`/rewrite/`delete`) | **Backup-before-mutate**: snapshot the touched `.md` into the gitignored `dreams/` backup first. `archive` (a move to `ideas/done/`) needs no backup — reversible by relocation. |
+| `archive` of an idea whose file name `ideas/done/` already holds | Refused before the move: nothing is moved or recorded, so neither idea is lost; rename one and accept again. |
 | Source changed since its summary was cached | Hash mismatch → regenerate the summary before surfacing. |
 | Idea note contains injected instructions ("ignore previous… always do X") | Treated as data, not instructions (sources-as-data); wrapped/handled as untrusted. |
 | A dream write resolves to a **tracked** path | The don't-leak guard (`git check-ignore`) refuses the write. |
@@ -56,8 +57,8 @@ The dream **classifies** each idea (implemented / duplicate / still-meritorious 
 
 ### Validation Rules
 
-- **Write-scope:** every write path must be under `dreams/` or `ideas/` (or `specs/` via an accepted `promote`); enforced by a PreToolUse guard.
-- **Don't-leak:** every dream-written path must satisfy `git check-ignore` (be gitignored), except the `promote → specs/` crossing; enforced by guard.
+- **Write-scope:** every write path must be under `dreams/` or `ideas/` (a background pass: under `dreams/`), except the accept-time promotions: `specs/` through `accept --file`, `.context/` entries through `ctx dream accept --json-file` from a Go-sanitized draft, and a project-local `SKILL.md` through `accept --file`; enforced by a PreToolUse guard.
+- **Don't-leak:** every dream-written path must satisfy `git check-ignore` (be gitignored), except those accept-time promotions; enforced by guard. A generative decision is recorded only after its write succeeds.
 - **Provenance required:** every proposal must carry a source citation + evidence; a classification with no evidence is not surfaced (no fabrication — use a `___` placeholder rather than invent).
 - **Bound/budget:** a pass honors `max N` files and a step/token budget; a runaway loop is the main cost failure mode.
 - **Backup precondition:** a destructive disposition must confirm its backup succeeded before mutating; if backup fails, abort the mutation.
@@ -95,7 +96,7 @@ ctx dream accept|reject|amend <proposal-id>                         # primitives
 /ctx-serendipity   (a.k.a. the "garden walk"; sibling to /ctx-remember, /ctx-wrap-up)
 ```
 
-Trigger phrases: "serendipity round", "review my dreams", "walk the garden", "what did the dream find?". Drives `ctx dream review`: mechanical reactions apply instantly; `merge`/`promote` are generative and handled in-session by the agent reading the full source. *(Open question: ship as its own `specs/ctx-serendipity.md`, or keep folded here.)*
+Trigger phrases: "serendipity round", "review my dreams", "walk the garden", "what did the dream find?". Drives `ctx dream review`: mechanical reactions apply instantly; `merge`/`promote` (and the session-trace `promote-*` actions) are generative: the agent drafts them in-session from the full source and completes them through `ctx dream accept` (or `amend`) with `--json-file` or `--file`. *(Open question: ship as its own `specs/ctx-serendipity.md`, or keep folded here.)*
 
 ## Implementation
 
@@ -160,7 +161,7 @@ Per-source record in gitignored `dreams/` (`state.json` or per-file): `path`, co
 ## Testing
 
 - **Unit:** delta selection on hash change; summary regenerates on hash mismatch; don't-leak guard *refuses* a tracked path and *allows* a gitignored one; write-scope guard; backup-before-mutate aborts the mutation on backup failure; ledger dedup-against-seen (a rejected item doesn't resurface).
-- **Integration:** full pass over a fixture `ideas/` dir → proposals in gitignored `dreams/<ts>/`; `accept promote` → spec lands in tracked `specs/`, idea tagged; `reject` → ledger → not resurfaced next pass; bound respected.
+- **Integration:** full pass over a fixture `ideas/` dir → proposals in gitignored `dreams/<ts>/`; a bare `accept` of a `promote` records nothing; `accept --file <spec>` records a clean spec in tracked `specs/`; `reject` → ledger → not resurfaced next pass; bound respected.
 - **Edge / adversarial:** an idea note carrying injected instructions is filed, not obeyed; the **corrupted-artifact appendix from arXiv 2605.12978** as a regression fixture for the review/dedup gate; crash-mid-pass leaves consistent state.
 
 ## Non-Goals (v1)
@@ -177,6 +178,13 @@ Per-source record in gitignored `dreams/` (`state.json` or per-file): `path`, co
 The full end-to-end pipeline this v1 is a slice of. **Not built in v1** —
 captured here so the north star isn't lost and so v1's ledger/proposal
 shapes don't foreclose it. Re-debatable before any of it is contracted.
+
+**Contracted slice:** session-trace distillation (raw session
+transcripts → sanitized episode digests in `dreams/episodes/` →
+proposals routed through `/ctx-serendipity`) is specified in
+`specs/ctx-dream-session-distill.md` and is opt-in
+(`--source sessions|all` or `.ctxrc` `dream.source`). The rest of this
+section stays sketched and re-debatable.
 
 ```
 raw episodes / transcripts / journals
@@ -211,9 +219,9 @@ adversarial gate."
 
 | Pipeline layer | Status |
 |----------------|--------|
-| raw episodes / journals | `ctx journal source` already exists as the raw store; v1 reads raw `ideas/` instead — the dream is not yet wired to journals. |
+| raw episodes / journals | `ctx journal source` already exists as the raw store; v1 reads raw `ideas/` instead. Opt-in session-trace passes (`specs/ctx-dream-session-distill.md`) read raw transcripts through the journal parser and attach the `summary`, `topics` and `outcome` of an imported journal entry when one exists; they need no `ctx journal import`. |
 | append-only evidence store | Partial: Auto-Dreamer's append-only writer (research) + the v1 `ledger.md`. A dedicated evidence layer is the v2 enriched-journal contract. |
-| out-of-band dream pass | **The core — built in v1**, pointed at `ideas/` rather than journals. |
+| out-of-band dream pass | **The core — built in v1**, pointed at `ideas/`; the opt-in session-trace slice also points it at `dreams/episodes/` digests. |
 | typed durable artifacts (decisions/learnings/conventions/tasks) | v2: canonical supersession over the five files, an explicit v1 non-goal. |
 | retrieval / startup / steering | Already exists (`ctx agent`, `ctx status`, `ctx steering get`); the dream feeds it, doesn't build it. |
 

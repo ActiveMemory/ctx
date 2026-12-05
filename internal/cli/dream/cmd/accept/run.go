@@ -17,11 +17,12 @@ import (
 // Parameters:
 //   - cmd: cobra command for output
 //   - id: the proposal ID to accept
-//   - note: optional human note
+//   - opts: the note and the completion flags
 //
 // Returns:
-//   - error: non-nil on a resolution, not-found, guard, mutation, or
-//     ledger failure
-func Run(cmd *cobra.Command, id, note string) error {
-	return dispose.Accept(cmd, id, note)
+//   - error: non-nil on a resolution, already-decided, not-found,
+//     flag-mismatch, completion-required, draft, artifact, guard,
+//     mutation, write, or ledger failure
+func Run(cmd *cobra.Command, id string, opts dispose.Options) error {
+	return dispose.Accept(cmd, id, opts)
 }

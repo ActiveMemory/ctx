@@ -14,6 +14,9 @@ const (
 	NewlineCRLF = "\r\n"
 	// NewlineLF is Unix new line.
 	NewlineLF = "\n"
+	// CarriageReturn is a carriage return outside NewlineCRLF, which
+	// redraws the current terminal line.
+	CarriageReturn = "\r"
 	// Whitespace is the set of inline whitespace characters (space and tab).
 	Whitespace = " \t"
 	// Space is a single space character.

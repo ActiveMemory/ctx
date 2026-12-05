@@ -132,6 +132,43 @@ func SafeCreateFile(path string, perm os.FileMode) (*os.File, error) {
 	return os.OpenFile(clean, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, perm)
 }
 
+// SafeLockFile takes an exclusive, non-blocking OS lock on path,
+// creating the file if needed: flock on Unix, an open with no
+// sharing on Windows. The OS drops the lock when the holder closes
+// the file or exits, so a killed process never leaves a stale lock.
+// The file itself stays on disk.
+//
+// Parameters:
+//   - path: lock file path
+//   - perm: file permission bits used when the file is created
+//
+// Returns:
+//   - *os.File: the held lock, released by SafeReleaseLock; nil unless
+//     acquired
+//   - bool: true when this call acquired the lock, false when
+//     another holder has it
+//   - error: non-nil on validation, open, or lock failure
+func SafeLockFile(path string, perm os.FileMode) (*os.File, bool, error) {
+	clean, validateErr := cleanAndValidate(path)
+	if validateErr != nil {
+		return nil, false, validateErr
+	}
+	return tryLock(clean, perm)
+}
+
+// SafeReleaseLock releases a lock taken by SafeLockFile. It closes the
+// file and keeps it on disk: removing it would let two processes
+// lock different files at the same path.
+//
+// Parameters:
+//   - lock: the file SafeLockFile returned
+//
+// Returns:
+//   - error: non-nil when closing the file fails
+func SafeReleaseLock(lock *os.File) error {
+	return lock.Close()
+}
+
 // SafeTryLock attempts to acquire an exclusive lock by atomically
 // creating the lock file with O_CREATE|O_EXCL. It returns acquired=true
 // when this process created the file (now holds the lock), and

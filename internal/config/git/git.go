@@ -29,6 +29,42 @@ const (
 // above indicate a real failure.
 const CheckIgnoreNotIgnored = 1
 
+// RevParseNoRef is git rev-parse --verify -q's exit code meaning the
+// ref names no commit yet, as HEAD on an unborn branch (a normal
+// answer, not an error). Exit 128 and above indicate a real failure.
+const RevParseNoRef = 1
+
+// Work tree snapshot: the git status listing the dream pass compares
+// before and after its executor runs.
+const (
+	// Status is the git status subcommand.
+	Status = "status"
+	// FlagNoOptionalLocks keeps status from rewriting the index.
+	FlagNoOptionalLocks = "--no-optional-locks"
+	// FlagPorcelainV1 selects the stable porcelain v1 format, whose
+	// paths are always relative to the repository root.
+	FlagPorcelainV1 = "--porcelain=v1"
+	// FlagNullTerminated ends each record with NUL and leaves paths
+	// unquoted.
+	FlagNullTerminated = "-z"
+	// FlagUntrackedAll lists every untracked file, not only its
+	// directory.
+	FlagUntrackedAll = "--untracked-files=all"
+	// FlagNoRenames reports a rename as a deletion and an addition
+	// (git 2.18 or newer).
+	FlagNoRenames = "--no-renames"
+	// PathspecTop matches the whole work tree from any directory.
+	PathspecTop = ":/"
+	// PathspecExclude excludes one path, relative to the directory git
+	// runs in.
+	PathspecExclude = ":(exclude)%s"
+	// StatusRecordSep ends each record of a -z status listing.
+	StatusRecordSep = "\x00"
+	// StatusPathStart is the offset of the path in a porcelain v1
+	// record, after the two-letter status code and a space.
+	StatusPathStart = 3
+)
+
 // Hook names used in .git/hooks/.
 const (
 	HookPrepareCommitMsg = "prepare-commit-msg"
@@ -51,6 +87,9 @@ const (
 // FlagQuiet suppresses output (e.g. git check-ignore -q reports its
 // answer via exit code only).
 const FlagQuiet = "-q"
+
+// FlagVerify makes rev-parse resolve exactly one object name or fail.
+const FlagVerify = "--verify"
 
 // Common flags and format strings for git commands.
 const (

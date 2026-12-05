@@ -495,7 +495,7 @@ func TestImportCycle_CodexSubagentsSkipped(t *testing.T) {
 			id+".jsonl"), body)
 	}
 
-	sessions, parseErrs, scanErr := parser.ScanDirectoryWithErrors(store)
+	sessions, parseErrs, scanErr := parser.ScanDirectoryWithErrors(store, nil)
 	if scanErr != nil {
 		t.Fatalf("scan: %v", scanErr)
 	}
