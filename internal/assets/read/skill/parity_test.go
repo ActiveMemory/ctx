@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"io/fs"
 	"path"
+	"regexp"
 	"testing"
 
 	"github.com/ActiveMemory/ctx/internal/assets"
@@ -273,4 +274,43 @@ func stripAllowedTools(src []byte) []byte {
 		kept = append(kept, line)
 	}
 	return bytes.Join(kept, []byte("\n"))
+}
+
+// skillCitation matches a slash-command skill citation such as
+// `/ctx-spec`. The greedy name keeps a path such as
+// specs/ctx-dream-session-distill.md from reading as ctx-dream.
+var skillCitation = regexp.MustCompile(`/(ctx-[a-z0-9-]+)`)
+
+// TestMirrorSkillsCiteNoClaudeOnlySkill guards what
+// TestSyncedSkillParity cannot see: a canonical body that routes
+// the agent to a Claude-only skill stays byte-identical in every
+// mirror tree, but the cited skill does not ship there, so
+// non-Claude users are sent to a missing skill.
+func TestMirrorSkillsCiteNoClaudeOnlySkill(t *testing.T) {
+	for _, tree := range mirrorSkillTrees {
+		entries, dirErr := fs.ReadDir(assets.FS, tree)
+		if dirErr != nil {
+			t.Fatalf("read skill tree %q: %v", tree, dirErr)
+		}
+		for _, entry := range entries {
+			if !entry.IsDir() {
+				continue
+			}
+			p := path.Join(tree, entry.Name(), asset.FileSKILLMd)
+			body, readErr := fs.ReadFile(assets.FS, p)
+			if readErr != nil {
+				t.Errorf("%s: read: %v", p, readErr)
+				continue
+			}
+			for _, m := range skillCitation.FindAllSubmatch(body, -1) {
+				if claudeOnlySkills[string(m[1])] {
+					t.Errorf(
+						"%s: cites Claude-only skill /%s, which "+
+							"this tree does not ship",
+						p, m[1],
+					)
+				}
+			}
+		}
+	}
 }

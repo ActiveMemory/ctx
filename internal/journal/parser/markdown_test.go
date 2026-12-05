@@ -391,7 +391,7 @@ func TestScanDirectory_WithMarkdown(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	sessions, err := ScanDirectory(dir)
+	sessions, err := ScanDirectory(dir, nil)
 	if err != nil {
 		t.Fatalf("ScanDirectory failed: %v", err)
 	}

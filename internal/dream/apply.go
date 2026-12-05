@@ -8,10 +8,14 @@ package dream
 
 import (
 	"path/filepath"
+	"strings"
 	"time"
 
+	cfgDir "github.com/ActiveMemory/ctx/internal/config/dir"
 	cfgDream "github.com/ActiveMemory/ctx/internal/config/dream"
 	cfgFs "github.com/ActiveMemory/ctx/internal/config/fs"
+	cfgSkill "github.com/ActiveMemory/ctx/internal/config/skill"
+	cfgToken "github.com/ActiveMemory/ctx/internal/config/token"
 	errDream "github.com/ActiveMemory/ctx/internal/err/dream"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
 )
@@ -30,22 +34,50 @@ import (
 func Reject(
 	dreamsDir string, p Proposal, note string,
 ) (ApplyResult, error) {
-	if appendErr := AppendLedger(dreamsDir, LedgerEntry{
-		ProposalID: p.ID,
-		Decision:   cfgDream.DecisionRejected,
-		Action:     p.Action,
-		At:         time.Now().UTC(),
-		Note:       note,
-	}); appendErr != nil {
-		return ApplyResult{}, appendErr
+	if recErr := Record(
+		dreamsDir, p, cfgDream.DecisionRejected, p.Action, note,
+	); recErr != nil {
+		return ApplyResult{}, recErr
 	}
 	return ApplyResult{Performed: true, Action: p.Action}, nil
 }
 
+// Record appends one decision on p to the ledger. Reject and the
+// mechanical Accept and Amend paths call it directly; a generative
+// action is recorded by its caller only after the canonical entry is
+// written or the finished artifact passes CheckArtifact, so a failed
+// completion leaves the proposal pending.
+//
+// Parameters:
+//   - dreamsDir: absolute path to the dreams/ notebook directory
+//   - p: the proposal being decided
+//   - decision: the review outcome to record
+//   - action: the action applied (the amended one, when amended)
+//   - note: optional human note
+//
+// Returns:
+//   - error: non-nil on a ledger append failure
+func Record(
+	dreamsDir string, p Proposal,
+	decision cfgDream.Decision, action cfgDream.ProposalAction,
+	note string,
+) error {
+	return AppendLedger(dreamsDir, LedgerEntry{
+		ProposalID: p.ID,
+		Decision:   decision,
+		Action:     action,
+		At:         time.Now().UTC(),
+		Note:       note,
+		PatternKey: ledgerPatternKey(p),
+	})
+}
+
 // Accept applies the proposal's own action. Mechanical actions
 // (archive, mark-blog, keep) are performed here and recorded as
-// accepted; generative actions (promote, merge) are recorded as
-// accepted intent and deferred to the agent.
+// accepted. A generative action (promote, merge, promote-*) writes
+// and records nothing: the result reports Generative, and the caller
+// completes it from a confirmed draft or a finished artifact, then
+// calls Record.
 //
 // Parameters:
 //   - projectRoot: absolute path to the project root
@@ -65,9 +97,10 @@ func Accept(
 	)
 }
 
-// Amend applies action in place of the proposal's recommended action,
-// recording the decision as amended. Mechanical actions are performed;
-// generative actions are deferred to the agent.
+// Amend applies action in place of the proposal's recommended action.
+// A mechanical action is performed and recorded as amended; a
+// generative action writes and records nothing and reports Generative,
+// as in Accept.
 //
 // Parameters:
 //   - projectRoot: absolute path to the project root
@@ -91,6 +124,69 @@ func Amend(
 		projectRoot, dreamsDir, p, action,
 		cfgDream.DecisionAmended, note,
 	)
+}
+
+// CheckArtifact verifies the finished artifact that completes a
+// generative promote, promote-skill, or merge before the decision is
+// recorded. The path must fit the action: promote takes a file under
+// specs/, promote-skill a SKILL.md inside the project, and merge a
+// gitignored file under ideas/ or dreams/ (both dream guards). The
+// file must exist, and a promote or promote-skill artifact, which git
+// tracks, must already be clean: SanitizeDraft must accept its trimmed
+// content and leave it unchanged.
+//
+// Parameters:
+//   - projectRoot: absolute path to the project root
+//   - homeDir: absolute user home directory, for the path check
+//   - path: the artifact path (absolute or relative to projectRoot)
+//   - action: the generative action the artifact completes
+//
+// Returns:
+//   - error: ArtifactScope when the path does not fit the action, a
+//     guard refusal, ReadSource for an unreadable file, a SanitizeDraft
+//     error, or ArtifactUnsanitized; nil when the artifact is ready
+func CheckArtifact(
+	projectRoot, homeDir, path string, action cfgDream.ProposalAction,
+) error {
+	rel, relErr := relUnderRoot(projectRoot, path)
+	if relErr != nil {
+		return relErr
+	}
+	switch action {
+	case cfgDream.ActionPromote:
+		if !underDir(rel, cfgDir.Specs) {
+			return errDream.ArtifactScope(path, action)
+		}
+	case cfgDream.ActionPromoteSkill:
+		if underDir(rel, cfgToken.ParentDir) ||
+			filepath.Base(rel) != cfgSkill.SkillManifest {
+			return errDream.ArtifactScope(path, action)
+		}
+	case cfgDream.ActionMerge:
+		if guardErr := guard(projectRoot, path, action); guardErr != nil {
+			return guardErr
+		}
+	default:
+		return errDream.ArtifactScope(path, action)
+	}
+	data, readErr := ctxIo.SafeReadUserFile(
+		targetPath(projectRoot, path),
+	)
+	if readErr != nil {
+		return errDream.ReadSource(path, readErr)
+	}
+	if action == cfgDream.ActionMerge {
+		return nil
+	}
+	content := strings.TrimSpace(string(data))
+	clean, cleanErr := SanitizeDraft(content, projectRoot, homeDir)
+	if cleanErr != nil {
+		return cleanErr
+	}
+	if clean != content {
+		return errDream.ArtifactUnsanitized(path)
+	}
+	return nil
 }
 
 // Backup snapshots an existing source .md into the dreams/ notebook

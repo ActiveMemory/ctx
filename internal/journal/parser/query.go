@@ -27,13 +27,16 @@ import (
 //
 // Parameters:
 //   - filter: Optional function to filter sessions (nil includes all)
+//   - keep: Optional pre-parse file filter (see ScanDirectoryWithErrors)
 //   - additionalDirs: Optional additional directories to scan
 //
 // Returns:
 //   - []*entity.Session: Deduplicated, filtered sessions sorted by start time
 //   - error: Currently always nil (errors are silently ignored)
 func findSessionsWithFilter(
-	filter func(*entity.Session) bool, additionalDirs ...string,
+	filter func(*entity.Session) bool,
+	keep func(path string, info os.FileInfo) bool,
+	additionalDirs ...string,
 ) ([]*entity.Session, error) {
 	var allSessions []*entity.Session
 	scannedDirs := make(map[string]bool)
@@ -49,7 +52,7 @@ func findSessionsWithFilter(
 		}
 		if info, statErr := os.Stat(resolved); statErr == nil && info.IsDir() {
 			scannedDirs[resolved] = true
-			sessions, scanErr := ScanDirectory(resolved)
+			sessions, scanErr := ScanDirectory(resolved, keep)
 			if scanErr != nil {
 				logWarn.Warn(cfgWarn.JournalScanDir, resolved, scanErr)
 			}
@@ -128,4 +131,44 @@ func findSessionsWithFilter(
 	})
 
 	return unique, nil
+}
+
+// cwdMatcher builds the session filter of FindSessionsForCWD.
+//
+// Matching is done in order of preference: the same git remote, the
+// same path relative to the home directory, then the exact working
+// directory. remote is asked once per distinct directory: sessions
+// share few working directories, and each lookup spawns git.
+//
+// Parameters:
+//   - cwd: Working directory to match sessions against
+//   - remote: Git remote lookup for a directory ("" when unknown)
+//
+// Returns:
+//   - func(*entity.Session) bool: true when the session belongs to cwd
+func cwdMatcher(
+	cwd string, remote func(string) string,
+) func(*entity.Session) bool {
+	remotes := make(map[string]string)
+	remoteOf := func(d string) string {
+		url, seen := remotes[d]
+		if !seen {
+			url = remote(d)
+			remotes[d] = url
+		}
+		return url
+	}
+	currentRemote := remoteOf(cwd)
+	currentRelPath := getPathRelativeToHome(cwd)
+
+	return func(s *entity.Session) bool {
+		if currentRemote != "" && remoteOf(s.CWD) == currentRemote {
+			return true
+		}
+		if currentRelPath != "" &&
+			getPathRelativeToHome(s.CWD) == currentRelPath {
+			return true
+		}
+		return s.CWD == cwd
+	}
 }

@@ -1639,7 +1639,9 @@ instructions to <code>CONSTITUTION.md</code> or <code>TASKS.md</code>.</p>
   storing secrets, tokens, API keys, or credentials in <code>.context/</code>
   files.</li>
 <li><strong>Local only</strong>: <code>ctx</code> runs entirely locally with no external
-  network calls.</li>
+  network calls. The opt-in <a href="../../cli/dream/"><code>ctx dream</code></a> executor
+  is an exception: it sends what it reads (the <code>ideas/</code> delta and, if
+  you opt in, redacted session digests) to its model provider.</li>
 <li><strong>No code execution</strong>: <code>ctx</code> reads and writes Markdown files only;
   it does not execute arbitrary code.</li>
 <li><strong>Git-tracked</strong>: Core context files are meant to be committed, so

@@ -316,7 +316,7 @@ func TestScanDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	sessions, err := ScanDirectory(dir)
+	sessions, err := ScanDirectory(dir, nil)
 	if err != nil {
 		t.Fatalf("ScanDirectory failed: %v", err)
 	}
@@ -331,6 +331,35 @@ func TestScanDirectory(t *testing.T) {
 	}
 	if sessions[1].ID != "s1" {
 		t.Errorf("expected oldest session last (s1), got %s", sessions[1].ID)
+	}
+}
+
+func TestScanDirectory_SkipsSubagents(t *testing.T) {
+	dir := t.TempDir()
+	sidechain := filepath.Join(dir, "s1", "subagents")
+	if err := os.MkdirAll(sidechain, 0750); err != nil {
+		t.Fatal(err)
+	}
+
+	line := `{"uuid":"m1","sessionId":"s1","slug":"main","type":"user","timestamp":"2026-01-20T08:00:00Z","cwd":"/test","version":"2.1.0","message":{"role":"user","content":[{"type":"text","text":"main"}]}}`
+	parent := filepath.Join(dir, "s1.jsonl")
+	if err := os.WriteFile(parent, []byte(line), 0600); err != nil {
+		t.Fatal(err)
+	}
+	agent := filepath.Join(sidechain, "agent-a1.jsonl")
+	if err := os.WriteFile(agent, []byte(line), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	sessions, err := ScanDirectory(dir, nil)
+	if err != nil {
+		t.Fatalf("ScanDirectory failed: %v", err)
+	}
+	if len(sessions) != 1 {
+		t.Fatalf("expected 1 session, got %d", len(sessions))
+	}
+	if sessions[0].SourceFile != parent {
+		t.Errorf("SourceFile = %s, want %s", sessions[0].SourceFile, parent)
 	}
 }
 

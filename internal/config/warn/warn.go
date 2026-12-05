@@ -98,9 +98,26 @@ const (
 	HubConnectedProbe = "probe hub connection: %v"
 
 	// JournalScanDir is the stderr format for a failed session-
-	// directory scan during journal querying. One unreadable dir
-	// should not silently drop its sessions from the result.
+	// directory scan during journal querying, and for a dream pass
+	// that cannot read the .context/journal/ entries it enriches
+	// digests from. One unreadable dir should not silently drop its
+	// sessions or entries from the result.
 	JournalScanDir = "scan journal dir %s: %v"
+
+	// DreamSkipSession is the stderr format for a session transcript
+	// the dream pass cannot stat. Takes (session ID, error). The
+	// session is skipped for this pass and left out of
+	// dreams/state.json, so it is retried on the next pass; one
+	// unreadable transcript must not abort the ideas/ triage or the
+	// other sessions.
+	DreamSkipSession = "dream: skip session %s: %v"
+
+	// DreamRemoveDigest is the stderr format for a stale episode
+	// digest the dream pass cannot delete after its session lost
+	// every friction signal. Takes (path, error). The pass continues
+	// and leaves the session out of dreams/state.json, so the next
+	// pass retries the removal.
+	DreamRemoveDigest = "dream: remove stale digest %s: %v"
 
 	// DriftReload is the stderr format for a failed context reload
 	// during the drift post-fix re-check. On failure the prior
@@ -207,6 +224,27 @@ const (
 	// failure when iterating the scratchpad history.
 	// Takes (error).
 	PadHistoryPrune = "pad history: prune: %v"
+)
+
+// Dream review and retention warning formats.
+const (
+	// DreamSkipRun is the format for a run directory whose
+	// proposals cannot be read; review skips the run.
+	// Takes (run directory, error).
+	DreamSkipRun = "dream: skip unreadable run %s: %v"
+
+	// DreamSkipProposal is the format for a proposal that fails
+	// validation at read time; review skips it.
+	// Takes (proposal ID, run directory, error).
+	DreamSkipProposal = "dream: skip invalid proposal %s in %s: %v"
+
+	// DreamPruneFile is the format for a per-entry retention
+	// prune failure under dreams/. Takes (path, error).
+	DreamPruneFile = "dream: prune %s: %v"
+
+	// DreamPrune is the format for an overall retention prune
+	// failure at the start of a pass. Takes (error).
+	DreamPrune = "dream: prune: %v"
 )
 
 // Notify webhook delivery warning formats. These fire only when a

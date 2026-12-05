@@ -38,6 +38,13 @@
 //     with a "using defaults" note.
 //   - [CloseResponse]: HTTP response body close.
 //   - [CopilotClose]: Copilot CLI file close.
+//   - [DreamSkipRun], [DreamSkipProposal]: a dream
+//     run or proposal review skips at read time.
+//   - [DreamPrune], [DreamPruneFile]: dream
+//     retention prune failures.
+//   - [DreamSkipSession], [DreamRemoveDigest]: a
+//     dream pass skips a transcript it cannot stat or
+//     keeps a stale digest it cannot remove.
 //
 // # Context Identifiers
 //

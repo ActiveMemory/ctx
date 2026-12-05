@@ -1980,9 +1980,13 @@ context with <code>cat</code>, diff it with <code>git diff</code>, and review it
 <h2 id="does-ctx-work-offline">Does <code>ctx</code> Work Offline?<a class="headerlink" href="#does-ctx-work-offline" title="Permanent link">&para;</a></h2>
 <p>Yes. <code>ctx</code> is completely local. It reads and writes files on disk,
 generates context packets from local state, and requires no network
-access. The only feature that touches the network is the optional
+access. The optional
 <a href="../../recipes/webhook-notifications/">webhook notifications</a> hook,
-which you have to explicitly configure.</p>
+which you have to explicitly configure, touches the network. The
+opt-in <a href="../../cli/dream/"><code>ctx dream</code></a> executor sends what it reads
+(the <code>ideas/</code> delta and, if you opt in, redacted session digests) to
+its model provider; see
+<a href="../../cli/dream/#session-traces-are-opt-in">Session Traces Are Opt-In</a>.</p>
 <h2 id="what-gets-committed-to-git">What Gets Committed to Git?<a class="headerlink" href="#what-gets-committed-to-git" title="Permanent link">&para;</a></h2>
 <p>The <code>.context/</code> directory: yes, commit it. That's the whole point.
 Team members and AI agents read the same context files.</p>

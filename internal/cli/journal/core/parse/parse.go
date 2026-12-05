@@ -90,7 +90,9 @@ func JournalEntry(path, filename string) entity.JournalEntry {
 	// File size
 	entry.Size = int64(len(content))
 
-	contentStr := string(content)
+	contentStr := strings.ReplaceAll(
+		string(content), token.NewlineCRLF, token.NewlineLF,
+	)
 
 	// Parse YAML frontmatter if present
 	nl := token.NewlineLF

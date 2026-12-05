@@ -107,6 +107,22 @@ func Run(cmd *cobra.Command, args []string, flags entity.AddConfig) error {
 		}
 	}
 
+	AfterWrite(cmd, fType, content, stateDir)
+
+	return nil
+}
+
+// AfterWrite runs the steps that follow a written entry: the spec
+// nudge for a task that needs a spec, and the best-effort first-entry
+// trace ref for a decision or a learning, which the commit hook turns
+// into the context trailer.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - fType: the entry type written
+//   - content: the entry content
+//   - stateDir: the state directory that holds the pending trace refs
+func AfterWrite(cmd *cobra.Command, fType, content, stateDir string) {
 	if fType == cfgEntry.Task && coreEntry.NeedsSpec(content) {
 		writeAdd.SpecNudge(cmd)
 	}
@@ -116,6 +132,4 @@ func Run(cmd *cobra.Command, args []string, flags entity.AddConfig) error {
 		// never fail the add; a missed first-entry ref is tolerable.
 		_ = trace.Record(fType+cfgTrace.RefFirstEntry, stateDir)
 	}
-
-	return nil
 }

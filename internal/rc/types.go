@@ -154,23 +154,34 @@ type StatuslineRC struct {
 // Fields:
 //   - Enabled: master switch (default false; dream is opt-in)
 //   - Mode: execution mode (default "discipline"; "creative" deferred)
-//   - Max: ceiling on ideas/ files processed per pass (default 50)
+//   - Source: source scope for a pass: "ideas" (default), "sessions",
+//     or "all"; sessions and all opt in to reading local session
+//     transcripts
+//   - Lookback: ceiling on historical friction-bearing episode digests
+//     surfaced for clustering (default 50)
+//   - Max: ceiling on new or changed sources processed per pass
+//     (ideas/ plus sessions; default 50)
 //   - Cadence: cron schedule string (e.g. "30 2 * * *")
 //   - QuietMinutes: activity quiet window the trigger gate honors
 //     (default 60)
+//   - RetentionDays: days a run directory, episode digest, or
+//     completion draft is kept before a pass prunes it (default 30)
 //   - Model: executor model override (empty = session default)
 //   - Budget: step/token budget for a pass (default from config/dream)
-//   - Executor: executor command template (empty = the claude -p
-//     reference invocation)
+//   - Executor: executor binary (empty = the claude -p reference
+//     invocation); a custom binary receives the same arguments
 type DreamRC struct {
-	Enabled      bool   `yaml:"enabled"`
-	Mode         string `yaml:"mode"`
-	Max          int    `yaml:"max"`
-	Cadence      string `yaml:"cadence"`
-	QuietMinutes int    `yaml:"quiet_minutes"`
-	Model        string `yaml:"model"`
-	Budget       int    `yaml:"budget"`
-	Executor     string `yaml:"executor"`
+	Enabled       bool   `yaml:"enabled"`
+	Mode          string `yaml:"mode"`
+	Source        string `yaml:"source"`
+	Lookback      int    `yaml:"lookback"`
+	Max           int    `yaml:"max"`
+	Cadence       string `yaml:"cadence"`
+	QuietMinutes  int    `yaml:"quiet_minutes"`
+	RetentionDays int    `yaml:"retention_days"`
+	Model         string `yaml:"model"`
+	Budget        int    `yaml:"budget"`
+	Executor      string `yaml:"executor"`
 }
 
 // ProvenanceConfig controls which provenance flags are

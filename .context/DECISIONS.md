@@ -72,9 +72,9 @@ For significant decisions:
 
 **Decision**: Session-trace distillation extends ctx-dream v2 via deterministic Go episode digests in dreams/episodes, not a standalone benchmark runner or wrap-up LLM pass
 
-**Rationale**: Extending ctx dream (--source all|ideas|sessions, --lookback M) with a pre-invoke deterministic Go extractor that writes compact, sanitized dreams/episodes/<session-id>.json digests from parser.FindSessionsForCWD requires no ctx journal import prerequisite, filters out boolean probes and healthy 1-step TDD, skips clean or active sessions, and preserves the dream LLM no-shell security invariant. Rejected a 1:1 skill-distill port, a heavy /ctx-wrap-up LLM crawl, a duplicate ctx distill command and review queue, and stateless on-the-fly CLI piping.
+**Rationale**: Extending ctx dream (--source ideas|sessions|all, --lookback M) with a pre-invoke deterministic Go extractor that writes compact, sanitized dreams/episodes/<session-id>.json digests from parser.FindSessionsForCWDFiltered requires no ctx journal import prerequisite, filters out boolean probes and healthy 1-step TDD, skips clean or active sessions and the dream's own executor sessions, and enforces the dream LLM no-shell invariant: the executor gets only the Read, Grep, Glob, and Write tools in dontAsk permission mode, a write rule scoped to its run directory, a strict MCP config with no servers, and a Go check that fails the pass when git status or HEAD outside the run directory changed. Rejected a 1:1 skill-distill port, a heavy /ctx-wrap-up LLM crawl, a duplicate ctx distill command and review queue, and stateless on-the-fly CLI piping.
 
-**Consequence**: Reuses dreams/ lock, state.json, ledger.md, structural guards (WriteScope, Leak, delimiter-escaped UNTRUSTED wrapping), and /ctx-serendipity. Requires ToolResult.IsError parity in internal/journal/parser/codex_convert.go and isolated HOME/USERPROFILE test fixtures. Spec: specs/ctx-dream-session-distill.md.
+**Consequence**: Reuses dreams/ lock, state.json, ledger.md, structural guards (WriteScope, Leak, delimiter-escaped UNTRUSTED wrapping), and /ctx-serendipity. Requires ToolResult.IsError parity in internal/journal/parser/codex_convert.go and isolated HOME/USERPROFILE test fixtures. Session traces are opt-in: dream.source defaults to ideas, so upgraded v1 configs never read local AI transcripts unless --source or dream.source names sessions or all. The pass needs git 2.18 or newer; reads inside the project and writes to gitignored paths stay outside the Go check. Spec: specs/ctx-dream-session-distill.md.
 
 ---
 
@@ -86,23 +86,23 @@ For significant decisions:
 
 **Decision**: Session-trace dream proposals route through /ctx-serendipity to canonical memory, project skills, or fix-at-source tasks and specs
 
-**Rationale**: Adding session statuses (recurring-trap, recurring-workflow, tooling-gap) and generative actions (promote-learning, promote-convention, promote-decision, promote-skill, promote-task alongside promote) preserves Option B (zero autonomous background writes) while routing multi-step procedures to /ctx-skill-create and code defects to ctx task add or /ctx-spec rather than bloating Markdown memory files. Mechanical ideas actions (archive, mark-blog) are rejected on dreams/episodes targets.
+**Rationale**: Adding session statuses (recurring-trap, recurring-workflow, tooling-gap) and generative actions (promote-learning, promote-convention, promote-decision, promote-skill, promote-task alongside promote) preserves Option B (zero autonomous background writes) while routing multi-step procedures to a directly authored project-local SKILL.md and code defects to a TASKS.md entry or /ctx-spec rather than bloating Markdown memory files. Mechanical ideas actions (archive, mark-blog) are rejected on dreams/episodes targets.
 
-**Consequence**: /ctx-serendipity dispatches accepted session proposals to existing CLI and skill surfaces after scrubbing machine-local paths and secrets at the Tier-0 to Tier-1 boundary. Default signal threshold requires N >= 2 distinct sessions, with an exception for high-cost pivot chains in sessions closed without /ctx-wrap-up. Spec: specs/ctx-dream-session-distill.md.
+**Consequence**: /ctx-serendipity completes an accepted session proposal through ctx dream accept or amend: an entry-backed promotion with --json-file from a draft that Go sanitizes (machine-local paths and secrets at the Tier-0 to Tier-1 boundary), validates as ctx <noun> add does, and previews with --dry-run before the write; promote, promote-skill, and merge with --file on the finished artifact, which Go checks. A generative accept without a confirmed draft or artifact records nothing, and the ledger entry is written only after the canonical write succeeds, so a failed write leaves the proposal pending. Default signal threshold requires N >= 2 distinct sessions, with an exception for high-cost pivot chains in sessions closed without /ctx-wrap-up, enforced in validateRun. Spec: specs/ctx-dream-session-distill.md.
 
 ---
 
-## [2026-12-05-132615] Session-cluster dream proposals derive stable IDs from pattern_key plus action and aggregate pending proposals across runs
+## [2026-12-05-132615] Session-cluster dream proposals derive stable IDs from pattern_key and aggregate pending proposals across runs
 
 **Status**: Accepted
 
 **Context**: In ctx-dream v1, Proposal.ID hashes target path plus status for a single ideas file, and ctx dream review and accept only inspect LatestRunDir. For cross-session clusters, a later session hitting an already-rejected trap would alter a session-list-derived ID and re-nag the human, while a subsequent ideas-only pass would shadow unreviewed session proposals from an earlier run directory.
 
-**Decision**: Session-cluster dream proposals derive stable IDs from pattern_key plus action and aggregate pending proposals across runs
+**Decision**: Session-cluster dream proposals derive stable IDs from pattern_key and aggregate pending proposals across runs
 
-**Rationale**: Deriving Proposal.ID for session proposals from normalized pattern_key plus action keeps ledger dedup-against-seen stable as new sessions accumulate, and aggregating undecided proposals across run directories (newest run wins on ID collision, filtered against dreams/ledger.md) prevents cross-source run shadowing without splitting review into two separate queues.
+**Rationale**: Deriving Proposal.ID for session proposals from the normalized pattern_key keeps ledger dedup-against-seen stable as new sessions accumulate; the action is not hashed: a decision on one remedy settles the pattern; amend picks another remedy. Aggregating undecided proposals across run directories (the newest retained run wins per ID and per ideas target or episode pattern_key; unreadable runs and invalid proposals are skipped with a warning; decided proposals are filtered against dreams/ledger.md) prevents cross-source run shadowing without splitting review into two separate queues.
 
-**Consequence**: Proposal gains optional pattern_key and draft_hint JSON fields (omitempty, backward-compatible with v1 ideas proposals). internal/dream/proposals.go and internal/cli/dream/core/review and dispose read pending proposals across run directories rather than only LatestRunDir. Spec: specs/ctx-dream-session-distill.md.
+**Consequence**: Proposal gains optional pattern_key and draft_hint JSON fields (omitempty, backward-compatible with v1 ideas proposals). internal/dream/proposals.go and internal/cli/dream/core/review and dispose read pending proposals across run directories rather than only LatestRunDir. ctx dream assigns Proposal.ID during validateRun via ProposalPatternID (the executor leaves id empty), and ledger entries record pattern_key. An ideas proposal ID adds each target's content hash, so an edited idea is reviewed again. Run directories, episode digests, and review completion drafts older than dream.retention_days are pruned at the start of each pass, so the aggregated queue stays bounded; a pending proposal keeps its run's frozen copy of each cited digest; expiry is not a rejection. accept, reject, and amend refuse an ID the ledger already records. Spec: specs/ctx-dream-session-distill.md.
 
 ---
 

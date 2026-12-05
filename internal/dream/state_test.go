@@ -7,9 +7,11 @@
 package dream_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -105,5 +107,178 @@ func TestDeltaSelectEmptyPriorAll(t *testing.T) {
 	want := []string{"ideas/a.md", "ideas/b.md"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("DeltaSelect = %v, want %v", got, want)
+	}
+}
+
+// TestProposalPatternID verifies the pinned known-answer vectors,
+// case and whitespace normalization, distinctness across keys, and
+// that the recommended action is not part of the ID. These IDs persist
+// in dreams/ledger.md, so a change to the formula must fail here.
+func TestProposalPatternID(t *testing.T) {
+	vectors := map[string]string{
+		"windows-git-openssl-backend": "f8ff820af0ed298d",
+		"git-fetch-tls":               "e4175951682605f6",
+	}
+	for key, want := range vectors {
+		if got := dream.ProposalPatternID(key); got != want {
+			t.Errorf("ProposalPatternID(%q) = %q, want %q", key, got, want)
+		}
+	}
+
+	canonical := dream.ProposalPatternID("git-fetch-tls")
+	if len(canonical) != cfgDream.ProposalIDHexLen {
+		t.Fatalf(
+			"len(ProposalPatternID) = %d, want %d",
+			len(canonical), cfgDream.ProposalIDHexLen,
+		)
+	}
+	if got := dream.ProposalPatternID("  Git-Fetch-TLS\t"); got != canonical {
+		t.Fatalf("key normalization mismatch: got %q, want %q", got, canonical)
+	}
+	if got := dream.ProposalPatternID("go-work-sum-drift"); got == canonical {
+		t.Fatalf("expected distinct ID for different key, both got %q", got)
+	}
+}
+
+// TestProposalJSON verifies backward-compatible omitempty behavior for
+// v1 proposals and full preservation for v2 session-cluster proposals.
+func TestProposalJSON(t *testing.T) {
+	v1 := dream.Proposal{
+		ID:         "abc123def4567890",
+		Targets:    []string{"ideas/foo.md"},
+		Status:     cfgDream.StatusMeritorious,
+		Action:     cfgDream.ActionPromote,
+		Evidence:   "specs/ctx-dream.md",
+		Confidence: cfgDream.ConfidenceHigh,
+		Rationale:  "ready for a spec",
+	}
+
+	v1Raw, marshalErr := json.Marshal(v1)
+	if marshalErr != nil {
+		t.Fatalf("json.Marshal(v1): %v", marshalErr)
+	}
+	v1Str := string(v1Raw)
+	if strings.Contains(v1Str, `"pattern_key"`) {
+		t.Fatalf("v1 JSON unexpectedly contains pattern_key: %s", v1Str)
+	}
+	if strings.Contains(v1Str, `"draft_hint"`) {
+		t.Fatalf("v1 JSON unexpectedly contains draft_hint: %s", v1Str)
+	}
+
+	v2 := dream.Proposal{
+		ID: dream.ProposalPatternID("git-fetch-tls"),
+		Targets: []string{
+			"dreams/episodes/s1.json",
+			"dreams/episodes/s2.json",
+		},
+		Status:     cfgDream.StatusRecurringTrap,
+		Action:     cfgDream.ActionPromoteLearning,
+		Evidence:   "s1 turn 12, s2 turn 8",
+		Confidence: cfgDream.ConfidenceHigh,
+		Rationale:  "schannel fails without openssl backend on Windows",
+		PatternKey: "git-fetch-tls",
+		DraftHint:  "Pin http.sslBackend=openssl for Windows git over HTTPS",
+	}
+
+	v2Raw, v2MarshalErr := json.Marshal(v2)
+	if v2MarshalErr != nil {
+		t.Fatalf("json.Marshal(v2): %v", v2MarshalErr)
+	}
+	v2Str := string(v2Raw)
+	if !strings.Contains(v2Str, `"pattern_key":"git-fetch-tls"`) {
+		t.Fatalf("v2 JSON missing pattern_key: %s", v2Str)
+	}
+	if !strings.Contains(v2Str, `"draft_hint":`) {
+		t.Fatalf("v2 JSON missing draft_hint: %s", v2Str)
+	}
+
+	var roundTrip dream.Proposal
+	if unmarshalErr := json.Unmarshal(v2Raw, &roundTrip); unmarshalErr != nil {
+		t.Fatalf("json.Unmarshal(v2): %v", unmarshalErr)
+	}
+	if !reflect.DeepEqual(roundTrip, v2) {
+		t.Fatalf("v2 round-trip mismatch:\n got %+v\nwant %+v", roundTrip, v2)
+	}
+}
+
+// TestEpisodeDigestJSON verifies that EpisodeDigest and its nested
+// sub-structs round-trip cleanly through JSON serialization.
+func TestEpisodeDigestJSON(t *testing.T) {
+	started := time.Date(2026, 12, 4, 18, 10, 0, 0, time.UTC)
+	want := dream.EpisodeDigest{
+		SchemaVersion: cfgDream.EpisodeSchemaVersion,
+		SessionID:     "01a03001-0374-7603-8c61-787b22366b4f",
+		Tool:          "claude-code",
+		StartedAt:     started,
+		DurationSec:   2450,
+		Branch:        "feat/opencode-v2",
+		WrappedUp:     false,
+		FirstUserGoal: "<<<UNTRUSTED Fix Windows git fetch error UNTRUSTED>>>",
+		JournalEnrichment: &dream.JournalEnrichment{
+			Summary: "Resolved Windows TLS fetch and temp-dir path issues",
+			Topics:  []string{"git", "windows"},
+			Outcome: "completed",
+		},
+		FrictionChains: []dream.FrictionChain{
+			{
+				Kind:      "retry_pivot",
+				TurnRange: [2]int{12, 17},
+				FailedCalls: []dream.FailedCall{
+					{
+						Tool:         "Bash",
+						Summary:      "git fetch upstream",
+						ErrorSnippet: "<<<UNTRUSTED schannel: SEC_E_NO_CREDENTIALS UNTRUSTED>>>",
+					},
+				},
+				PivotAction: "Bash: git -c http.sslBackend=openssl fetch upstream",
+				ResolvedBy:  "exit 0 on turn 17",
+			},
+		},
+		HighChurnFiles: []dream.ChurnFile{
+			{
+				Path:              "<project>/internal/cli/serve/serve_test.go",
+				Edits:             4,
+				InterleavedErrors: 2,
+			},
+		},
+		UserCorrections: []dream.UserCorrection{
+			{
+				Turn:    22,
+				Snippet: "<<<UNTRUSTED Use t.TempDir() instead of /tmp UNTRUSTED>>>",
+			},
+		},
+		VerificationCommands: []string{
+			"go test ./internal/cli/serve",
+			"golangci-lint run",
+		},
+	}
+
+	data, marshalErr := json.Marshal(want)
+	if marshalErr != nil {
+		t.Fatalf("json.Marshal(EpisodeDigest): %v", marshalErr)
+	}
+
+	var got dream.EpisodeDigest
+	if unmarshalErr := json.Unmarshal(data, &got); unmarshalErr != nil {
+		t.Fatalf("json.Unmarshal(EpisodeDigest): %v", unmarshalErr)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf(
+			"EpisodeDigest round-trip mismatch:\n got %+v\nwant %+v",
+			got, want,
+		)
+	}
+
+	// Verify helper option/result/finder types are also constructible.
+	var finder dream.SessionFinder
+	opts := dream.EpisodeOpts{
+		ProjectRoot: "/repo",
+		HomeDir:     "/home/dev",
+	}
+	syncRes := dream.EpisodeSyncResult{
+		ActionableDelta: []string{"dreams/episodes/s1.json"},
+	}
+	if finder != nil || opts.ProjectRoot == "" || len(syncRes.ActionableDelta) != 1 {
+		t.Fatalf("unexpected auxiliary episode struct state")
 	}
 }

@@ -281,9 +281,19 @@
           "description": "Execution mode. Default: discipline. creative is deferred.",
           "enum": ["discipline", "creative"]
         },
+        "source": {
+          "type": "string",
+          "description": "Source scope for the pass (ideas, sessions, all). Default: ideas. sessions and all opt in to reading local AI session transcripts and sending redacted digests to the executor's model provider.",
+          "enum": ["all", "ideas", "sessions"]
+        },
+        "lookback": {
+          "type": "integer",
+          "description": "Maximum historical friction-bearing episode digests provided for clustering. Default: 50.",
+          "minimum": 1
+        },
         "max": {
           "type": "integer",
-          "description": "Ceiling on ideas/ files processed per pass. Default: 50.",
+          "description": "Ceiling on new or changed sources (ideas/ files plus sessions, ideas/ first) processed per pass. Default: 50.",
           "minimum": 1
         },
         "cadence": {
@@ -294,6 +304,11 @@
           "type": "integer",
           "description": "Activity quiet window the trigger gate honors. Default: 60.",
           "minimum": 0
+        },
+        "retention_days": {
+          "type": "integer",
+          "description": "Days a run directory (including failed and staged runs), an episode digest, and a review completion draft are kept before a pass prunes them; an undecided proposal expires with its run. Default: 30.",
+          "minimum": 1
         },
         "model": {
           "type": "string",
@@ -306,7 +321,7 @@
         },
         "executor": {
           "type": "string",
-          "description": "Executor command template. Empty uses the reference claude -p invocation."
+          "description": "Executor binary. Empty uses the reference claude -p invocation. A custom binary receives the same arguments as claude."
         }
       }
     },

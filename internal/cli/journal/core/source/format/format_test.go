@@ -684,31 +684,43 @@ func TestFormatJournalEntryPart_ToolUseResult(t *testing.T) {
 func TestFormatJournalEntryPart_OriginPrefix(t *testing.T) {
 	t.Setenv("TZ", "UTC")
 
-	s := &entity.Session{
-		ID:        "origin-session",
-		Slug:      "origin-test",
-		Tool:      "claude-code",
-		Project:   "myproject",
-		StartTime: time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC),
-		EndTime:   time.Date(2026, 1, 15, 10, 5, 0, 0, time.UTC),
-		Duration:  5 * time.Minute,
-		TurnCount: 1,
-		Messages: []entity.Message{
-			{
-				Role:   "user",
-				Text:   "task notification content",
-				Origin: "task-notification",
-				Timestamp: time.Date(
-					2026, 1, 15, 10, 0, 0, 0, time.UTC),
-			},
-		},
-	}
+	for _, tc := range []struct {
+		origin string
+		system bool
+	}{
+		{"task-notification", true},
+		{"human", false},
+		{"", false},
+	} {
+		t.Run("origin_"+tc.origin, func(t *testing.T) {
+			s := &entity.Session{
+				ID:        "origin-session",
+				Slug:      "origin-test",
+				Tool:      "claude-code",
+				Project:   "myproject",
+				StartTime: time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC),
+				EndTime:   time.Date(2026, 1, 15, 10, 5, 0, 0, time.UTC),
+				Duration:  5 * time.Minute,
+				TurnCount: 1,
+				Messages: []entity.Message{
+					{
+						Role:   "user",
+						Text:   "message content",
+						Origin: tc.origin,
+						Timestamp: time.Date(
+							2026, 1, 15, 10, 0, 0, 0, time.UTC),
+					},
+				},
+			}
 
-	got := JournalEntryPart(
-		s, s.Messages, 0, 1, 1, "base", "")
+			got := JournalEntryPart(
+				s, s.Messages, 0, 1, 1, "base", "")
 
-	if !strings.Contains(got, "[system]") {
-		t.Error("missing [system] prefix for origin message")
+			if strings.Contains(got, "[system]") != tc.system {
+				t.Errorf("origin %q: [system] prefix = %v, want %v\n%s",
+					tc.origin, !tc.system, tc.system, got)
+			}
+		})
 	}
 }
 

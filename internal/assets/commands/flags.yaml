@@ -57,16 +57,26 @@ doctor.json:
   short: Machine-readable JSON output
 dream.mode:
   short: 'Execution mode: discipline (default) or creative (deferred)'
+dream.source:
+  short: 'Source scope: ideas (default), sessions, or all; sessions and all opt in to reading local AI session transcripts'
+dream.lookback:
+  short: Maximum historical episode digests provided for clustering (positive integer)
 dream.max:
-  short: Maximum ideas files processed per pass
+  short: Maximum new or changed sources processed per pass (positive integer)
 dream.budget:
-  short: Step/token budget for the pass
+  short: Step/token budget for the pass (positive integer)
 dream.action:
-  short: 'Action to apply when amending: archive, merge, promote, mark-blog, or keep'
+  short: 'Action to apply when amending: archive, merge, promote, promote-*, mark-blog, or keep'
 dream.note:
   short: Optional human note recorded with the disposition
 dream.force:
-  short: Bypass the opt-in and cadence trigger gate for a manual pass
+  short: Bypass the dream.enabled and cadence trigger gate for a manual pass (the source scope is unchanged)
+dream.json-file:
+  short: 'Draft in the ctx <noun> add --json-file shape that completes a promote-learning, promote-decision, promote-convention, or promote-task action'
+dream.file:
+  short: 'Finished artifact that completes a promote (a spec under specs/), promote-skill (a SKILL.md), or merge action'
+dream.dry-run:
+  short: Print the entry the --json-file draft would add; write and record nothing
 fmt.width:
   short: Target line width
 fmt.check:

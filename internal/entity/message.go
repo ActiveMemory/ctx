@@ -36,6 +36,9 @@ import (
 //   - SourceToolAssistantUUID: Links tool result to caller
 //   - ToolUseResult: CC-level tool error string
 //   - Origin: Message injection source (e.g. task-notification)
+//   - Injected: True for user-role records the harness wrote rather
+//     than the person typed (skill or command bodies, compaction
+//     summaries, task notifications)
 //
 // Token Usage:
 //   - TokensIn: Input tokens for this message (if available)
@@ -55,6 +58,7 @@ type Message struct {
 	SourceToolAssistantUUID string `json:"source_tool_assistant_uuid,omitempty"`
 	ToolUseResult           string `json:"tool_use_result,omitempty"`
 	Origin                  string `json:"origin,omitempty"`
+	Injected                bool   `json:"injected,omitempty"`
 
 	TokensIn  int `json:"tokens_in,omitempty"`
 	TokensOut int `json:"tokens_out,omitempty"`

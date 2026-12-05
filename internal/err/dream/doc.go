@@ -5,9 +5,14 @@
 //                 SPDX-License-Identifier: Apache-2.0
 
 // Package dream defines the typed error constructors returned by
-// [internal/dream]: guard refusals (write-scope, don't-leak),
-// state-file persistence failures, ledger append/read failures, and
-// proposal-validation failures.
+// [internal/dream] and the dream CLI: guard refusals (write-scope,
+// don't-leak), source-scope and episode-action validation failures
+// (InvalidSource, EpisodeAction), episode scanning and digest write
+// failures (ScanEpisodes, WriteEpisode), the fail-closed home-directory
+// resolution failure that blocks unredacted digests (ResolveHome),
+// state-file persistence
+// failures, ledger append/read failures, and proposal-validation
+// failures.
 //
 // # Why Typed Errors
 //

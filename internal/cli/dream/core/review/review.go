@@ -14,10 +14,13 @@ import (
 	writeDream "github.com/ActiveMemory/ctx/internal/write/dream"
 )
 
-// Run lists the pending proposals from the latest dream run and
-// renders them. Proposals already recorded in the ledger are filtered
-// out (dedup-against-seen). An absent run or empty pending set prints
-// the no-pending message.
+// Run aggregates pending proposals across all dream run directories
+// and renders them. An unreadable run or invalid proposal is skipped
+// with a warning; the newest run wins per proposal ID, ideas target and
+// episode pattern_key; a proposal whose target is gone is hidden; and
+// proposals already recorded in the ledger are filtered out
+// (dedup-against-seen). An absent run or empty pending set prints the
+// no-pending message.
 //
 // Parameters:
 //   - cmd: cobra command for output
@@ -29,23 +32,16 @@ func Run(cmd *cobra.Command) error {
 	if locErr != nil {
 		return locErr
 	}
-	runDir, runErr := engine.LatestRunDir(loc.Dreams)
-	if runErr != nil {
-		return runErr
-	}
-	if runDir == "" {
-		writeDream.ReviewNone(cmd)
-		return nil
-	}
-	proposals, readErr := engine.ReadProposals(runDir)
-	if readErr != nil {
-		return readErr
-	}
 	ledger, ledgerErr := engine.ReadLedger(loc.Dreams)
 	if ledgerErr != nil {
 		return ledgerErr
 	}
-	pending := engine.PendingProposals(proposals, ledger)
+	pending, pendingErr := engine.PendingAcrossRuns(
+		loc.Root, loc.Dreams, ledger,
+	)
+	if pendingErr != nil {
+		return pendingErr
+	}
 	if len(pending) == 0 {
 		writeDream.ReviewNone(cmd)
 		return nil

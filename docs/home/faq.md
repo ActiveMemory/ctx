@@ -23,9 +23,13 @@ context with `cat`, diff it with `git diff`, and review it in a PR.
 
 Yes. `ctx` is completely local. It reads and writes files on disk,
 generates context packets from local state, and requires no network
-access. The only feature that touches the network is the optional
+access. The optional
 [webhook notifications](../recipes/webhook-notifications.md) hook,
-which you have to explicitly configure.
+which you have to explicitly configure, touches the network. The
+opt-in [`ctx dream`](../cli/dream.md) executor sends what it reads
+(the `ideas/` delta and, if you opt in, redacted session digests) to
+its model provider; see
+[Session Traces Are Opt-In](../cli/dream.md#session-traces-are-opt-in).
 
 ## What Gets Committed to Git?
 

@@ -28,6 +28,8 @@
 //     must never read from or write to. Includes
 //     /bin, /boot, /dev, /etc, /lib, /lib64, /proc,
 //     /sbin, /sys, /usr/bin, /usr/lib, /usr/sbin.
+//   - ErrnoSharingViolation: the Windows error code
+//     that reports a file lock held by another handle.
 //
 // # How Consumers Use It
 //
