@@ -34,6 +34,10 @@ clean. Those are re-verified by hand when the SDK is bumped (below).
 - `shell_exit_code.test.mjs`: Node behavioral tests for `shellExitCode`
   across OpenCode 2.2.x (`output.exit`), 2.3.0+ (`output.exitCode`),
   `metadata.exit`, precedence, and fail-closed shapes.
+- `ctx_binary.test.mjs`: Node behavioral tests for `entryBinary`
+  (OpenCode 2) and `findOnPath` across the OpenCode 2 plugin, OpenCode
+  1 plugin, and Pi extension (relative `PATH` skipping, directory and
+  non-executable filtering, and Windows quoted `PATH` handling).
 
 ## Running It
 

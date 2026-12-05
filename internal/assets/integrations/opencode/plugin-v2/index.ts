@@ -287,9 +287,10 @@ export default {
       args: string[],
       options: CtxOptions = {},
     ): Promise<CtxResult> => {
+      const candidate = mcpBinary
       const fromEntry =
-        mcpBinary !== undefined && (await isExecutableFile(mcpBinary))
-          ? mcpBinary
+        candidate !== undefined && (await isExecutableFile(candidate))
+          ? candidate
           : undefined
       const bin = fromEntry ?? (await findOnPath())
       if (bin === undefined) return { ok: false, stdout: "" }
