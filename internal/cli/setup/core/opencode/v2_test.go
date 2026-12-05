@@ -301,12 +301,11 @@ func TestEmbeddedPluginCompaction(t *testing.T) {
 	}
 }
 
-// TestEmbeddedPluginShellExitCode pins where the v2 plugin looks for
-// a shell call's exit code. It checks source text only, not runtime
-// behaviour. OpenCode 2.2.x reports the code at result.output.exit,
-// 2.3.0 onward at result.output.exitCode, and both at
-// result.metadata.exit; reading one location alone left post-commit
-// silent on 2.2.x (issue #216).
+// TestEmbeddedPluginShellExitCode pins that the v2 plugin gates
+// post-commit through shellExitCode. Runtime behavior and precedence
+// across OpenCode 2.2.x (output.exit), 2.3.0+ (output.exitCode), and
+// metadata.exit are verified in
+// tools/typecheck/opencode-v2/shell_exit_code.test.mjs (issue #216).
 func TestEmbeddedPluginShellExitCode(t *testing.T) {
 	v2, v2Err := agent.OpenCodePlugin(asset.DirIntegrationsOpenCodePluginV2)
 	if v2Err != nil {
@@ -314,10 +313,8 @@ func TestEmbeddedPluginShellExitCode(t *testing.T) {
 	}
 	v2Src := string(v2[cfgHook.FileIndexTs])
 	for _, want := range []string{
-		"(output as { exitCode?: unknown }).exitCode",
-		"(output as { exit?: unknown }).exit",
-		"(result as { metadata?: unknown }).metadata",
-		"(metadata as { exit?: unknown }).exit",
+		"function shellExitCode(",
+		"shellExitCode(event.result) === 0",
 	} {
 		if !strings.Contains(v2Src, want) {
 			t.Errorf("v2 plugin missing %s", want)

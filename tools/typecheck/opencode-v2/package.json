@@ -3,7 +3,8 @@
   "private": true,
   "description": "Type-check gate for the embedded OpenCode 2 plugin at internal/assets/integrations/opencode/plugin-v2/index.ts. Not published; not embedded; CI-only dev tooling.",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test"
   },
   "devDependencies": {
     "@opencode/plugin": "2.4.3",
