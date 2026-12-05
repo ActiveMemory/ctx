@@ -120,6 +120,10 @@ jobs:
         working-directory: tools/typecheck/opencode-v2
         run: npx tsc --noEmit
 
+      - name: Run plugin unit tests
+        working-directory: tools/typecheck/opencode-v2
+        run: npm test
+
   typecheck-pi-extension:
     name: Typecheck Pi extension
     runs-on: ubuntu-latest

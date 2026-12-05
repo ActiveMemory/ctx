@@ -2666,6 +2666,8 @@ shipped.
 
 - [ ] Surface ctx hook nudges to the agent in the OpenCode 2 plugin: post-commit now emits its nudge with the hook envelope, but the plugin discards hook stdout (execute.after can append to the tool result). Listed as a non-goal in specs/opencode-v2-compat.md #priority:low #session:45d47165 #branch:feat/opencode-v2-compat #commit:a0058eac #added:2026-11-30-221103
 
+- [x] OpenCode 2 plugin never ran post-commit on 2.2.x: shellExitCode read only result.output.exitCode (2.3.0 onward), while 2.2.x reports result.output.exit and both keep result.metadata.exit. It now takes the first number among the three; source-text pin test added, spec and typecheck README updated. Spec: specs/opencode-v2-compat.md #priority:medium #session:45d47165 #branch:fix/opencode-v2-shell-exit-code #issue:216 #added:2026-12-05-050715 #completed:2026-12-05
+
 - [x] After PR #160 merges: rebase feat/opencode-mirror-sync onto main and open its PR (branch pushed to fork, stacked on #160) #session:45d47165 #branch:feat/opencode-mirror-sync #commit:e9e9139b #added:2026-08-28-183210
 
 - [ ] Make the OpenCode MCP-config merge tolerate JSONC or fail loudly (currently a warning-level skip leaves a half-installed integration) #session:45d47165 #branch:feat/opencode-mirror-sync #commit:e9e9139b #added:2026-08-28-183210

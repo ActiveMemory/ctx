@@ -142,17 +142,28 @@ function extractCommand(input: unknown): string {
 }
 
 // shellExitCode reads the exit code out of a completed shell tool
-// result ({ output: { exitCode: number } }). OpenCode 2 reports a
-// shell command that exits non-zero as a completed tool call, so the
-// event's status alone does not say whether `git commit` committed.
-// Returns undefined when the shape is not the expected one.
+// result. OpenCode 2 reports a shell command that exits non-zero as a
+// completed tool call, so the event's status alone does not say
+// whether `git commit` committed. The code lives in one of three
+// places, checked in this order:
+//   - result.output.exitCode: OpenCode 2.3.0 onward (number or null)
+//   - result.output.exit: OpenCode 2.2.x
+//   - result.metadata.exit: OpenCode 2.2.x and 2.3.0 onward
+// The first number found wins. Returns undefined when none of them
+// holds a number, so the post-commit branch does not fire.
 function shellExitCode(result: unknown): number | undefined {
-  if (result && typeof result === "object") {
-    const output = (result as { output?: unknown }).output
-    if (output && typeof output === "object") {
-      const code = (output as { exitCode?: unknown }).exitCode
-      if (typeof code === "number") return code
-    }
+  if (!result || typeof result !== "object") return undefined
+  const output = (result as { output?: unknown }).output
+  if (output && typeof output === "object") {
+    const exitCode = (output as { exitCode?: unknown }).exitCode
+    if (typeof exitCode === "number") return exitCode
+    const exit = (output as { exit?: unknown }).exit
+    if (typeof exit === "number") return exit
+  }
+  const metadata = (result as { metadata?: unknown }).metadata
+  if (metadata && typeof metadata === "object") {
+    const exit = (metadata as { exit?: unknown }).exit
+    if (typeof exit === "number") return exit
   }
   return undefined
 }
