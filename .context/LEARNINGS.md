@@ -41,6 +41,16 @@ DO NOT UPDATE FOR:
 
 ---
 
+## [2026-12-05-131333] Bun's shell and libuv resolve a bare command name differently on Windows
+
+**Context**: Hardening how the OpenCode and Pi plugins find ctx, we first assumed every plugin could pick up a ctx.exe sitting in the project root on Windows. An independent review read Bun's source and showed that is only true for the libuv route.
+
+**Lesson**: The OpenCode 2 plugin and the Pi extension spawn through Node execFile (libuv), which on Windows looks in the working directory before PATH and strips quotes from PATH entries. The OpenCode 1 plugin uses Bun's shell, which resolves a bare name through PATH only (relative entries included) and consults the working directory only when the name contains a slash. A claim about one runtime's lookup does not carry to the other.
+
+**Application**: When writing code, comments, specs or docs about how a plugin finds a binary, state the spawn route (libuv or Bun shell) and check the claim against that runtime's source. Resolve ctx to an absolute path from absolute PATH entries in every plugin so neither lookup rule matters.
+
+---
+
 ## [2026-12-01-081152] OpenCode 1 before 1.18.24 rejects the whole config when mcp.servers exists
 
 **Context**: The first draft of the OpenCode 2 port wrote OpenCode 2's native mcp.servers.ctx and removed the legacy mcp.ctx. A reviewer flagged that both generations read the same global opencode.json.

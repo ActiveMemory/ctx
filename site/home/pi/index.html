@@ -2243,6 +2243,10 @@ agent keeps breadcrumbs back to your <code>.context/</code> directory and its
 file inventory.</p>
 <p>Pi intentionally has no built-in MCP, so there is no MCP server to
 register; the extension is the lifecycle channel.</p>
+<p>The extension runs the first <code>ctx</code> it finds in the absolute
+directories of your <code>PATH</code>. A <code>ctx</code> file is not picked up merely
+because it sits in the working directory: relative <code>PATH</code> entries
+are skipped.</p>
 <h3 id="what-is-not-included">What Is <em>Not</em> Included<a class="headerlink" href="#what-is-not-included" title="Permanent link">&para;</a></h3>
 <p>Dangerous-command blocking is Claude Code-specific and is not part of
 the Pi integration.</p>
@@ -2310,6 +2314,11 @@ extensions can be hot-reloaded with <code>/reload</code>; a restart always works
 <td><code>ctx</code> commands resolve to the wrong project</td>
 <td>Pi launched outside the project root</td>
 <td>Launch <code>pi</code> from the project root</td>
+</tr>
+<tr>
+<td>Extension loads but no <code>ctx</code> call happens</td>
+<td><code>ctx</code> is not in a directory on the <code>PATH</code> Pi was started with</td>
+<td>Put <code>ctx</code> on your <code>PATH</code> and restart Pi</td>
 </tr>
 <tr>
 <td>Extension not loading at all</td>

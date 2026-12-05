@@ -34,6 +34,10 @@ clean. Those are re-verified by hand when the SDK is bumped (below).
 - `shell_exit_code.test.mjs`: Node behavioral tests for `shellExitCode`
   across OpenCode 2.2.x (`output.exit`), 2.3.0+ (`output.exitCode`),
   `metadata.exit`, precedence, and fail-closed shapes.
+- `ctx_binary.test.mjs`: Node behavioral tests for `entryBinary`
+  (OpenCode 2) and `findOnPath` across the OpenCode 2 plugin, OpenCode
+  1 plugin, and Pi extension (relative `PATH` skipping, directory and
+  non-executable filtering, and Windows quoted `PATH` handling).
 
 ## Running It
 
@@ -61,3 +65,8 @@ install:
    reads the exit code from the first number among
    `result.output.exitCode` (2.3.0 onward), `result.output.exit`
    (2.2.x) and `result.metadata.exit`; confirm those still hold.
+4. With `ctx` removed from the service's `PATH`
+   (`opencode service stop`, then start OpenCode from a shell
+   without it), the hooks still reach `ctx`: the plugin reads the
+   binary's absolute path from the `ctx` MCP entry through
+   `ctx.mcp.transform`.

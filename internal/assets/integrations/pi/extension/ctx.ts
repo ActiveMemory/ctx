@@ -36,6 +36,14 @@
 // cancels cleanly; non-zero exits are swallowed (nothrow) and an absent
 // `ctx` binary makes the extension no-op silently.
 //
+// ctx binary: every ctx call runs an absolute path, never the bare
+// name. On Windows a bare name is looked up in the working directory
+// first, and these calls run in the project root, so a ctx.exe there
+// would run in place of the installed one. The path is the first ctx
+// in the absolute directories of PATH, looked up before each call;
+// relative PATH entries (and so the working directory) are skipped.
+// (specs/opencode-v2-ctx-binary.md)
+//
 // Tool name strings target Pi's built-ins: `bash` (shell), `edit`,
 // `write`. A failed tool (isError: true) never triggers post-commit —
 // that would re-score the previous commit. The agent's own shell tool is
@@ -48,6 +56,9 @@ import type {
 	ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
+import { constants } from "node:fs";
+import { access, stat } from "node:fs/promises";
+import { delimiter, isAbsolute, join } from "node:path";
 
 const CTX_CONTEXT_TYPE = "ctx-context";
 const SHELL_TOOL = "bash";
@@ -58,19 +69,67 @@ const GIT_COMMIT_RE = /\bgit\s+commit\b(?!-)/;
 const AGENT_BUDGET = 4000;
 const SUBPROCESS_TIMEOUT_MS = 15_000;
 const MAX_BUFFER = 1024 * 1024;
+// File name of the ctx binary, for the PATH search.
+const CTX_BINARY = process.platform === "win32" ? "ctx.exe" : "ctx";
 
-// runCtx spawns the ctx binary and resolves with trimmed stdout, or
-// undefined on any failure (nothrow equivalent). Envelope calls pass
-// stdin; stdin is always ended immediately.
-function runCtx(
+// isExecutableFile reports whether file exists, is a regular file and
+// passes the execute-permission check (which on Windows only confirms
+// that it exists). It never rejects.
+async function isExecutableFile(file: string): Promise<boolean> {
+	try {
+		if (!(await stat(file)).isFile()) {
+			return false;
+		}
+		await access(file, constants.X_OK);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+// findOnPath returns the first ctx binary in the absolute directories
+// of PATH, or undefined. Relative entries (and so the working
+// directory) are skipped. On Windows an entry may be wrapped in double
+// quotes (`"C:\Program Files\ctx"`); one surrounding pair is stripped
+// before the entry is checked and searched.
+async function findOnPath(): Promise<string | undefined> {
+	for (let entry of (process.env.PATH ?? "").split(delimiter)) {
+		if (
+			process.platform === "win32" &&
+			entry.length >= 2 &&
+			entry.startsWith('"') &&
+			entry.endsWith('"')
+		) {
+			entry = entry.slice(1, -1);
+		}
+		if (!isAbsolute(entry)) {
+			continue;
+		}
+		const candidate = join(entry, CTX_BINARY);
+		if (await isExecutableFile(candidate)) {
+			return candidate;
+		}
+	}
+	return undefined;
+}
+
+// runCtx spawns the ctx binary found on PATH and resolves with trimmed
+// stdout, or undefined on any failure, a ctx that is not found
+// included (nothrow equivalent). Envelope calls pass stdin; stdin is
+// always ended immediately.
+async function runCtx(
 	args: string[],
 	cwd: string,
 	signal: AbortSignal | undefined,
 	stdin?: string,
 ): Promise<string | undefined> {
+	const bin = await findOnPath();
+	if (bin === undefined) {
+		return undefined;
+	}
 	return new Promise((resolve) => {
 		const child = execFile(
-			"ctx",
+			bin,
 			args,
 			{
 				cwd,

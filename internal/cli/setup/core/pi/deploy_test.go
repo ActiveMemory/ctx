@@ -101,6 +101,32 @@ func TestDeploySkills_RefreshesStaleSkill(t *testing.T) {
 	}
 }
 
+// TestEmbeddedExtensionBinary pins how the extension finds ctx: by
+// the absolute path found on PATH, never by bare name. On Windows a
+// bare name is looked up in the working directory first, which for
+// these calls is the project root (specs/opencode-v2-ctx-binary.md).
+// It pins the source text only.
+func TestEmbeddedExtensionBinary(t *testing.T) {
+	ext, err := agent.PiExtension()
+	if err != nil {
+		t.Fatalf("PiExtension: %v", err)
+	}
+	// Whitespace is dropped so the checks do not depend on how a
+	// call is wrapped.
+	dense := strings.Join(strings.Fields(string(ext["ctx.ts"])), "")
+	for _, want := range []string{
+		"execFile(bin,",     // runs the looked-up path
+		"isAbsolute(entry)", // relative PATH entries are skipped
+	} {
+		if !strings.Contains(dense, want) {
+			t.Errorf("extension missing %s", want)
+		}
+	}
+	if strings.Contains(dense, `execFile("ctx"`) {
+		t.Error("extension must not run ctx by bare name")
+	}
+}
+
 func TestDeploy_FreshProject_CreatesAllFiles(t *testing.T) {
 	withTempProjectDir(t)
 
