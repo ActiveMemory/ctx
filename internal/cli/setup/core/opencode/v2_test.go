@@ -301,6 +301,27 @@ func TestEmbeddedPluginCompaction(t *testing.T) {
 	}
 }
 
+// TestEmbeddedPluginShellExitCode pins that the v2 plugin gates
+// post-commit through shellExitCode. Runtime behavior and precedence
+// across OpenCode 2.2.x (output.exit), 2.3.0+ (output.exitCode), and
+// metadata.exit are verified in
+// tools/typecheck/opencode-v2/shell_exit_code.test.mjs (issue #216).
+func TestEmbeddedPluginShellExitCode(t *testing.T) {
+	v2, v2Err := agent.OpenCodePlugin(asset.DirIntegrationsOpenCodePluginV2)
+	if v2Err != nil {
+		t.Fatalf("read v2 plugin: %v", v2Err)
+	}
+	v2Src := string(v2[cfgHook.FileIndexTs])
+	for _, want := range []string{
+		"function shellExitCode(",
+		"shellExitCode(event.result) === 0",
+	} {
+		if !strings.Contains(v2Src, want) {
+			t.Errorf("v2 plugin missing %s", want)
+		}
+	}
+}
+
 func TestDeployPlugin_V2(t *testing.T) {
 	withTempProjectDir(t)
 	if err := deployPlugin(testCmd(&bytes.Buffer{}), cfgHook.OpenCodeMajorV2); err != nil {

@@ -31,6 +31,9 @@ clean. Those are re-verified by hand when the SDK is bumped (below).
   checked file lives outside it and module resolution would
   otherwise search upward from `internal/`.
 - `package-lock.json`: committed; pinned for reproducibility.
+- `shell_exit_code.test.mjs`: Node behavioral tests for `shellExitCode`
+  across OpenCode 2.2.x (`output.exit`), 2.3.0+ (`output.exitCode`),
+  `metadata.exit`, precedence, and fail-closed shapes.
 
 ## Running It
 
@@ -38,6 +41,7 @@ clean. Those are re-verified by hand when the SDK is bumped (below).
 cd tools/typecheck/opencode-v2
 npm ci
 npx tsc --noEmit
+npm test
 ```
 
 ## Bumping the SDK
@@ -54,5 +58,6 @@ install:
 3. A file edit and a successful `git commit` each reach `ctx`. The
    plugin matches the tool ids `shell`, `edit`, `write` and `patch`,
    reads the command from the shell tool's `input.command`, and
-   reads the exit code from `result.output.exitCode`; confirm all
-   three still hold.
+   reads the exit code from the first number among
+   `result.output.exitCode` (2.3.0 onward), `result.output.exit`
+   (2.2.x) and `result.metadata.exit`; confirm those still hold.
