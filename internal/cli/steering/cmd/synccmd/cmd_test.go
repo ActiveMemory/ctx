@@ -107,6 +107,33 @@ func TestRun_ToolFlagCodexOverridesCtxrc(t *testing.T) {
 	assertDirectSkipLine(t, out, cfgHook.ToolCodex)
 }
 
+// TestRun_CtxrcFreeHandSkipsPolitely covers `tool: freehand` in .ctxrc:
+// FreeHand sees steering only when its agent runs ctx agent, so sync
+// prints the best-effort info line and exits 0.
+func TestRun_CtxrcFreeHandSkipsPolitely(t *testing.T) {
+	out, err := runSync(t, "tool: freehand\n")
+	if err != nil {
+		t.Fatalf("expected exit 0, got error: %v", err)
+	}
+	assertDirectSkipLine(t, out, cfgHook.ToolFreeHand)
+	if !strings.Contains(out, "best-effort") {
+		t.Errorf("output %q does not say delivery is best-effort", out)
+	}
+}
+
+// TestRun_ToolFlagFreeHandSkipsPolitely covers the explicit --tool
+// flag path for FreeHand.
+func TestRun_ToolFlagFreeHandSkipsPolitely(t *testing.T) {
+	out, err := runSync(t, "", "--tool", cfgHook.ToolFreeHand)
+	if err != nil {
+		t.Fatalf("expected exit 0, got error: %v", err)
+	}
+	assertDirectSkipLine(t, out, cfgHook.ToolFreeHand)
+	if !strings.Contains(out, "best-effort") {
+		t.Errorf("output %q does not say delivery is best-effort", out)
+	}
+}
+
 // TestRun_UnknownToolStillErrors asserts the polite skip is scoped
 // to the documented direct consumers: an unknown tool keeps the
 // existing "unsupported sync tool" error.

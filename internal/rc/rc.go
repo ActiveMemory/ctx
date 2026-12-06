@@ -489,7 +489,7 @@ func CompanionCheck() bool {
 }
 
 // Tool returns the configured AI tool identifier (e.g., "claude", "cursor",
-// "cline", "kiro", "codex").
+// "cline", "kiro", "codex", "freehand").
 //
 // Returns an empty string when no tool is configured in .ctxrc.
 //

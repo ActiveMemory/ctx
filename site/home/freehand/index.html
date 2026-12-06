@@ -1,0 +1,2932 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="ctx provides temporal continuity across sessions">
+      
+      
+        <meta name="author" content="Jose Alekhinne <alekhinejose@gmail.com>">
+      
+      
+        <link rel="canonical" href="https://ctx.ist/home/freehand/">
+      
+      
+        <link rel="prev" href="../codex/">
+      
+      
+        <link rel="next" href="../opencode/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../images/favicon-32.png">
+      <meta name="generator" content="zensical-0.0.62">
+    
+    
+      
+        <title>FreeHand - ctx: do you remember?</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/modern/main.ce62732f.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/modern/palette.812a03bb.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-label="Navigation"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#the-problem" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="ctx: do you remember?" class="md-header__button md-logo" aria-label="ctx: do you remember?" data-md-component="logo">
+      
+  <img src="../../images/ctx-favicon-32.png" alt="ctx: do you remember?">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer" aria-label="Navigation">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ctx: do you remember?
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              FreeHand
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="none" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to Dark Mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to Dark Mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="none" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to Light Mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to Light Mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search" aria-label="Search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/ActiveMemory/ctx" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ActiveMemory/ctx
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  Manifesto
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../thesis/" class="md-tabs__link">
+        
+  
+  The Thesis
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../blog/" class="md-tabs__link">
+          
+  
+  Blog
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../recipes/" class="md-tabs__link">
+          
+  
+  Recipes
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../cli/" class="md-tabs__link">
+          
+  
+  CLI
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../operations/" class="md-tabs__link">
+          
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../security/" class="md-tabs__link">
+          
+  
+  Security
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ctx: do you remember?" class="md-nav__button md-logo" aria-label="ctx: do you remember?" data-md-component="logo">
+      
+  <img src="../../images/ctx-favicon-32.png" alt="ctx: do you remember?">
+
+    </a>
+    ctx: do you remember?
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ActiveMemory/ctx" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ActiveMemory/ctx
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Manifesto
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../thesis/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-scroll-text" viewBox="0 0 24 24"><path d="M15 12h-5M15 8h-5M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  The Thesis
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../blog/" class="md-nav__link">
+      
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-newspaper" viewBox="0 0 24 24"><path d="M15 18h-5M18 14h-8M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="10" y="6" rx="1"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Blog
+
+    
+  </span>
+  
+  
+
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Home
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../about/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Introduction
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../community/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Community
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4_4" id="__nav_4_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+  Get Started
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../codex/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-terminal" viewBox="0 0 24 24"><path d="M12 19h8M4 17l6-6-6-6"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  ctx for Codex
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-terminal" viewBox="0 0 24 24"><path d="M12 19h8M4 17l6-6-6-6"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  FreeHand
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-terminal" viewBox="0 0 24 24"><path d="M12 19h8M4 17l6-6-6-6"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  FreeHand
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The Problem
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Setup
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-gets-created" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What Gets Created
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#folder-trust" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Folder Trust
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-integration-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How the Integration Works
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How the Integration Works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#global-post_turn-hook" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Global <code>post_turn</code> Hook
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-is-intentionally-omitted" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What Is Intentionally Omitted
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#slash-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Slash Commands
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sessions-and-journal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sessions and Journal
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sessions and Journal">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#supported-freehand-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Supported FreeHand Version
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#steering-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Steering Files
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#refreshing-the-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Refreshing the Integration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#removing-the-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Removing the Integration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Troubleshooting
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verify-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Verify It Works
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#whats-next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What's Next
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../opencode/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-terminal" viewBox="0 0 24 24"><path d="M12 19h8M4 17l6-6-6-6"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  ctx for OpenCode
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pi/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-terminal" viewBox="0 0 24 24"><path d="M12 19h8M4 17l6-6-6-6"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  ctx for Pi
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vscode/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-code-2" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  ctx for VS Code
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../first-session/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Your First Session
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../common-workflows/" class="md-nav__link">
+        
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Common Workflows
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../context-files/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Concepts
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../prompting-guide/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Working with AI
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../steering/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customization
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../recipes/" class="md-nav__link">
+      
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-chef-hat" viewBox="0 0 24 24"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1ZM6 17h12"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Recipes
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../cli/" class="md-nav__link">
+      
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-terminal" viewBox="0 0 24 24"><path d="M12 19h8M4 17l6-6-6-6"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  CLI
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../reference/" class="md-nav__link">
+      
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Reference
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../operations/" class="md-nav__link">
+      
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Operations
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+  
+    <a href="../../security/" class="md-nav__link">
+      
+  
+  
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+  
+  <span class="md-ellipsis">
+    
+  
+  Security
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The Problem
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Setup
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-gets-created" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What Gets Created
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#folder-trust" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Folder Trust
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-integration-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How the Integration Works
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How the Integration Works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#global-post_turn-hook" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Global <code>post_turn</code> Hook
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-is-intentionally-omitted" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What Is Intentionally Omitted
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#slash-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Slash Commands
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sessions-and-journal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Sessions and Journal
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sessions and Journal">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#supported-freehand-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Supported FreeHand Version
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#steering-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Steering Files
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#refreshing-the-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Refreshing the Integration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#removing-the-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Removing the Integration
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Troubleshooting
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verify-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Verify It Works
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#whats-next" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        What's Next
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  
+  <span class="md-ellipsis">
+    Manifesto
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+      <li class="md-path__item">
+        <a href="../getting-started/" class="md-path__link">
+          
+  
+  <span class="md-ellipsis">
+    Get Started
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+  
+  
+
+
+  <h1 id="__skip">FreeHand</h1>
+
+<p><img alt="ctx" src="../../images/ctx-banner.png" /></p>
+<h2 id="the-problem">The Problem<a class="headerlink" href="#the-problem" title="Permanent link">&para;</a></h2>
+<p>Every FreeHand session starts from zero. You re-explain your architecture,
+the agent repeats mistakes it made yesterday, and decisions get
+rediscovered instead of remembered.</p>
+<p><strong>Without <code>ctx</code>:</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>&gt; "Add the validation middleware we discussed"
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>I don't have context about previous discussions. Could you describe
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>what validation middleware you're referring to?
+</span></code></pre></div>
+<p><strong>With <code>ctx</code>:</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>&gt; "Add the validation middleware we discussed"
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Yes. From the Jan 15 session. You decided on Zod schemas at the
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>route level (DECISIONS.md #12), and the pattern is in
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>CONVENTIONS.md. I'll follow the existing middleware in
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>src/middleware/auth.ts as a reference.
+</span></code></pre></div>
+<p>That's the whole pitch: <strong>your AI remembers</strong>.</p>
+<h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h2>
+<p>Install the <code>ctx</code> binary first (<a href="../getting-started/#installation">installation docs</a>)
+and <a href="https://github.com/microsoft/FreeHand">FreeHand</a> (spelled "Freehand"
+upstream; <code>pip install freehand-ai</code> or the FreeHand Desktop app). <code>ctx</code> is
+tested with FreeHand 0.1.3 (Preview), which runs on macOS and Linux. <code>ctx</code>
+must be on your <code>PATH</code>: the <code>post_turn</code> hook records its absolute path.</p>
+<p>To inspect what <code>ctx</code> detects without changing any files, run from your
+project root:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ctx<span class="w"> </span>setup<span class="w"> </span>freehand
+</span></code></pre></div>
+<p>Read-only mode prints the FreeHand integration overview and three detected
+signals:</p>
+<ul>
+<li>Whether <code>freehand</code> is found on your <code>PATH</code>.</li>
+<li>Whether <code>$FREEHAND_HOME/config.json</code> (default <code>~/.freehand/config.json</code>)
+  already contains the <code>ctx</code> <code>post_turn</code> hook. If <code>--write</code> would refuse the
+  file, the status reads <code>blocked:</code> followed by the reason.</li>
+<li>Whether the current repository root is marked <code>"trusted"</code> under <code>projects</code>
+  in <code>config.json</code>.</li>
+</ul>
+<p>To deploy the integration and initialize context in one command, run from
+your project root:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ctx<span class="w"> </span>setup<span class="w"> </span>freehand<span class="w"> </span>--write<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>ctx<span class="w"> </span>init
+</span></code></pre></div>
+<p>This does two things:</p>
+<ol>
+<li><strong><code>ctx setup freehand --write</code></strong>: marker-merges <code>AGENTS.md</code>, deploys the
+   <code>ctx</code> skills into <code>.freehand/skills/</code>, and atomically merges the global
+   <code>post_turn</code> hook into <code>$FREEHAND_HOME/config.json</code>.</li>
+<li><strong><code>ctx init</code></strong>: creates the <code>.context/</code> directory with template files.</li>
+</ol>
+<h3 id="what-gets-created">What Gets Created<a class="headerlink" href="#what-gets-created" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AGENTS.md</code></td>
+<td>Agent instructions (<code>&lt;!-- ctx:agents --&gt;</code>), loaded by FreeHand into <code>&lt;project_instructions&gt;</code> in trusted repositories</td>
+</tr>
+<tr>
+<td><code>.freehand/skills/ctx-*/SKILL.md</code></td>
+<td>FreeHand project skills tree (plus each skill's <code>references/</code>), exposed as <code>/ctx-*</code> slash commands in trusted repositories</td>
+</tr>
+<tr>
+<td><code>$FREEHAND_HOME/config.json</code></td>
+<td>User-global FreeHand config (default <code>~/.freehand/config.json</code>) with the <code>hooks.post_turn</code> entry</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why <code>AGENTS.md</code> matters in FreeHand.</strong> In trusted repositories, FreeHand
+checks <code>("AGENTS.md", "CLAUDE.md")</code> per directory and loads <strong>only the
+first file that exists</strong> into <code>&lt;project_instructions&gt;</code> in the opening
+message. If a repository has a short <code>AGENTS.md</code> redirect stub (<code>Read and
+follow CLAUDE.md.</code>) while full <code>ctx</code> instructions live in <code>CLAUDE.md</code>,
+FreeHand skips <code>CLAUDE.md</code>. Marker-merging <code>&lt;!-- ctx:agents --&gt;</code> directly
+into <code>AGENTS.md</code> guarantees FreeHand always receives the full <code>ctx</code>
+instructions while preserving any existing content in the file.</p>
+<p><strong>Safe, idempotent <code>config.json</code> merge.</strong> <code>ctx setup freehand --write</code>
+resolves the absolute path of the <code>ctx</code> binary on your <code>PATH</code> and
+atomically merges a single <code>hooks.post_turn</code> entry into
+<code>$FREEHAND_HOME/config.json</code>. <code>ctx</code> rewrites only the <code>hooks.post_turn</code>
+value: all other settings (<code>connections</code>, <code>projects</code>, <code>compaction</code>, and
+foreign hooks) keep their order and values, and the file is saved in the
+layout FreeHand itself writes (one-space indent). Existing file permissions
+are preserved; a missing <code>config.json</code> is created <code>0600</code>, and a missing
+<code>$FREEHAND_HOME</code> is created owner-only (<code>0700</code>) because FreeHand keeps
+credentials and session transcripts there (an existing directory keeps its
+permissions). If <code>hooks.post_turn</code> is configured as a bare command string
+or a single object, <code>ctx</code> normalizes it to a JSON array with your existing
+entry first. If <code>ctx</code> is not on your <code>PATH</code> (the error ends in
+<code>ctx not found in PATH</code>), or <code>config.json</code> contains malformed JSON, a
+non-object root, or a <code>hooks</code> value <code>ctx</code> cannot merge into, <code>ctx</code> neither
+creates nor changes <code>config.json</code> (FreeHand refuses to start on invalid
+JSON), still deploys <code>AGENTS.md</code> and <code>.freehand/skills/</code>, then exits with
+an error naming the file instead of printing the setup summary, so a
+chained <code>&amp;&amp; ctx init</code> does not run.</p>
+<p><strong>Protected <code>.freehand/skills/</code> deployment.</strong> Skills are deployed from the
+same embedded Agent Skills mirror that Codex uses. Re-running <code>--write</code>
+skips identical files, refreshes stale <code>ctx</code>-managed skills in place, and
+leaves any user-authored <code>SKILL.md</code> untouched with a notice.</p>
+<h3 id="folder-trust">Folder Trust<a class="headerlink" href="#folder-trust" title="Permanent link">&para;</a></h3>
+<div class="admonition note">
+<p class="admonition-title">Approve Folder Trust in FreeHand</p>
+<p>FreeHand loads <code>AGENTS.md</code> and discovers <code>.freehand/skills/</code> only in
+<strong>trusted</strong> repositories (<code>projects.&lt;path&gt; = "trusted"</code> in
+<code>$FREEHAND_HOME/config.json</code>). Launch <code>freehand</code> in your repository and
+confirm the folder trust prompt so <code>&lt;project_instructions&gt;</code> and <code>/ctx-*</code>
+slash commands activate.</p>
+</div>
+<p><code>ctx</code> inspects trust status during <code>ctx setup freehand</code> to surface a
+reminder when trust is unset or untrusted, and never edits <code>projects</code> trust
+entries on your behalf.</p>
+<h2 id="how-the-integration-works">How the Integration Works<a class="headerlink" href="#how-the-integration-works" title="Permanent link">&para;</a></h2>
+<p>FreeHand is built around a minimal 7-line system prompt, a single <code>bash</code>
+tool, and model-managed context (<code>transcript.json</code>), and forbids
+repository-defined hooks and MCP servers for security. <code>ctx</code> works with that
+architecture instead of fighting it.</p>
+<h3 id="global-post_turn-hook">Global <code>post_turn</code> Hook<a class="headerlink" href="#global-post_turn-hook" title="Permanent link">&para;</a></h3>
+<p><code>ctx setup freehand --write</code> registers one observational hook in
+<code>$FREEHAND_HOME/config.json</code> (shown here as written on macOS and Linux):</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p">{</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w"> </span><span class="nt">"hooks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">"post_turn"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">   </span><span class="p">{</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"'/abs/path/to/ctx' system freehand-post-turn"</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">"timeout_s"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">   </span><span class="p">}</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="p">]</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>FreeHand runs hook commands through the system shell, so <code>ctx</code> quotes the
+absolute binary path for that shell: single quotes on macOS and Linux
+(<code>$</code>, backticks, and backslashes in the path stay literal) and double
+quotes on Windows (<code>"C:\path\to\ctx.exe" system freehand-post-turn</code>). Recording
+the quoted absolute binary path ensures the hook works across Terminal
+TUI, <code>freehand web</code>, FreeHand Desktop (where <code>Freehand.app</code> on macOS
+starts with a minimal GUI <code>PATH</code>), and paths containing spaces (such as
+Windows installations).</p>
+<p>At the end of every completed interactive turn:</p>
+<ol>
+<li>FreeHand pipes hook JSON (<code>{"event": "post_turn", "session": "...", "cwd": "..."}</code>)
+   to <code>ctx system freehand-post-turn</code> on stdin.</li>
+<li><code>ctx system freehand-post-turn</code> exits <code>0</code> at once, without spawning anything,
+   when the session has no <code>$FREEHAND_HOME/sessions/&lt;id&gt;/log/journal.jsonl</code>.
+   Otherwise it prefers the <code>project</code> path in
+   <code>$FREEHAND_HOME/sessions/&lt;id&gt;/session.json</code> over <code>cwd</code> for worktree
+   sessions so journals import into the main repository rather than a
+   temporary worktree. It then walks upward to locate <code>&lt;repoRoot&gt;/.context/</code>.</li>
+<li>In non-<code>ctx</code> repositories (no <code>.context/</code>), it exits <code>0</code> immediately
+   without spawning a child process.</li>
+<li>In <code>ctx</code> repositories, it spawns a detached background
+   <code>ctx system freehand-post-turn --session-id &lt;id&gt;</code> worker anchored to <code>&lt;repoRoot&gt;</code>
+   with closed stdio handles, and exits <code>0</code> immediately so FreeHand never
+   waits.</li>
+<li>The worker imports only that session's <code>log/journal.jsonl</code> into
+   <code>.context/journal/</code>, incrementally, as <code>ctx journal import --all</code> does:
+   a grown session is re-rendered, and locked or hand-edited entries are
+   left as they are. It reads no other session and no other tool's
+   transcripts. Command outputs (<code>log/outputs/tNNN_cK.txt</code>) are archived
+   right away, keeping them preserved even if you later run <code>freehand gc</code>
+   manually (which prunes outputs from sessions idle for 30+ days by
+   default via <code>--days 30</code>).</li>
+</ol>
+<h3 id="what-is-intentionally-omitted">What Is Intentionally Omitted<a class="headerlink" href="#what-is-intentionally-omitted" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>No <code>mcp_servers.ctx</code> entry.</strong> FreeHand invokes MCP servers as
+  <code>freehand mcp call</code> subprocesses inside <code>bash</code> (tools-only, without MCP
+  resources or prompts). Because FreeHand already runs shell commands
+  directly, calling <code>ctx</code> through <code>bash</code> is faster and leaner than wrapping
+  it in MCP.</li>
+<li><strong>No <code>pre_bash</code> blocking hooks or runtime nudge injection.</strong> FreeHand
+  discards <code>stdout</code> and <code>stderr</code> from all observational hooks
+  (<code>on_session_start</code>, <code>post_bash</code>, <code>post_turn</code>) by design and favors
+  unconstrained model autonomy. Omitting <code>pre_bash</code> matches FreeHand's
+  Bitter Lesson model and avoids injecting gates into non-<code>ctx</code> repositories.</li>
+<li><strong>No automatic trust edits.</strong> Folder trust stays strictly an explicit
+  approval inside FreeHand.</li>
+</ul>
+<h2 id="slash-commands">Slash Commands<a class="headerlink" href="#slash-commands" title="Permanent link">&para;</a></h2>
+<p>Once your repository is trusted, FreeHand discovers
+<code>.freehand/skills/ctx-*/SKILL.md</code> (alongside each skill's <code>references/</code> files)
+and exposes every skill as a <code>/ctx-*</code> slash command across Terminal TUI,
+<code>freehand web</code>, FreeHand Desktop, and headless (<code>freehand -p</code>) modes.</p>
+<p>FreeHand shares the embedded Agent Skills mirror with Codex. Four Claude
+Code-only skills are omitted: <code>ctx-permission-sanitize</code> (audits
+<code>.claude/settings.local.json</code>), <code>ctx-plan-import</code> (reads
+<code>~/.claude/plans/</code>), <code>ctx-dream</code> (headless <code>claude -p</code> cron), and
+<code>ctx-skill-create</code> (authors Claude Code skills).</p>
+<p>The commands you will reach for most:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>When to Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/ctx-remember</code></td>
+<td>"Do you remember?"; reads tasks, decisions, learnings, and recent journal entries for a structured readback</td>
+</tr>
+<tr>
+<td><code>/ctx-status</code></td>
+<td>Context summary at a glance: file count, token estimate, and recent activity</td>
+</tr>
+<tr>
+<td><code>/ctx-wrap-up</code></td>
+<td>End-of-session ceremony capturing learnings, decisions, conventions, and tasks into <code>.context/</code></td>
+</tr>
+<tr>
+<td><code>/ctx-agent</code></td>
+<td>Load the full token-budgeted context packet on demand</td>
+</tr>
+<tr>
+<td><code>/ctx-commit</code></td>
+<td>Commit code with integrated context capture</td>
+</tr>
+<tr>
+<td><code>/ctx-next</code></td>
+<td>Suggest 1-3 concrete next actions from <code>.context/TASKS.md</code></td>
+</tr>
+</tbody>
+</table>
+<p>Planning skills (<code>/ctx-brainstorm</code>, <code>/ctx-plan</code>, <code>/ctx-spec</code>,
+<code>/ctx-task-out</code>, <code>/ctx-implement</code>) and the knowledge-base editorial pipeline
+(<code>/ctx-kb-ingest</code>, <code>/ctx-kb-ask</code>, <code>/ctx-kb-note</code>, <code>/ctx-kb-ground</code>,
+<code>/ctx-kb-site-review</code>) ship in the same tree.</p>
+<h2 id="sessions-and-journal">Sessions and Journal<a class="headerlink" href="#sessions-and-journal" title="Permanent link">&para;</a></h2>
+<p>FreeHand writes append-only session logs under
+<code>$FREEHAND_HOME/sessions/&lt;id&gt;/log/journal.jsonl</code> (default
+<code>~/.freehand/sessions/</code>; <code>ctx</code> uses <code>$FREEHAND_HOME</code> exactly as set, as
+FreeHand does), paired with <code>session.json</code>, <code>config.json</code>,
+<code>.state/meta.json</code>, <code>&lt;session&gt;/task.md</code> (for headless <code>-p</code> runs), and
+external command output files under <code>log/outputs/tNNN_cK.txt</code> (for example,
+<code>log/outputs/t001_c1.txt</code>). Both <code>ctx journal import</code> and
+<code>ctx journal source</code> read these sessions natively with the tool ID
+<code>freehand</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w">             </span><span class="c1"># FreeHand sessions land alongside Claude Code and Codex</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--tool<span class="w"> </span>freehand<span class="w">   </span><span class="c1"># List only FreeHand sessions</span>
+</span></code></pre></div>
+<p>How the FreeHand parser handles FreeHand-specific transcript features:</p>
+<ul>
+<li><strong><code>rewind</code> fidelity.</strong> When you rewind a conversation
+  (<code>{"kind": "rewind", "users": N}</code>), all entries from the <code>N</code>-th user
+  message onward are truncated before rendering, matching FreeHand's own
+  timeline export.</li>
+<li><strong>Clean context preamble stripping.</strong> The leading
+  <code>&lt;context&gt;...&lt;/context&gt;</code> prefix is stripped on every user message
+  (matching FreeHand's <code>export.py</code> timeline after rewinds and resumes);
+  literal <code>&lt;/context&gt;</code> text pasted inside a prompt is preserved verbatim.</li>
+<li><strong>External <code>log/outputs/</code> capture.</strong> Tool results read
+  <code>log/outputs/tNNN_cK.txt</code> safely inside <code>&lt;session&gt;/log/outputs/</code>
+  (resolving symlinked or moved <code>$FREEHAND_HOME</code> output paths safely by
+  basename inside <code>&lt;session&gt;/log/outputs/</code>, stripping the leading
+  <code>$ &lt;cmd&gt;</code> header, rejecting symlinks or path escapes on the target file,
+  and capping output size). If manual <code>freehand gc</code> (<code>--days 30</code> default)
+  already pruned an output file before import, the entry degrades
+  gracefully to <code>[output unavailable; exit &lt;code&gt;, &lt;dur&gt;s]</code>.</li>
+<li><strong><code>transcript_edit</code>, <code>transcript_revert</code>, and <code>turn_end</code> fidelity.</strong>
+  Self-pruning <code>transcript_edit</code> events are preserved as concise notes;
+  non-zero or timed-out <code>bash</code> calls, <code>transcript_revert</code> failures, and
+  <code>turn_end</code> error events (recorded as API errors) are flagged as errors.</li>
+<li><strong>Collision-free short IDs.</strong> FreeHand session IDs carry a timestamp
+  prefix followed by a unique hex suffix (<code>YYYYMMDD-HHMMSS-&lt;hex&gt;</code>).
+  Journal filenames use the hex suffix after the last <code>-</code> as the short ID,
+  preventing same-day collisions. <code>ctx journal source --show</code> and
+  <code>ctx journal import</code> print that short ID when a query matches several
+  sessions, and accept it as the query, so the suffix of a journal
+  filename selects its session.</li>
+<li><strong>Worktrees, forks, snapshots, and trash.</strong> Worktree sessions resolve via
+  <code>project</code> in <code>session.json</code> (falling back to <code>cwd</code>) during both
+  <code>post_turn</code> import and journal parsing so they stay linked to the main
+  repository after a temporary worktree is removed. Forked sessions keep
+  their own ID and title. Per-session <code>snapshots.git</code> directories (found in
+  older or forked sessions; current FreeHand uses shared
+  <code>$FREEHAND_HOME/snapshots/</code>), <code>$FREEHAND_HOME/trash/</code>, and zero-prose
+  sessions are skipped.</li>
+<li><strong>Titles.</strong> FreeHand's free-form session titles are slugged:
+  <code>Refactor auth middleware</code> becomes <code>refactor-auth-middleware</code>.
+  <code>ctx journal source</code> lists that slug, and
+  <code>ctx journal source --show &lt;query&gt;</code> and <code>ctx journal import &lt;query&gt;</code>
+  match part of it, a prefix of the session ID, or the short ID. A title
+  with no ASCII letters or digits falls back to the session ID. An
+  entry's heading comes from its first prompt; when that has no ASCII
+  letters or digits either, the heading is the slug.</li>
+<li><strong>Incremental background import.</strong> Because the <code>post_turn</code> hook imports
+  the session in the background after every completed interactive turn,
+  command outputs are archived in <code>.context/journal/</code> even if you later run
+  manual <code>freehand gc</code> to prune sessions idle for 30+ days.</li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Headless Runs and Interrupted Turns</p>
+<p>FreeHand fires <code>post_turn</code> only after a completed interactive turn. A
+turn that is interrupted or ends in an error, and headless
+<code>freehand -p</code> runs, fire no hook, but FreeHand still writes the
+session under <code>$FREEHAND_HOME/sessions/&lt;id&gt;/</code>. When a headless
+<code>journal.jsonl</code> carries no opening <code>user</code> event, the parser reads the
+task prompt from <code>&lt;session&gt;/task.md</code>. These sessions reach the journal
+with the session's next completed turn, a manual
+<code>ctx journal import --all</code> or <code>ctx journal import &lt;session-id&gt;</code>, or a
+Claude Code or Codex session-end import in the same repository.</p>
+</div>
+<h3 id="supported-freehand-version">Supported FreeHand Version<a class="headerlink" href="#supported-freehand-version" title="Permanent link">&para;</a></h3>
+<p><code>ctx</code> is tested with FreeHand 0.1.3 (PyPI <code>freehand-ai</code> 0.1.3); check yours
+with <code>freehand --version</code>. FreeHand is pre-1.0, so a release can add new
+record kinds to its session log. <code>ctx</code> skips a kind it does not know,
+imports the rest of the session, and prints one warning per kind per run:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ctx: freehand: &lt;session&gt;/log/journal.jsonl: skipped unknown journal event kind "&lt;kind&gt;" (ctx is tested with FreeHand 0.1.3)
+</span></code></pre></div>
+<p>The automatic import after each turn runs in the background and cannot show
+warnings; <code>ctx journal source</code> and <code>ctx journal import</code> show them.
+<code>ctx journal schema check</code> covers Claude Code transcripts only.</p>
+<h2 id="steering-files">Steering Files<a class="headerlink" href="#steering-files" title="Permanent link">&para;</a></h2>
+<p>FreeHand is not a steering sync target, and steering delivery is
+<strong>best-effort</strong>. <code>ctx</code> has no hook or MCP channel that injects steering
+into FreeHand (see
+<a href="#what-is-intentionally-omitted">What Is Intentionally Omitted</a>), so
+steering reaches the model only when the agent runs <code>ctx agent</code>, as the
+<code>ctx</code> section of <code>AGENTS.md</code> asks. That packet includes your
+<code>inclusion: always</code> steering files; <code>auto</code> and <code>manual</code> files are not
+delivered. With <code>tool: freehand</code> in <code>.ctxrc</code> (or <code>--tool freehand</code>),
+<code>ctx steering sync</code> prints a best-effort informational line and exits <code>0</code>
+without writing files. See
+<a href="../../cli/steering/#ctx-steering-sync"><code>ctx steering sync</code></a>.</p>
+<h2 id="refreshing-the-integration">Refreshing the Integration<a class="headerlink" href="#refreshing-the-integration" title="Permanent link">&para;</a></h2>
+<p>Re-run <code>ctx setup freehand --write</code> after updating <code>ctx</code> or moving the <code>ctx</code>
+binary:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ctx<span class="w"> </span>setup<span class="w"> </span>freehand<span class="w"> </span>--write
+</span></code></pre></div>
+<p>Stale <code>ctx</code>-managed skills are refreshed in place, user-authored skills are
+skipped, and the <code>ctx</code>-owned <code>hooks.post_turn</code> command path is updated in
+place without creating duplicate entries. When everything is already up to
+date, <code>config.json</code> is left untouched.</p>
+<h2 id="removing-the-integration">Removing the Integration<a class="headerlink" href="#removing-the-integration" title="Permanent link">&para;</a></h2>
+<p><code>ctx</code> has no command that undoes <code>ctx setup freehand --write</code>; you remove it
+by hand. Start with the global hook: it lives outside your repository and
+runs after every interactive FreeHand turn in every repository.</p>
+<ol>
+<li>Open <code>$FREEHAND_HOME/config.json</code> (default <code>~/.freehand/config.json</code>).</li>
+<li>Under <code>hooks.post_turn</code>, delete the entry whose <code>command</code> is the quoted
+   path to your <code>ctx</code> binary followed by <code>system freehand-post-turn</code>. Keep your other
+   hooks and settings, and keep the file valid JSON (watch for a trailing
+   comma after the last remaining entry): FreeHand refuses to start with an
+   invalid <code>config.json</code>.</li>
+<li>Run <code>ctx setup freehand</code> and check that the <code>post_turn:</code> line reads
+   <code>not configured</code>. A <code>blocked:</code> line instead names what is wrong with the
+   file, such as invalid JSON.</li>
+</ol>
+<p>The rest lives in your repository, where <code>git status</code> and <code>git log</code> show it:
+the <code>ctx</code> section of <code>AGENTS.md</code> (from the <code># Project Context</code> heading
+through <code>&lt;!-- ctx:agents:end --&gt;</code>, or the whole file if <code>ctx</code> created it) and
+the <code>.freehand/skills/ctx-*/</code> directories. Other <code>ctx setup</code> targets, such as
+Codex, OpenCode, and Pi, write the same <code>AGENTS.md</code> section, so keep anything
+another tool in this repository still uses.</p>
+<p>If you uninstall <code>ctx</code> and leave the hook in place, FreeHand keeps trying to
+run the missing binary after every turn. It ignores failing <code>post_turn</code>
+hooks, so turns still work, but the entry stays until you delete it.</p>
+<h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ctx setup freehand --write</code> fails with <code>failed to update .../config.json: ctx not found in PATH</code>, or the status shows <code>post_turn: blocked: ... ctx not found in PATH</code></td>
+<td><code>ctx</code> is not on your <code>PATH</code>, for example because you ran a downloaded binary as <code>./ctx</code>. The hook records the absolute path of the <code>ctx</code> on your <code>PATH</code>, so without one <code>ctx</code> writes no hook rather than record the binary you happened to run</td>
+<td>Install <code>ctx</code> into a directory on your <code>PATH</code> (or add its directory to <code>PATH</code>) and re-run <code>ctx setup freehand --write</code></td>
+</tr>
+<tr>
+<td><code>ctx setup freehand --write</code> fails with <code>failed to update .../config.json</code>, or the status shows <code>post_turn: blocked:</code></td>
+<td><code>$FREEHAND_HOME/config.json</code> has invalid JSON syntax, a non-object root, or a <code>hooks</code> value <code>ctx</code> cannot merge into</td>
+<td>Fix <code>$FREEHAND_HOME/config.json</code> (required for FreeHand to start) and re-run <code>ctx setup freehand --write</code> (and <code>ctx init</code> if you chained it)</td>
+</tr>
+<tr>
+<td><code>ctx setup freehand --write</code> says <code>.../config.json is a symlink</code> (or <code>is not a regular file</code>), or the status shows <code>post_turn: blocked: ... is a symlink</code></td>
+<td><code>$FREEHAND_HOME/config.json</code> is a symlink, for example one created by a dotfile manager such as GNU Stow, or a directory. <code>ctx</code> only updates a regular <code>config.json</code>, and FreeHand itself replaces a symlinked one with a regular file whenever it saves a setting, such as folder trust</td>
+<td>Replace the link with a regular copy of the file (or move the directory away) and re-run <code>ctx setup freehand --write</code>. If your dotfiles track <code>config.json</code>, copy the updated file back into them</td>
+</tr>
+<tr>
+<td><code>/ctx-*</code> slash commands missing or <code>AGENTS.md</code> not loaded</td>
+<td>Repository folder is not yet trusted in FreeHand</td>
+<td>Launch <code>freehand</code> in the repository and confirm the folder trust prompt (<code>projects.&lt;path&gt; = "trusted"</code>)</td>
+</tr>
+<tr>
+<td>Journal auto-import stopped after moving or reinstalling <code>ctx</code></td>
+<td><code>hooks.post_turn</code> still points at the old absolute <code>ctx</code> binary path</td>
+<td>Re-run <code>ctx setup freehand --write</code> to update the hook entry in place</td>
+</tr>
+<tr>
+<td>A skill under <code>.freehand/skills/</code> was skipped with a notice</td>
+<td>The existing <code>SKILL.md</code> is user-authored (not <code>ctx</code>-managed)</td>
+<td>Keep your custom skill as-is, or rename/remove it if you want the <code>ctx</code>-managed version</td>
+</tr>
+<tr>
+<td>Headless <code>freehand -p</code> run or an interrupted last turn not yet in <code>.context/journal/</code></td>
+<td>FreeHand runs <code>post_turn</code> hooks only after completed interactive turns</td>
+<td>Run <code>ctx journal import --all</code> manually, or continue the session: its next completed turn imports it</td>
+</tr>
+<tr>
+<td>Sessions missing from <code>ctx journal source --tool freehand</code></td>
+<td><code>FREEHAND_HOME</code> points elsewhere, session was moved to <code>trash/</code>, or session had no user prose</td>
+<td>Check <code>$FREEHAND_HOME</code> (default <code>~/.freehand</code>) and confirm the session exists under <code>sessions/</code></td>
+</tr>
+<tr>
+<td><code>ctx</code> warns <code>skipped unknown journal event kind</code></td>
+<td>Your FreeHand is newer than the version <code>ctx</code> was tested with (0.1.3) and writes a record kind <code>ctx</code> does not know</td>
+<td>Update <code>ctx</code>. If the warning remains, report the kind and your <code>freehand --version</code>. The rest of the session still imports</td>
+</tr>
+<tr>
+<td>Older journal entry shows <code>[output unavailable; exit ...]</code></td>
+<td>Manual <code>freehand gc</code> (<code>--days 30</code> default) pruned <code>log/outputs/tNNN_cK.txt</code> before the session was imported</td>
+<td>Keep <code>hooks.post_turn</code> configured via <code>ctx setup freehand --write</code> so future turns archive output immediately</td>
+</tr>
+<tr>
+<td>A journal entry stopped updating, and <code>ctx journal import --all</code> reports it as edited outside ctx</td>
+<td>Two imports overlapped (for example two sessions in this repository finished a turn at the same moment), and the later one saved older journal state</td>
+<td>If you did not edit the entry yourself, run <code>ctx journal import &lt;session-id&gt;</code> to re-render it</td>
+</tr>
+<tr>
+<td><code>ctx journal import</code>, <code>site</code>, <code>sync</code>, <code>lock</code> or <code>unlock</code> fails with <code>load journal state: ...</code>, and new FreeHand turns stop reaching the journal</td>
+<td>Two imports saved <code>.context/journal/.state.json</code> at the same moment through the shared <code>.state.json.tmp</code> and left it unreadable</td>
+<td>Move <code>.context/journal/.state.json</code> aside (keep the copy: it holds the enrichment and normalization dates), then run <code>ctx journal import --all</code>; existing entries are adopted, not rewritten</td>
+</tr>
+</tbody>
+</table>
+<h2 id="verify-it-works">Verify It Works<a class="headerlink" href="#verify-it-works" title="Permanent link">&para;</a></h2>
+<p>Start a new FreeHand session from your project root, approve folder trust if
+prompted, and ask:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Do you remember?
+</span></code></pre></div>
+<p>Or run <code>/ctx-remember</code> or <code>/ctx-status</code>. The agent should cite specific
+context: current tasks, recent decisions, or previous session topics. If it
+says "I don't have memory" or <code>/ctx-remember</code> is not recognized, run
+<code>ctx setup freehand</code> to confirm the folder is trusted, <code>AGENTS.md</code> carries
+the <code>&lt;!-- ctx:agents --&gt;</code> section, and <code>.context/</code> is initialized.</p>
+<h2 id="whats-next">What's Next<a class="headerlink" href="#whats-next" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../first-session/">Your First Session</a>: step-by-step walkthrough from
+  <code>ctx init</code> to verified recall.</li>
+<li><a href="../common-workflows/">Common Workflows</a>: day-to-day commands for
+  tracking context, checking health, and browsing history.</li>
+<li><a href="../context-files/">Context Files</a>: what lives in <code>.context/</code> and how
+  each file is used.</li>
+<li><a href="../../operations/integrations/#microsoft-freehand">AI Tools</a>: integration
+  reference covering FreeHand surfaces, <code>post_turn</code> hook wiring, and journal
+  import.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../codex/" class="md-footer__link md-footer__link--prev" aria-label="Previous: ctx for Codex">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                ctx for Codex
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../opencode/" class="md-footer__link md-footer__link--next" aria-label="Next: ctx for OpenCode">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                ctx for OpenCode
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026&ndash;present Context contributors.<br>
+<a href="https://github.com/ActiveMemory/ctx"><code>ctx</code>'s code</a> is distributed under
+<a href="https://github.com/ActiveMemory/ctx/blob/main/LICENSE"><strong>Apache (v2.0)</strong></a>.<br>
+The documentation on this website is distributed under
+<a href="https://creativecommons.org/licenses/by/4.0/deed.en"><strong>CC-BY-4.0</strong></a>.
+
+    </div>
+  
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/ActiveMemory/ctx" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://ctx.ist/discord" target="_blank" rel="noopener" title="ctx.ist" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M492.5 69.8c-.2-.3-.4-.6-.8-.7-38.1-17.5-78.4-30-119.7-37.1-.4-.1-.8 0-1.1.1s-.6.4-.8.8c-5.5 9.9-10.5 20.2-14.9 30.6-44.6-6.8-89.9-6.8-134.4 0-4.5-10.5-9.5-20.7-15.1-30.6-.2-.3-.5-.6-.8-.8s-.7-.2-1.1-.2C162.5 39 122.2 51.5 84.1 69c-.3.1-.6.4-.8.7C7.1 183.5-13.8 294.6-3.6 404.2c0 .3.1.5.2.8s.3.4.5.6c44.4 32.9 94 58 146.8 74.2.4.1.8.1 1.1 0s.7-.4.9-.7c11.3-15.4 21.4-31.8 30-48.8.1-.2.2-.5.2-.8s0-.5-.1-.8-.2-.5-.4-.6-.4-.3-.7-.4c-15.8-6.1-31.2-13.4-45.9-21.9-.3-.2-.5-.4-.7-.6s-.3-.6-.3-.9 0-.6.2-.9.3-.5.6-.7c3.1-2.3 6.2-4.7 9.1-7.1.3-.2.6-.4.9-.4s.7 0 1 .1c96.2 43.9 200.4 43.9 295.5 0 .3-.1.7-.2 1-.2s.7.2.9.4c2.9 2.4 6 4.9 9.1 7.2.2.2.4.4.6.7s.2.6.2.9-.1.6-.3.9-.4.5-.6.6c-14.7 8.6-30 15.9-45.9 21.8-.2.1-.5.2-.7.4s-.3.4-.4.7-.1.5-.1.8.1.5.2.8c8.8 17 18.8 33.3 30 48.8.2.3.6.6.9.7s.8.1 1.1 0c52.9-16.2 102.6-41.3 147.1-74.2.2-.2.4-.4.5-.6s.2-.5.2-.8c12.3-126.8-20.5-236.9-86.9-334.5zm-302 267.7c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.4 59.2-52.8 59.2m195.4 0c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.2 59.2-52.8 59.2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://ctx.ist/feed.xml" target="_blank" rel="noopener" title="ctx.ist" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M0 64c0-17.7 14.3-32 32-32 229.8 0 416 186.2 416 416 0 17.7-14.3 32-32 32s-32-14.3-32-32C384 253.6 226.4 96 32 96 14.3 96 0 81.7 0 64m0 352a64 64 0 1 1 128 0 64 64 0 1 1-128 0m32-256c159.1 0 288 128.9 288 288 0 17.7-14.3 32-32 32s-32-14.3-32-32c0-123.7-100.3-224-224-224-17.7 0-32-14.3-32-32s14.3-32 32-32"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["announce.dismiss","content.code.annotate","content.code.copy","content.code.select","content.footnote.tooltips","content.tabs.link","content.tooltips","navigation.footer","navigation.indexes","navigation.instant","navigation.instant.prefetch","navigation.path","navigation.prune","navigation.tabs","navigation.tabs.sticky","navigation.top","navigation.tracking","search.highlight"],"redirect":null,"search":"../../assets/javascripts/workers/search.7d14d953.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.8dcc8e9c.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -18,6 +18,8 @@ const (
 	DescKeyHookCopilot = "hook.copilot"
 	// DescKeyHookCopilotCLI is the text key for hook copilot cli messages.
 	DescKeyHookCopilotCLI = "hook.copilot-cli"
+	// DescKeyHookFreeHand is the text key for hook freehand messages.
+	DescKeyHookFreeHand = "hook.freehand"
 	// DescKeyHookOpenCode is the text key for hook opencode messages.
 	DescKeyHookOpenCode = "hook.opencode"
 	// DescKeyHookPi is the text key for hook pi messages.
@@ -107,6 +109,50 @@ const (
 	// DescKeyWriteHookCopilotSummary is the text key for write hook copilot
 	// summary messages.
 	DescKeyWriteHookCopilotSummary = "write.hook-copilot-summary"
+	// DescKeyWriteHookFreeHandCreated is the text key for write hook
+	// freehand created messages.
+	DescKeyWriteHookFreeHandCreated = "write.hook-freehand-created"
+	// DescKeyWriteHookFreeHandMerged is the text key for write hook
+	// freehand merged messages.
+	DescKeyWriteHookFreeHandMerged = "write.hook-freehand-merged"
+	// DescKeyWriteHookFreeHandSkipped is the text key for write hook
+	// freehand skipped messages.
+	DescKeyWriteHookFreeHandSkipped = "write.hook-freehand-skipped"
+	// DescKeyWriteHookFreeHandRejected is the text key for write hook
+	// freehand rejected (foreign file) messages.
+	DescKeyWriteHookFreeHandRejected = "write.hook-freehand-rejected"
+	// DescKeyWriteHookFreeHandState is the text key for the FreeHand
+	// detection status block printed by `ctx setup freehand`.
+	DescKeyWriteHookFreeHandState = "write.hook-freehand-state"
+	// DescKeyWriteHookFreeHandBinaryFound labels the state when the
+	// freehand binary is on PATH.
+	DescKeyWriteHookFreeHandBinaryFound = "write.hook-freehand-binary-found"
+	// DescKeyWriteHookFreeHandBinaryAbsent labels the state when the
+	// freehand binary is not on PATH.
+	DescKeyWriteHookFreeHandBinaryAbsent = "write.hook-freehand-binary-absent"
+	// DescKeyWriteHookFreeHandHookConfigured labels the state when the
+	// ctx post_turn hook is present in config.json.
+	DescKeyWriteHookFreeHandHookConfigured = "write.hook-freehand-hook-configured"
+	// DescKeyWriteHookFreeHandHookAbsent labels the state when the ctx
+	// post_turn hook is not yet present in config.json.
+	DescKeyWriteHookFreeHandHookAbsent = "write.hook-freehand-hook-absent"
+	// DescKeyWriteHookFreeHandHookBlocked labels the state when
+	// `ctx setup freehand --write` cannot update config.json.
+	DescKeyWriteHookFreeHandHookBlocked = "write.hook-freehand-hook-blocked"
+	// DescKeyWriteHookFreeHandTrustTrusted labels a trusted repository.
+	DescKeyWriteHookFreeHandTrustTrusted = "write.hook-freehand-trust-trusted"
+	// DescKeyWriteHookFreeHandTrustUntrusted labels an untrusted
+	// repository.
+	DescKeyWriteHookFreeHandTrustUntrusted = "write.hook-freehand-trust-untrusted"
+	// DescKeyWriteHookFreeHandTrustUnset labels a repository with no
+	// trust entry yet in config.json.
+	DescKeyWriteHookFreeHandTrustUnset = "write.hook-freehand-trust-unset"
+	// DescKeyWriteHookFreeHandTrustHint prints the folder-trust
+	// reminder when the current repository is not yet trusted.
+	DescKeyWriteHookFreeHandTrustHint = "write.hook-freehand-trust-hint"
+	// DescKeyWriteHookFreeHandSummary is the text key for write hook
+	// freehand summary messages.
+	DescKeyWriteHookFreeHandSummary = "write.hook-freehand-summary"
 	// DescKeyWriteHookOpenCodeCreated is the text key for write hook opencode
 	// created messages.
 	DescKeyWriteHookOpenCodeCreated = "write.hook-opencode-created"

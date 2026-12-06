@@ -27,6 +27,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/checktaskcompletion"
 	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/checkversion"
 	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/contextloadgate"
+	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/freehandpostturn"
 	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/heartbeat"
 	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/markjournal"
 	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/markwrappedup"
@@ -74,6 +75,7 @@ func Cmd() *cobra.Command {
 		checktaskcompletion.Cmd(),
 		checkversion.Cmd(),
 		contextloadgate.Cmd(),
+		freehandpostturn.Cmd(),
 		heartbeat.Cmd(),
 		markjournal.Cmd(),
 		markwrappedup.Cmd(),

@@ -29,11 +29,14 @@
 //     steering files and their inclusion-rule
 //     match results against a sample prompt.
 //   - **Sync**: [SyncWritten], [SyncSkipped],
-//     [SyncError], [SyncSummary], [SyncDirect].
-//     Per-tool progress narration during
-//     `ctx steering sync`; [SyncDirect] is the
+//     [SyncError], [SyncSummary], [SyncDirect],
+//     [SyncOnDemand]. Per-tool progress narration
+//     during `ctx steering sync`; [SyncDirect] is the
 //     polite no-op line for tools that consume
-//     steering via ctx agent (claude, codex).
+//     steering via ctx agent (claude, codex), and
+//     [SyncOnDemand] the best-effort one for tools
+//     whose agent must run ctx agent itself
+//     (freehand).
 //
 // # Concurrency
 //

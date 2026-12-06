@@ -2454,14 +2454,16 @@ against realistic prompts.</p>
 <p>Sync steering files to tool-native formats for tools that
 have a <strong>built-in rules primitive</strong>. Not every tool needs
 this; Claude Code and Codex use a different delivery
-mechanism (see below). For those two, <code>ctx steering sync</code>
-prints an info line saying the tool consumes steering via
-<code>ctx agent</code> and exits 0, whether the tool comes from
-<code>.ctxrc</code> (<code>tool: claude</code> / <code>tool: codex</code>) or from an
-explicit <code>--tool claude</code> / <code>--tool codex</code>.</p>
+mechanism, and FreeHand gets steering only on demand (see
+below). For those three, <code>ctx steering sync</code> prints an info
+line and exits 0 without writing files, whether the tool
+comes from <code>.ctxrc</code> (<code>tool: claude</code> / <code>tool: codex</code> /
+<code>tool: freehand</code>) or from an explicit <code>--tool claude</code> /
+<code>--tool codex</code> / <code>--tool freehand</code>.</p>
 <p><strong>Examples</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ctx<span class="w"> </span>steering<span class="w"> </span>sync
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ctx<span class="w"> </span>steering<span class="w"> </span>sync<span class="w"> </span>--tool<span class="w"> </span>codex<span class="w">   </span><span class="c1"># info line, exit 0, nothing written</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ctx<span class="w"> </span>steering<span class="w"> </span>sync<span class="w"> </span>--tool<span class="w"> </span>codex<span class="w">      </span><span class="c1"># info line, exit 0, nothing written</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>ctx<span class="w"> </span>steering<span class="w"> </span>sync<span class="w"> </span>--tool<span class="w"> </span>freehand<span class="w">   </span><span class="c1"># info line, exit 0, nothing written</span>
 </span></code></pre></div>
 <p><strong>Which tools are sync targets?</strong></p>
 <table>
@@ -2498,6 +2500,11 @@ explicit <code>--tool claude</code> / <code>--tool codex</code>.</p>
 <td><em>(info line, exit 0)</em></td>
 <td>Same channels; packet arrives at <code>SessionStart</code></td>
 </tr>
+<tr>
+<td>FreeHand</td>
+<td><em>(info line, exit 0)</em></td>
+<td><strong>Best-effort</strong>: no hook or MCP channel; steering arrives only when the agent runs <code>ctx agent</code></td>
+</tr>
 </tbody>
 </table>
 <p>For the three native-rules tools, <code>ctx steering sync</code> writes
@@ -2507,7 +2514,7 @@ are skipped (idempotent).</p>
 <h3 id="how-claude-code-and-codex-consume-steering">How Claude Code and Codex Consume Steering<a class="headerlink" href="#how-claude-code-and-codex-consume-steering" title="Permanent link">&para;</a></h3>
 <p>Claude Code has no native "steering files" primitive, so
 <code>ctx steering sync</code> prints an info line and exits 0 for it
-(and for Codex) without writing anything. Instead, steering
+(as well as for Codex and FreeHand) without writing anything. Instead, steering
 reaches Claude through <strong>two non-sync channels</strong>, both
 activated by <code>ctx setup claude-code</code> (which installs the
 plugin):</p>
@@ -2541,6 +2548,19 @@ server is registered by the plugin's <code>.mcp.json</code> or by
 (<code>ctx setup codex --write</code>), and <code>ctx_steering_get</code> resolves
 <code>auto</code>/<code>manual</code> files on demand exactly as it does for
 Claude. See <a href="../../home/codex/"><code>ctx</code> for Codex</a>.</p>
+<p><strong>FreeHand</strong> has neither channel, so its steering is
+<strong>best-effort</strong>. FreeHand discards the output of observational
+hooks such as the <code>post_turn</code> hook <code>ctx</code> installs, and
+<code>ctx setup freehand</code> registers no MCP server. Steering reaches
+the model only when the agent itself runs <code>ctx agent</code>, which the
+<code>ctx</code> section of <code>AGENTS.md</code> asks it to do; that packet carries
+your <code>inclusion: always</code> files. <code>auto</code> and <code>manual</code> files are
+not delivered (<code>ctx steering preview "&lt;prompt&gt;"</code> lists what
+would match). A rule FreeHand must always follow belongs in
+<code>AGENTS.md</code> itself, outside the <code>ctx</code> markers. With
+<code>tool: freehand</code> in <code>.ctxrc</code> (or <code>--tool freehand</code>),
+<code>ctx steering sync</code> prints a best-effort info line and exits 0
+without writing files. See <a href="../../home/freehand/">FreeHand</a>.</p>
 <p><strong>Verify the MCP server is registered</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>list
 </span></code></pre></div>
@@ -2570,7 +2590,7 @@ default to <code>inclusion: always</code> for this reason.</p>
   session does <strong>nothing</strong> for Claude's benefit. Skip it.</li>
 <li><code>ctx steering preview</code> still works for validating your
   descriptions; it doesn't depend on sync.</li>
-<li>If Claude Code or Codex is your only tool, the <code>ctx steering</code>
+<li>If Claude Code, Codex, or FreeHand is your only tool, the <code>ctx steering</code>
   commands you care about are <code>add</code>, <code>list</code>, <code>preview</code>,
   <code>init</code> (never <code>sync</code>).</li>
 <li>If you use both Claude Code <strong>and</strong> (say) Cursor,

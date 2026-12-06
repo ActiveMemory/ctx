@@ -189,7 +189,7 @@ drift.stale-header:
 drift.check-template-header:
   short: All context file headers match templates
 drift.invalid-tool:
-  short: 'unsupported tool identifier %q (supported: claude, cursor, cline, kiro, codex)'
+  short: 'unsupported tool identifier %q (supported: %s)'
 drift.hook-no-exec:
   short: 'hook script missing executable permission bit'
 drift.stale-sync-file:
@@ -572,6 +572,8 @@ write.steering-sync-summary:
   short: "\n%d written, %d skipped, %d errors"
 write.steering-sync-direct:
   short: 'steering: %s consumes steering via ctx agent; nothing to sync'
+write.steering-sync-on-demand:
+  short: 'steering: %s sees steering only when its agent runs ctx agent (best-effort); nothing to sync'
 
 write.skill-installed:
   short: 'Installed %s → %s'

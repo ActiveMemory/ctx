@@ -64,6 +64,48 @@ For significant decisions:
 
 -->
 
+## [2026-12-06-174342] FreeHand journal parser replays rewind cuts, preserves transcript_edit notes, and flags transcript_revert as error
+
+**Status**: Accepted
+
+**Context**: FreeHand stores append-only log/journal.jsonl files under $FREEHAND_HOME/sessions/<id>/ alongside session.json, config.json, .state/meta.json, task.md (for headless freehand -p runs), and external log/outputs/tNNN_cK.txt files, including user rewind rollbacks, model-managed context events (transcript_edit, transcript_revert), and turn_end error events.
+
+**Decision**: FreeHand journal parser replays rewind cuts, preserves transcript_edit notes, and flags transcript_revert as error
+
+**Rationale**: Matching FreeHand export.timeline() (applying rewind truncation and stripping leading <context>...</context> on every user message after rewinds and resumes) keeps imported journals faithful to the kept conversation, reading <session>/task.md covers headless freehand -p sessions with no opening user event, and rendering transcript_edit as a compact note while emitting IsApiError and ToolResult.IsError on transcript_revert, turn_end error events, and non-zero or killed bash calls surfaces self-pruning failures, API errors, and shell pivots downstream. FreeHand-specific walk and filename rules live in the FreeHand parser behind optional parser hooks instead of per-tool branches in shared code: its dirSkipper hook makes ScanDirectory skip per-session snapshots.git (older or forked sessions; current FreeHand uses shared $FREEHAND_HOME/snapshots/) and images only beside a session.json, and log/outputs only beside a journal.jsonl, so a user project with the same directory name is still walked.
+
+**Consequence**: Adds parser.FreeHand (ToolFreeHand = freehand), prefers session.json project over cwd for worktree sessions, uses the unique hex suffix after the last - for FreeHand journal filename short IDs (preventing same-day collisions) through its shortIDer hook, which parser.ShortID consults for the journal filename code, resolves symlinked or moved $FREEHAND_HOME output paths safely by basename inside <session>/log/outputs/, and validates against traversal and symlinks with graceful fallback after manual freehand gc (--days 30 default). Spec: specs/freehand-integration.md.
+
+---
+
+## [2026-12-06-174341] FreeHand setup deploys project skills to .freehand/skills from the existing Agent Skills mirror
+
+**Status**: Accepted
+
+**Context**: In trusted repositories, FreeHand loads AGENTS.md and scans ~/.freehand/skills, <repo>/.agents/skills, and <repo>/.freehand/skills (folder trust gates AGENTS.md and both project directories), registering every SKILL.md as a /ctx-* slash command; when two directories hold a skill of the same name, the later one wins, so .freehand/skills replaces .agents/skills (https://github.com/microsoft/FreeHand/blob/76605265a2a4e86ded91e1491f138fb24df7fad2/src/freehand/session.py#L1020-L1043). ctx already embeds the tool-neutral Agent Skills mirror at internal/assets/codex/skills and deploys it to .agents/skills for Codex: ctx setup codex writes that directory on its project route, and its plugin route skips it and tells users to delete it.
+
+**Decision**: FreeHand setup deploys project skills to .freehand/skills from the existing Agent Skills mirror
+
+**Rationale**: .freehand/ is FreeHand's own project directory (it also reads .freehand/commands/), behind the same folder-trust gate, and it wins name collisions with .agents/skills/. With one ctx writer per directory, FreeHand setup never re-creates or refreshes files owned by another tool's setup, and deleting .agents/skills/ for the Codex plugin route keeps FreeHand's commands. Reusing the existing embedded Agent Skills mirror avoids adding a sixth embedded skill copy and sync script to the ctx binary.
+
+**Consequence**: ctx setup freehand --write deploys AGENTS.md (marker-merged so 3-line CLAUDE.md redirect stubs do not hide instructions under FreeHand first-match PROJECT_FILES loading) and .freehand/skills/ctx-*/SKILL.md (+ references/) with SkillManaged foreign-file protection, and leaves .agents/skills/ alone; no new hack/sync-*-skills.sh script is needed. A repository that also uses the Codex project route holds two identical copies; FreeHand loads one per name. Spec: specs/freehand-integration.md.
+
+---
+
+## [2026-12-06-174340] FreeHand setup wires a global post_turn hook to ctx system freehand-post-turn, omitting mcp_servers and pre_bash
+
+**Status**: Accepted
+
+**Context**: FreeHand (microsoft/FreeHand v0.1.3) forbids repository configuration, exposes only bash to the model (invoking MCP tools via freehand mcp call in bash with no MCP resources or prompts), discards stdout and stderr on observational hooks, and runs as a CLI, a web interface, and an Electron Desktop app (minimal macOS GUI PATH) on macOS and Linux; native Windows is not supported in 0.1.3. Hooks run through shell=True with temporary-file stdio (https://github.com/microsoft/FreeHand/blob/76605265a2a4e86ded91e1491f138fb24df7fad2/src/freehand/hooks.py#L74-L85), and upstream documents that a background process a hook starts keeps such a file until it exits (https://github.com/microsoft/FreeHand/blob/76605265a2a4e86ded91e1491f138fb24df7fad2/docs/config.md#L347-L349).
+
+**Decision**: FreeHand setup wires a global post_turn hook to ctx system freehand-post-turn, omitting mcp_servers and pre_bash
+
+**Rationale**: ctx is already a direct PATH CLI in bash, so mcp_servers.ctx adds subprocess indirection and context overhead for zero gain, while global pre_bash blocking clashes with FreeHand autonomy across non-ctx repos. Resolving the absolute ctx binary into a hidden, FreeHand-only ctx system freehand-post-turn Go subcommand (resolving worktree sessions via session.json project into the main repo, exiting immediately without spawning a child when .context is absent or the session has no log/journal.jsonl, and spawning a detached per-session worker, ctx system freehand-post-turn --session-id <id>, with nil stdio) survives GUI PATH limits and shell differences and, as a precaution, never holds the hook's temporary stdio files, while archiving outputs in .context/journal/ ahead of any later manual freehand gc (--days 30 default) pass. Importing only the hook's own session keeps a turn from parsing every tool's transcripts or importing other sessions mid-flight. The command is named after its tool (freehand-post-turn, not a generic post-turn) before the first release, because setup writes it into every user's global config.json and FreeHand silently ignores a failing observational hook: a later rename would stop existing installs from importing, with no error, until each user re-ran ctx setup freehand --write.
+
+**Consequence**: ctx setup freehand --write merges one idempotent hooks.post_turn entry into $FREEHAND_HOME/config.json (preserving permissions and foreign hooks; malformed JSON is never overwritten and fails the command after AGENTS.md and skills deploy) and adds hidden ctx system freehand-post-turn, whose worker imports that one session with the growth-aware plan of ctx journal import --all and, like the Codex Stop hook's import, takes no lock. FREEHAND_HOME is resolved once (internal/freehand Home) and used exactly as set, as FreeHand does. Headless freehand -p runs and interrupted or failed last turns (which fire no post_turn in 0.1.3) reach the journal with the session's next completed turn, a manual ctx journal import --all or ctx journal import <session-id>, or a Claude Code or Codex session-end import in the same repository; FindSessionsForCWD lists them. Spec: specs/freehand-integration.md.
+
+---
+
 ## [2026-11-30-221058] OpenCode 2 plugin keeps the context pointer in a session instruction entry written on the first prompt, with no compaction hook and no session.created subscription
 
 **Status**: Accepted

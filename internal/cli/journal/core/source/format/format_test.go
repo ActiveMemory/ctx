@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/entity"
 )
 
@@ -446,6 +447,98 @@ func TestFormatJournalFilename_WithSlugOverride(t *testing.T) {
 	got = JournalFilename(s, "fix-auth-bug")
 	if got != "2026-01-15-fix-auth-bug-abc12345.md" {
 		t.Errorf("with override = %q", got)
+	}
+}
+
+func TestFormatJournalFilename_FreeHandSameDay(t *testing.T) {
+	t.Setenv("TZ", "UTC")
+
+	s1 := &entity.Session{
+		ID:        "20261206-100000-aaaaaa",
+		Slug:      "fix-bug",
+		Tool:      session.ToolFreeHand,
+		StartTime: time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC),
+	}
+	s2 := &entity.Session{
+		ID:        "20261206-110000-bbbbbb",
+		Slug:      "fix-bug",
+		Tool:      session.ToolFreeHand,
+		StartTime: time.Date(2026, 12, 6, 11, 0, 0, 0, time.UTC),
+	}
+
+	got1 := JournalFilename(s1, "fix-bug")
+	got2 := JournalFilename(s2, "fix-bug")
+	if got1 != "2026-12-06-fix-bug-aaaaaa.md" {
+		t.Errorf("s1 filename = %q, want 2026-12-06-fix-bug-aaaaaa.md", got1)
+	}
+	if got2 != "2026-12-06-fix-bug-bbbbbb.md" {
+		t.Errorf("s2 filename = %q, want 2026-12-06-fix-bug-bbbbbb.md", got2)
+	}
+	if got1 == got2 {
+		t.Errorf("same-day FreeHand sessions collided: %q", got1)
+	}
+
+	// Suffix longer than ShortIDLen is capped.
+	longSuffix := &entity.Session{
+		ID:        "20261206-120000-1234567890abcdef",
+		Slug:      "fix-bug",
+		Tool:      session.ToolFreeHand,
+		StartTime: time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC),
+	}
+	if got := JournalFilename(longSuffix, ""); got != "2026-12-06-fix-bug-12345678.md" {
+		t.Errorf("long suffix filename = %q", got)
+	}
+
+	// FreeHand ID without dash or with trailing dash falls back to prefix.
+	noDash := &entity.Session{
+		ID:        "nodash123456",
+		Slug:      "fix-bug",
+		Tool:      session.ToolFreeHand,
+		StartTime: time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC),
+	}
+	if got := JournalFilename(noDash, ""); got != "2026-12-06-fix-bug-nodash12.md" {
+		t.Errorf("no-dash filename = %q", got)
+	}
+	trailingDash := &entity.Session{
+		ID:        "20261206-120000-",
+		Slug:      "fix-bug",
+		Tool:      session.ToolFreeHand,
+		StartTime: time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC),
+	}
+	if got := JournalFilename(trailingDash, ""); got != "2026-12-06-fix-bug-20261206.md" {
+		t.Errorf("trailing-dash filename = %q", got)
+	}
+
+	// Non-FreeHand UUID session IDs still use the leading prefix.
+	cc := &entity.Session{
+		ID:        "abc12345-6789-0000-1111-222233334444",
+		Slug:      "fix-bug",
+		Tool:      session.ToolClaudeCode,
+		StartTime: time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC),
+	}
+	if got := JournalFilename(cc, ""); got != "2026-12-06-fix-bug-abc12345.md" {
+		t.Errorf("claude-code filename = %q", got)
+	}
+}
+
+func TestSessionMatchLines_ShortID(t *testing.T) {
+	start := time.Date(2026, 12, 6, 10, 15, 0, 0, time.UTC)
+	got := SessionMatchLines([]*entity.Session{
+		{
+			ID: "20261206-101500-a1b2c3", Slug: "fix-bug",
+			Tool: session.ToolFreeHand, StartTime: start,
+		},
+		{
+			ID: "abc12345-6789-0000-1111-222233334444", Slug: "cc",
+			Tool: session.ToolClaudeCode, StartTime: start,
+		},
+	})
+	want := []string{
+		"fix-bug (a1b2c3) - 2026-12-06 10:15",
+		"cc (abc12345) - 2026-12-06 10:15",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("SessionMatchLines =\n%q\nwant\n%q", got, want)
 	}
 }
 

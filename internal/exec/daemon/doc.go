@@ -5,17 +5,20 @@
 //                 SPDX-License-Identifier: Apache-2.0
 
 // Package daemon provides process management for
-// background hub server operation.
+// detached background child processes (hub server
+// operation and FreeHand journal imports).
 //
 // # Starting a Daemon
 //
-// Start launches a detached background process with
-// the given binary path and arguments. It returns the
-// PID of the started process. The child process is
-// fully detached from the parent session so it
-// survives when the parent shell exits.
+// Start and [StartInDir] launch a detached background
+// process with the given binary path and arguments.
+// They return the PID of the started process without
+// waiting for it to exit. The child process is fully
+// detached from the parent session so it survives when
+// the parent exits.
 //
 //	pid, err := daemon.Start("/usr/bin/ctx", args)
+//	pid, err := daemon.StartInDir(repoRoot, "/usr/bin/ctx", args)
 //
 // # Platform Detachment
 //
@@ -31,9 +34,9 @@
 //
 // # Process Isolation
 //
-// The started process has nil stdout and stderr,
+// The started process has nil stdin, stdout, and stderr,
 // ensuring it does not hold open the parent's file
 // descriptors. This prevents the parent from hanging
-// on exit while waiting for the child to close its
-// output streams.
+// on exit or failing handle cleanup while waiting for
+// the child to close its stdio streams.
 package daemon

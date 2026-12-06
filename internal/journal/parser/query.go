@@ -20,10 +20,10 @@ import (
 // findSessionsWithFilter scans common locations and additional directories
 // for session files, applying an optional filter.
 //
-// It checks ~/.claude/projects/ (Claude Code default), the Copilot and
-// Codex session directories, and any additional directories provided.
-// Results are deduplicated by session ID and sorted by start time
-// (newest first).
+// It checks ~/.claude/projects/ (Claude Code default), the Copilot,
+// Codex, and FreeHand session directories, and any additional
+// directories provided. Results are deduplicated by session ID and
+// sorted by start time (newest first).
 //
 // Parameters:
 //   - filter: Optional function to filter sessions (nil includes all)
@@ -75,6 +75,11 @@ func findSessionsWithFilter(
 
 	// Check Codex rollout directory (~/.codex/sessions or $CODEX_HOME)
 	for _, sessionDir := range CodexSessionDirs() {
+		scanOnce(sessionDir)
+	}
+
+	// Check FreeHand session directory (~/.freehand/sessions or $FREEHAND_HOME)
+	for _, sessionDir := range FreeHandSessionDirs() {
 		scanOnce(sessionDir)
 	}
 

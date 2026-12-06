@@ -22,19 +22,23 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/marker"
+	"github.com/ActiveMemory/ctx/internal/config/token"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
 	"github.com/ActiveMemory/ctx/internal/rc"
 	"github.com/ActiveMemory/ctx/internal/steering"
 	"github.com/ActiveMemory/ctx/internal/trigger"
 )
 
-// supportedTools lists the valid tool identifiers for ctx.
+// supportedTools lists the valid tool identifiers for ctx. The
+// invalid-tool warning prints this list, so a new tool needs no
+// text change.
 var supportedTools = []string{
 	cfgHook.ToolClaude,
 	cfgHook.ToolCursor,
 	cfgHook.ToolCline,
 	cfgHook.ToolKiro,
 	cfgHook.ToolCodex,
+	cfgHook.ToolFreeHand,
 }
 
 // checkSteeringTools validates that all steering files reference only
@@ -61,6 +65,7 @@ func checkSteeringTools(report *Report) {
 					Type: cfgDrift.IssueInvalidTool,
 					Message: fmt.Sprintf(
 						desc.Text(text.DescKeyDriftInvalidTool), tool,
+						strings.Join(supportedTools, token.CommaSpace),
 					),
 				})
 				found = true
@@ -193,6 +198,7 @@ func checkRCTool(report *Report) {
 			Type: cfgDrift.IssueInvalidTool,
 			Message: fmt.Sprintf(
 				desc.Text(text.DescKeyDriftInvalidTool), tool,
+				strings.Join(supportedTools, token.CommaSpace),
 			),
 		})
 		return

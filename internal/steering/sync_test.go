@@ -249,6 +249,7 @@ func TestConsumesDirectly(t *testing.T) {
 		{"claude", true},
 		{"claude-code", true},
 		{"codex", true},
+		{"freehand", false},
 		{"cursor", false},
 		{"cline", false},
 		{"kiro", false},
@@ -269,6 +270,35 @@ func TestConsumesDirectly_DisjointFromSyncable(t *testing.T) {
 	for _, tool := range SyncableTools() {
 		if ConsumesDirectly(tool) {
 			t.Errorf("%q is both syncable and a direct consumer", tool)
+		}
+	}
+}
+
+func TestConsumesOnDemand(t *testing.T) {
+	tests := []struct {
+		tool string
+		want bool
+	}{
+		{"freehand", true},
+		{"claude", false},
+		{"codex", false},
+		{"cursor", false},
+		{"", false},
+	}
+	for _, tt := range tests {
+		if got := ConsumesOnDemand(tt.tool); got != tt.want {
+			t.Errorf("ConsumesOnDemand(%q) = %v; want %v", tt.tool, got, tt.want)
+		}
+	}
+}
+
+// TestConsumesOnDemand_Disjoint pins that an on-demand tool is
+// neither synced nor a direct consumer: the sync command prints
+// exactly one skip line and SyncTool keeps rejecting it.
+func TestConsumesOnDemand_Disjoint(t *testing.T) {
+	for _, tool := range onDemandConsumers {
+		if syncableTool(tool) || ConsumesDirectly(tool) {
+			t.Errorf("%q is on-demand and also syncable or direct", tool)
 		}
 	}
 }

@@ -16,6 +16,8 @@ const (
 	ToolCopilotCLI = "copilot-cli"
 	// ToolCodex is the tool identifier for OpenAI Codex sessions.
 	ToolCodex = "codex"
+	// ToolFreeHand is the tool identifier for Microsoft FreeHand sessions.
+	ToolFreeHand = "freehand"
 	// ToolMarkdown is the tool identifier for Markdown session files.
 	ToolMarkdown = "markdown"
 )

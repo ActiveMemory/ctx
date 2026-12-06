@@ -22,7 +22,10 @@
 // uses [InfoCodexCreated], [InfoCodexMerged],
 // [InfoCodexSkipped], [InfoCodexRejected],
 // [InfoCodexPluginActive], [InfoCodexSummary], and
-// [InfoCodexState].
+// [InfoCodexState]. FreeHand uses
+// [InfoFreeHandCreated], [InfoFreeHandMerged],
+// [InfoFreeHandSkipped], [InfoFreeHandRejected],
+// [InfoFreeHandState], and [InfoFreeHandSummary].
 //
 // Generic deploy functions handle file creation
 // across tools: [DeployComplete], [DeployFileExists],

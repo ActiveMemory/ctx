@@ -354,7 +354,7 @@ hook.agents:
     Generate AGENTS.md in the project root with universal
     agent instructions that work across all AI coding tools.
 
-    AGENTS.md is read natively by: Codex, OpenCode, and
+    AGENTS.md is read natively by: Codex, FreeHand, OpenCode, and
     GitHub Copilot CLI. Claude Code reads it when no CLAUDE.md
     exists, or through the @AGENTS.md line that ctx init
     writes into CLAUDE.md. Gemini CLI reads it once
@@ -447,6 +447,28 @@ hook.copilot-cli:
     Run with --write to generate all files:
 
       ctx setup copilot-cli --write
+hook.freehand:
+  short: |
+    Microsoft FreeHand Integration
+    ==============================
+
+    In trusted repositories, FreeHand reads AGENTS.md natively and
+    discovers .freehand/skills/ as /ctx-* slash commands; it also runs
+    global lifecycle hooks from ~/.freehand/config.json
+    ($FREEHAND_HOME/config.json).
+
+    Run with --write to deploy:
+
+      ctx setup freehand --write
+
+    This configures:
+      ~/.freehand/config.json              Global post_turn hook (ctx system freehand-post-turn)
+      .freehand/skills/ctx-*/SKILL.md      ctx skills (/ctx-remember, /ctx-wrap-up, ...)
+      AGENTS.md                            Agent instructions (<!-- ctx:agents -->)
+
+    Note: FreeHand loads AGENTS.md and discovers .freehand/skills/ only
+    in repositories you mark trusted on first launch; ctx never edits
+    folder trust.
 hook.opencode:
   short: |
     OpenCode Integration
@@ -500,6 +522,7 @@ hook.supported-tools:
       claude-code  - Anthropic's Claude Code CLI (use plugin instead)
       codex        - OpenAI Codex CLI (hooks, MCP, skills)
       cursor       - Cursor IDE
+      freehand     - Microsoft FreeHand (post_turn hook, skills, AGENTS.md)
       kiro         - Kiro IDE
       cline        - Cline (VS Code extension)
       aider        - Aider AI coding assistant

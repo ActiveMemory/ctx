@@ -13,8 +13,8 @@ icon: lucide/history
 
 ### `ctx journal`
 
-Browse and search AI session history from Claude Code, Codex, and other
-tools.
+Browse and search AI session history from Claude Code, Codex, FreeHand,
+and other tools.
 
 ```bash
 ctx journal <subcommand>
@@ -34,7 +34,7 @@ ctx journal source [flags]
 |------------------|-------|---------------------------------------------------|
 | `--limit`        | `-M`  | Maximum sessions to display (default: 20)         |
 | `--project`      | `-p`  | Filter by project name                            |
-| `--tool`         | `-t`  | Filter by tool (e.g., `claude-code`, `codex`)     |
+| `--tool`         | `-t`  | Filter by tool (e.g., `claude-code`, `codex`, `freehand`) |
 | `--since`        |       | Show sessions on or after this date (YYYY-MM-DD)  |
 | `--until`        |       | Show sessions on or before this date (YYYY-MM-DD) |
 | `--all-projects` |       | Include sessions from all projects                |
@@ -50,6 +50,7 @@ ctx journal source --limit 5
 ctx journal source --project ctx
 ctx journal source --tool claude-code
 ctx journal source --tool codex
+ctx journal source --tool freehand
 ```
 
 #### `ctx journal source --show`
@@ -141,6 +142,7 @@ parser:
 | `codex`       | `$CODEX_HOME/sessions/YYYY/MM/DD/rollout-*.jsonl` (default `~/.codex/sessions`) |
 | `copilot`     | VS Code Copilot Chat `workspaceStorage/<hash>/chatSessions/*.jsonl` (Code and Code Insiders) |
 | `copilot-cli` | `~/.copilot/sessions/*.jsonl` (or `$COPILOT_HOME/sessions/`)              |
+| `freehand`    | `$FREEHAND_HOME/sessions/<id>/log/journal.jsonl` (default `~/.freehand/sessions/`) |
 | `markdown`    | `.context/sessions/*.md` (hand-written or tool-exported Markdown)         |
 
 Codex rollouts are matched to the current project by the session's
@@ -150,6 +152,31 @@ a rollout with no real user message is skipped. The Codex `SessionEnd`
 hook runs `ctx journal import --all -y` with a 3-second cap (Codex's
 limit); because the sweep is incremental, a timeout only defers the
 import to the next sweep.
+
+FreeHand sessions are matched to the current repository using `project` in
+`session.json` (falling back to `cwd`, so worktree sessions stay linked
+after cleanup). Short IDs for FreeHand journal filenames use the unique
+hex suffix after the last `-` (preventing same-day collisions across
+timestamp-prefixed session IDs); `ctx journal source --show` and
+`ctx journal import` list ambiguous matches by that short ID and accept
+it as the session ID. The parser applies `rewind` rollbacks,
+strips the leading `<context>...</context>` prefix on every user message
+(matching FreeHand's export timeline after rewinds and resumes), reads
+headless `freehand -p` task prompts from `<session>/task.md` when
+`journal.jsonl` carries no opening `user` event, attaches command output
+from `log/outputs/tNNN_cK.txt` (resolving symlinked or moved
+`$FREEHAND_HOME` output paths safely by basename inside
+`<session>/log/outputs/`, and degrading cleanly if manual `freehand gc`
+pruned outputs from sessions idle for 30+ days), preserves
+`transcript_edit` notes, flags non-zero or timed-out `bash` calls,
+`transcript_revert` failures, and `turn_end` error events (recorded as API
+errors), and skips `$FREEHAND_HOME/trash/`. With
+`ctx setup freehand --write`, the global `post_turn` hook invokes
+`ctx system freehand-post-turn`, which resolves worktree sessions to the main
+repository via `session.json` and imports only that session in the
+background after every completed interactive turn. Headless `freehand -p`
+runs and interrupted or failed last turns fire no hook; they are captured
+by the session's next completed turn or the next `ctx journal import`.
 
 The `journal/` directory should be gitignored (like `sessions/`) since it
 contains raw conversation data.

@@ -142,6 +142,7 @@ have been initialized by `ctx init` (otherwise commands return
 | `CTX_TOKEN_BUDGET`      | Override default token budget                       |
 | `CTX_SESSION_ID`        | Active AI session ID (used by `ctx trace` for context linking) |
 | `CTX_OPENCODE_MAJOR`    | OpenCode generation `ctx setup opencode` deploys for (`1` or `2`); overrides detection |
+| `FREEHAND_HOME`         | Override FreeHand's home directory for `ctx setup freehand` and journal discovery (default: `~/.freehand`) |
 
 <!-- drift-check: diff <(grep 'yaml:' internal/rc/types.go | grep -oP '"[a-z_]+"' | tr -d '"' | sort) <(sed -n '/Configuration File/,/^##[^#]/p' docs/cli/index.md | grep -oP '`[a-z_]+`' | tr -d '`' | sort -u) -->
 ## Configuration File
@@ -187,7 +188,7 @@ notify:                      # Webhook notification settings
     - nudge
     - relay
     # - heartbeat            # Every-prompt session-alive signal
-tool: ""                     # Active AI tool: claude, cursor, cline, kiro, codex
+tool: ""                     # Active AI tool: claude, cursor, cline, kiro, codex, freehand
 steering:                    # Steering layer configuration
   dir: .context/steering     # Steering files directory
   default_inclusion: manual  # Default inclusion mode (always, auto, manual)
@@ -226,7 +227,7 @@ dream:                       # ctx-dream config (opt-in; off by default)
 | `session_prefixes`      | `[]string` | `["Session:"]` | Recognized Markdown session header prefixes. Extend to parse sessions written in other languages               |
 | `freshness_files`       | `[]object` | *(none)*       | Files to track for staleness (path, desc, optional review_url). Hook warns after 6 months without modification |
 | `notify.events`         | `[]string` | *(all)*        | Event filter for webhook notifications (empty = all)                                                           |
-| `tool`                  | `string`   | *(empty)*      | Active AI tool identifier (`claude`, `cursor`, `cline`, `kiro`, `codex`)                                       |
+| `tool`                  | `string`   | *(empty)*      | Active AI tool identifier (`claude`, `cursor`, `cline`, `kiro`, `codex`, `freehand`)                           |
 | `steering.dir`          | `string`   | `.context/steering` | Steering files directory                                                                                  |
 | `steering.default_inclusion` | `string` | `manual`    | Default inclusion mode for new steering files (`always`, `auto`, `manual`)                                     |
 | `steering.default_tools` | `[]string` | *(all)*       | Default tool filter for new steering files (empty = all tools)                                                 |

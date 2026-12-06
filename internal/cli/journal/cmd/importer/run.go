@@ -30,6 +30,7 @@ import (
 	errSession "github.com/ActiveMemory/ctx/internal/err/session"
 	"github.com/ActiveMemory/ctx/internal/i18n"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/journal/parser"
 	"github.com/ActiveMemory/ctx/internal/journal/schema"
 	"github.com/ActiveMemory/ctx/internal/journal/state"
 	"github.com/ActiveMemory/ctx/internal/rc"
@@ -83,6 +84,7 @@ func Run(cmd *cobra.Command, args []string, opts entity.ImportOpts) error {
 		qry := i18n.Fold(args[0])
 		for _, s := range sessions {
 			if strings.HasPrefix(i18n.Fold(s.ID), qry) ||
+				i18n.Fold(parser.ShortID(s)) == qry ||
 				strings.Contains(i18n.Fold(s.Slug), qry) {
 				toImport = append(toImport, s)
 			}

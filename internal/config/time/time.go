@@ -24,6 +24,9 @@ const (
 	// RFC3339Compact is the compact UTC timestamp used in closeout and
 	// handover filename suffixes (e.g., 20260128T143022Z).
 	RFC3339Compact = "20060102T150405Z"
+	// ISO8601NoColonTZ parses ISO-8601 timestamps whose timezone offset
+	// omits the colon (e.g., 2026-04-12T10:15:30+0300 from FreeHand).
+	ISO8601NoColonTZ = "2006-01-02T15:04:05.999999999-0700"
 )
 
 // DateMinLen is the minimum string length for a

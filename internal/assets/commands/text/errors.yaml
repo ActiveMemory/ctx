@@ -530,8 +530,22 @@ err.setup.missing-embedded-asset:
   short: 'embedded asset missing: %s'
 err.setup.opencode-major:
   short: 'unsupported %s value %q: want 1 or 2'
+err.setup.config-not-object:
+  short: config root must be a JSON object
+err.setup.hooks-not-object:
+  short: hooks field must be a JSON object
+err.setup.marshal-hook-config:
+  short: 'marshal hook config: %w'
+err.setup.parse-config:
+  short: 'parse config: %w'
+err.setup.post-turn-invalid:
+  short: 'hooks.post_turn must be a string, object, or array'
 err.setup.sync-steering:
   short: 'sync steering: %w'
+err.setup.target-not-regular:
+  short: '%s is not a regular file'
+err.setup.target-symlink:
+  short: '%s is a symlink; ctx setup does not write through symlinks'
 err.skill.create-dest:
   short: 'skill: create destination: %w'
 err.skill.install:

@@ -15,6 +15,9 @@ const (
 	// DescKeySystemCheckKnowledgeReport is the description key for the system
 	// check-knowledge --report flag.
 	DescKeySystemCheckKnowledgeReport = "system.checkknowledge.report"
+	// DescKeySystemFreeHandPostTurnSessionId is the description key for
+	// the system freehand-post-turn session id flag.
+	DescKeySystemFreeHandPostTurnSessionId = "system.freehandpostturn.session-id"
 	// DescKeySystemMarkJournalCheck is the description key for the system mark
 	// journal check flag.
 	DescKeySystemMarkJournalCheck = "system.markjournal.check"

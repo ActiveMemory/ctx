@@ -36,6 +36,15 @@ var directConsumers = []string{
 	cfgHook.ToolCodex,
 }
 
+// onDemandConsumers lists the tool identifiers that have neither
+// a synced rules directory nor a hook or MCP channel for steering:
+// steering reaches them only when their agent runs `ctx agent`
+// (best-effort, prompted by AGENTS.md). Syncing for them is a
+// documented no-op, not an error.
+var onDemandConsumers = []string{
+	cfgHook.ToolFreeHand,
+}
+
 // SyncableTools returns the tool identifiers that support
 // native-format steering sync (cursor, cline, kiro). Claude and
 // Codex consume steering via ctx agent directly and are excluded.
@@ -59,6 +68,19 @@ func SyncableTools() []string {
 //   - bool: true when sync is a no-op for the tool
 func ConsumesDirectly(tool string) bool {
 	return slices.Contains(directConsumers, tool)
+}
+
+// ConsumesOnDemand reports whether tool sees steering only when
+// its agent runs `ctx agent` (freehand). Callers use it, like
+// [ConsumesDirectly], to skip sync politely before [SyncTool].
+//
+// Parameters:
+//   - tool: tool identifier from --tool or .ctxrc
+//
+// Returns:
+//   - bool: true when sync is a no-op and delivery is best-effort
+func ConsumesOnDemand(tool string) bool {
+	return slices.Contains(onDemandConsumers, tool)
 }
 
 // SyncTool writes steering files to the tool-native format directory.

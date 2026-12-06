@@ -28,6 +28,13 @@
 //     outputs), `event_msg` lines (token counts, UI mirrors), and
 //     `turn_context` lines (model). Codex-injected developer and
 //     `<environment_context>`-style user items are filtered out.
+//   - **FreeHand** writes one directory per session under
+//     `$FREEHAND_HOME/sessions/<id>/` (default `~/.freehand/sessions`):
+//     `log/journal.jsonl` carries append-only events (including
+//     `rewind` rollbacks, `transcript_edit` notes, and
+//     `transcript_revert` errors) paired with `session.json`,
+//     `config.json`, `.state/meta.json`, and external command outputs
+//     under `log/outputs/`.
 //   - **MarkdownSession** is the round-trip format ctx itself
 //     produces when an enriched journal entry is *re-imported*; it
 //     parses the YAML frontmatter + body that
@@ -53,9 +60,9 @@
 //     so callers can surface them to the user.
 //
 // Tool-specific constructors ([NewClaudeCode], [NewCopilot],
-// [NewCopilotCLI], [NewCodex], [NewMarkdownSession]) are exported for callers
-// that need to operate on a known format directly (tests, format
-// converters, the schema validator).
+// [NewCopilotCLI], [NewCodex], [NewFreeHand], [NewMarkdownSession]) are
+// exported for callers that need to operate on a known format directly
+// (tests, format converters, the schema validator).
 //
 // # Dispatch Mechanism
 //
@@ -66,16 +73,24 @@
 // parser whether it `Matches(path)`. Implementations may check
 // extension, directory shape, or peek at the first line; order in
 // the slice matters when a file could plausibly match more than one
-// (in practice, the five formats are disjoint: Codex rollouts are
+// (in practice, the six formats are disjoint: Codex rollouts are
 // claimed by the `rollout-` basename prefix or a leading
-// `session_meta` line, which no other format produces).
+// `session_meta` line, and FreeHand claims only
+// `<session>/log/journal.jsonl`, confirmed by the session's
+// `session.json` or a first line with a known event `kind` and a
+// positive `ts`).
 //
 // **Adding a new tool**: implement the four interface methods on a
 // new type, then append a constructor call to `registeredParsers`
 // in `parser.go`. If the tool keeps sessions in its own home tree,
 // also add a `<Tool>SessionDirs()` helper and scan it in
-// `findSessionsWithFilter` (query.go), as [CodexSessionDirs] and
-// [CopilotCLISessionDirs] do.
+// `findSessionsWithFilter` (query.go), as [CodexSessionDirs],
+// [FreeHandSessionDirs], and [CopilotCLISessionDirs] do. A parser may
+// also implement the optional `dirSkipper` hook (tool-internal
+// directories [ScanDirectoryWithErrors] skips) and the `shortIDer`
+// hook (the short ID that [ShortID] returns for journal filenames,
+// ambiguous-match lines and session lookups), so
+// shared code needs no per-tool branch for them.
 //
 // # Output Shape
 //
@@ -112,5 +127,7 @@
 //
 // Parsers are stateless; the `registeredParsers` slice is read-only
 // after package init. A single parser instance is reused across all
-// calls. Concurrent [ParseFile] / [ScanDirectory] calls are safe.
+// calls. Concurrent [ParseFile] / [ScanDirectory] calls are safe; the
+// only shared state, the set of unknown FreeHand event kinds already
+// warned about, is a [sync.Map].
 package parser

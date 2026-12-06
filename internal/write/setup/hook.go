@@ -13,6 +13,7 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
+	cfgFreeHand "github.com/ActiveMemory/ctx/internal/config/freehand"
 )
 
 // Nudge prints a pre-built nudge box to stdout.
@@ -369,6 +370,126 @@ func InfoCodexState(cmd *cobra.Command, stateLabel string) {
 	cmd.Println()
 	cmd.Println(fmt.Sprintf(
 		desc.Text(text.DescKeyWriteHookCodexState), stateLabel))
+}
+
+// InfoFreeHandCreated reports that a FreeHand integration file was
+// created.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - targetFile: Path to the created file
+func InfoFreeHandCreated(cmd *cobra.Command, targetFile string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookFreeHandCreated),
+		targetFile))
+}
+
+// InfoFreeHandMerged reports that ctx content was merged into an
+// existing FreeHand integration file.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - targetFile: Path to the merged file
+func InfoFreeHandMerged(cmd *cobra.Command, targetFile string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookFreeHandMerged),
+		targetFile))
+}
+
+// InfoFreeHandSkipped reports that a FreeHand integration file was
+// skipped because it is already up to date.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - targetFile: Path to the existing file
+func InfoFreeHandSkipped(cmd *cobra.Command, targetFile string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookFreeHandSkipped),
+		targetFile))
+}
+
+// InfoFreeHandRejected reports that a foreign (not ctx-managed) file
+// occupies a FreeHand integration path and was left untouched.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - targetFile: Path to the foreign file
+func InfoFreeHandRejected(cmd *cobra.Command, targetFile string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookFreeHandRejected),
+		targetFile))
+}
+
+// InfoFreeHandState prints the detected FreeHand environment state
+// for `ctx setup freehand`: binary availability, global post_turn
+// hook status, and current repository trust state.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - binaryFound: true when `freehand` was found on PATH
+//   - hookConfigured: true when config.json contains the ctx post_turn hook
+//   - configErr: why `--write` cannot update config.json, or nil
+//   - trustState: FreeHand projects map value ("trusted", "untrusted", or "")
+func InfoFreeHandState(
+	cmd *cobra.Command,
+	binaryFound, hookConfigured bool,
+	configErr error,
+	trustState string,
+) {
+	binaryLabel := desc.Text(
+		text.DescKeyWriteHookFreeHandBinaryAbsent,
+	)
+	if binaryFound {
+		binaryLabel = desc.Text(
+			text.DescKeyWriteHookFreeHandBinaryFound,
+		)
+	}
+	hookLabel := desc.Text(
+		text.DescKeyWriteHookFreeHandHookAbsent,
+	)
+	switch {
+	case hookConfigured:
+		hookLabel = desc.Text(
+			text.DescKeyWriteHookFreeHandHookConfigured,
+		)
+	case configErr != nil:
+		hookLabel = fmt.Sprintf(desc.Text(
+			text.DescKeyWriteHookFreeHandHookBlocked,
+		), configErr)
+	}
+	trustLabel := desc.Text(
+		text.DescKeyWriteHookFreeHandTrustUnset,
+	)
+	switch trustState {
+	case cfgFreeHand.TrustTrusted:
+		trustLabel = desc.Text(
+			text.DescKeyWriteHookFreeHandTrustTrusted,
+		)
+	case cfgFreeHand.TrustUntrusted:
+		trustLabel = desc.Text(
+			text.DescKeyWriteHookFreeHandTrustUntrusted,
+		)
+	}
+	cmd.Println()
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookFreeHandState),
+		binaryLabel, hookLabel, trustLabel,
+	))
+	if trustState != cfgFreeHand.TrustTrusted {
+		cmd.Println(desc.Text(
+			text.DescKeyWriteHookFreeHandTrustHint,
+		))
+	}
+}
+
+// InfoFreeHandSummary prints the post-write summary for FreeHand,
+// ending with the folder-trust reminder.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+func InfoFreeHandSummary(cmd *cobra.Command) {
+	cmd.Println()
+	cmd.Println(desc.Text(text.DescKeyWriteHookFreeHandSummary))
 }
 
 // InfoPiCreated reports that a Pi integration file was created.

@@ -33,6 +33,7 @@ ctx setup <tool> [flags]
 | `claude-code` | Redirects to plugin install instructions                           |
 | `codex`       | OpenAI Codex CLI (hooks, MCP, skills, `AGENTS.md`)                 |
 | `cursor`      | Cursor IDE                                                         |
+| `freehand`    | Microsoft FreeHand (`post_turn` hook, skills, `AGENTS.md`)         |
 | `kiro`        | Kiro IDE                                                           |
 | `cline`       | Cline (VS Code extension)                                          |
 | `aider`       | Aider CLI                                                          |
@@ -62,6 +63,21 @@ deployer skips hooks, MCP, and skills (Codex would run them twice) and
 deploys `AGENTS.md` only. Either way, the hooks do not run until you
 trust them: start `codex`, run `/hooks`, and trust the `ctx` entries.
 See [`ctx` for Codex](../home/codex.md).
+
+**`ctx setup freehand`** without `--write` prints the integration overview
+and what it detected (`freehand` binary on `PATH`, `post_turn` hook in
+`$FREEHAND_HOME/config.json` or why `--write` would refuse that file, and
+folder trust for this repository) without modifying disk. With `--write` it deploys the FreeHand integration:
+
+| File | Behavior |
+|------|----------|
+| `$FREEHAND_HOME/config.json` | Create (`0600`, in a `$FREEHAND_HOME` created `0700` when missing) or atomically merge `hooks.post_turn` invoking `'/abs/path/to/ctx' system freehand-post-turn` (the path is double-quoted on Windows; `timeout_s: 5`); only `hooks.post_turn` is rewritten, so foreign hooks and user settings keep their order; `ctx` must be on `PATH`. Without `ctx` on `PATH`, or with malformed JSON, a non-object root, an unmergeable `hooks` value, or a `config.json` that is a symlink or not a regular file, the file is left untouched, and the command exits non-zero without the summary after deploying the other files |
+| `AGENTS.md` | Marker-merged (`<!-- ctx:agents -->`, same deployer as `ctx setup agents --write`) so FreeHand's first-match `AGENTS.md` / `CLAUDE.md` check loads `ctx` instructions |
+| `.freehand/skills/ctx-*/SKILL.md` | Create (with `references/`), refresh when stale, skip with a notice when not `ctx`-managed; exposed as `/ctx-*` slash commands in trusted repositories |
+
+`ctx` never edits FreeHand's `projects` trust entries; confirm folder trust
+inside FreeHand on first launch so `AGENTS.md` and `.freehand/skills/` load.
+See [FreeHand](../home/freehand.md).
 
 `ctx setup opencode` deploys the plugin for the OpenCode generation
 it finds, because OpenCode 2 cannot load OpenCode 1 plugins. It
@@ -113,6 +129,11 @@ ctx setup opencode --write
 # .codex/config.toml, AGENTS.md, and .agents/skills/
 ctx setup codex
 ctx setup codex --write
+
+# Show FreeHand integration state; then configure ~/.freehand/config.json
+# post_turn hook, AGENTS.md, and .freehand/skills/
+ctx setup freehand
+ctx setup freehand --write
 
 # Generate Pi extension, skills, and AGENTS.md
 ctx setup pi --write

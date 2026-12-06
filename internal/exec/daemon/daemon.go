@@ -19,9 +19,30 @@ import "os/exec"
 //   - int: PID of the started process
 //   - error: non-nil if the process fails to start
 func Start(binPath string, args []string) (int, error) {
+	return StartInDir("", binPath, args)
+}
+
+// StartInDir launches a detached background process in
+// dir with the given binary and arguments. Stdin, stdout,
+// and stderr are set to nil so the parent's descriptors
+// close immediately without waiting for the child.
+//
+// Parameters:
+//   - dir: working directory for the child (empty = cwd)
+//   - binPath: absolute path to the executable
+//   - args: command-line arguments
+//
+// Returns:
+//   - int: PID of the started process
+//   - error: non-nil if the process fails to start
+func StartInDir(
+	dir, binPath string, args []string,
+) (int, error) {
 	proc := exec.Command( //nolint:gosec // caller-controlled
 		binPath, args...,
 	)
+	proc.Dir = dir
+	proc.Stdin = nil
 	proc.Stdout = nil
 	proc.Stderr = nil
 	proc.SysProcAttr = detachAttrs()

@@ -42,6 +42,10 @@ ctx setup opencode --write && ctx init
 # ## Pi ##
 ctx setup pi --write && ctx init
 
+# ## FreeHand ##
+ctx setup freehand --write && ctx init
+# then launch freehand in the repo and approve folder trust
+
 # ## Cursor / Aider / Copilot / Windsurf ##
 ctx setup cursor # or: aider, copilot, windsurf
 
@@ -216,6 +220,29 @@ files load only after the project is trusted. See
     automatically. Context loads on the first prompt, survives
     compaction, and persists at session end, with no manual steps
     needed.
+
+#### FreeHand
+
+Run the one-liner from the project root:
+
+```bash
+ctx setup freehand --write && ctx init
+```
+
+This marker-merges `AGENTS.md`, deploys `.freehand/skills/ctx-*/SKILL.md`
+(exposed as `/ctx-*` slash commands across Terminal, Web, Desktop, and `-p`
+headless modes), and atomically merges a global `post_turn` hook into
+`$FREEHAND_HOME/config.json` (default `~/.freehand/config.json`) to
+auto-import session journals after interactive turns. Launch `freehand` in
+the repository and approve folder trust so `AGENTS.md` and
+`.freehand/skills/` activate. See [FreeHand](../home/freehand.md) for full
+details.
+
+!!! tip "Direct CLI, Zero-Cage Integration"
+    FreeHand calls `ctx` directly through its `bash` tool, so no MCP entry
+    or `pre_bash` hook is added. The global `post_turn` hook exits in under
+    5 ms in non-`ctx` repositories and archives transcripts in the
+    background before `freehand gc` reclaims output logs.
 
 #### VS Code
 
@@ -398,10 +425,10 @@ ctx journal import --all
 ```
 
 This converts raw session data into editable Markdown files in
-`.context/journal/`. Claude Code and Codex transcripts are discovered
-automatically (`~/.claude/projects/` and `$CODEX_HOME/sessions/`). You
-can then enrich them with metadata using `/ctx-journal-enrich-all`
-inside your AI assistant.
+`.context/journal/`. Claude Code, Codex, and FreeHand transcripts are
+discovered automatically (`~/.claude/projects/`, `$CODEX_HOME/sessions/`,
+and `$FREEHAND_HOME/sessions/`). You can then enrich them with metadata
+using `/ctx-journal-enrich-all` inside your AI assistant.
 
 ## Putting It All Together
 
@@ -423,6 +450,10 @@ codex plugin marketplace add ActiveMemory/ctx && codex plugin add ctx@activememo
 # ## OpenCode ##
 ctx setup opencode --write
 # Start OpenCode, then ask: "Do you remember?"
+
+# ## FreeHand ##
+ctx setup freehand --write
+# Launch freehand, approve folder trust, then ask: "Do you remember?"
 
 # ## Cursor ##
 ctx setup cursor

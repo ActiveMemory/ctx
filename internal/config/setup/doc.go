@@ -24,6 +24,7 @@
 //     [SteeringPathCursor].
 //   - **Cline**: MCP config at [MCPConfigPathCline],
 //     steering at [SteeringPathCline].
+//   - **FreeHand**: project skills at [SkillsPathFreeHand].
 //
 // # Display Names
 //

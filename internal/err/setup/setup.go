@@ -7,6 +7,7 @@
 package setup
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
@@ -95,5 +96,94 @@ func MissingEmbeddedAsset(name string) error {
 func OpenCodeMajor(env, value string) error {
 	return fmt.Errorf(
 		desc.Text(text.DescKeyErrSetupOpenCodeMajor), env, value,
+	)
+}
+
+// ParseConfig wraps a failure to parse a tool configuration file.
+//
+// Parameters:
+//   - cause: the underlying parse error
+//
+// Returns:
+//   - error: "parse config: <cause>"
+func ParseConfig(cause error) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSetupParseConfig), cause,
+	)
+}
+
+// ConfigNotObject returns an error when a tool configuration file's
+// root JSON value is not an object.
+//
+// Returns:
+//   - error: "config root must be a JSON object"
+func ConfigNotObject() error {
+	return errors.New(
+		desc.Text(text.DescKeyErrSetupConfigNotObject),
+	)
+}
+
+// HooksNotObject returns an error when a configuration file's hooks
+// field is present and not a JSON object.
+//
+// Returns:
+//   - error: "hooks field must be a JSON object"
+func HooksNotObject() error {
+	return errors.New(
+		desc.Text(text.DescKeyErrSetupHooksNotObject),
+	)
+}
+
+// MarshalHookConfig wraps a failure to marshal a hook configuration
+// JSON document.
+//
+// Parameters:
+//   - cause: the underlying marshal error
+//
+// Returns:
+//   - error: "marshal hook config: <cause>"
+func MarshalHookConfig(cause error) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSetupMarshalHookConfig), cause,
+	)
+}
+
+// PostTurnInvalid returns an error when a configuration file's
+// hooks.post_turn value is not a string, object, or array.
+//
+// Returns:
+//   - error: "hooks.post_turn must be a string, object, or array"
+func PostTurnInvalid() error {
+	return errors.New(
+		desc.Text(text.DescKeyErrSetupPostTurnInvalid),
+	)
+}
+
+// TargetSymlink returns an error when a file that ctx setup manages
+// is a symlink. Setup never reads or writes through a link.
+//
+// Parameters:
+//   - path: the symlinked target path
+//
+// Returns:
+//   - error: "<path> is a symlink; ctx setup does not write through
+//     symlinks"
+func TargetSymlink(path string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSetupTargetSymlink), path,
+	)
+}
+
+// TargetNotRegular returns an error when a path that ctx setup
+// manages is a directory or another non-regular file.
+//
+// Parameters:
+//   - path: the non-regular target path
+//
+// Returns:
+//   - error: "<path> is not a regular file"
+func TargetNotRegular(path string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSetupTargetNotRegular), path,
 	)
 }
