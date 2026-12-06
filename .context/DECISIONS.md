@@ -58,6 +58,48 @@ For significant decisions:
 
 -->
 
+## [2026-12-05-132615] Session-trace distillation extends ctx-dream v2 via deterministic Go episode digests in dreams/episodes, not a standalone benchmark runner or wrap-up LLM pass
+
+**Status**: Accepted
+
+**Context**: Evaluating sybil-solutions/skill-distill (Teacher-to-Student tmux, git-clone, and Playwright distillation loop) for ctx. Early-session dead ends, tool errors, pivots, and verification workflows evaporate through compaction and happy-path bias before /ctx-wrap-up, while a 1:1 port of skill-distill breaks single-binary Go and Windows portability.
+
+**Decision**: Session-trace distillation extends ctx-dream v2 via deterministic Go episode digests in dreams/episodes, not a standalone benchmark runner or wrap-up LLM pass
+
+**Rationale**: Extending ctx dream (--source all|ideas|sessions, --lookback M) with a pre-invoke deterministic Go extractor that writes compact, sanitized dreams/episodes/<session-id>.json digests from parser.FindSessionsForCWD requires no ctx journal import prerequisite, filters out boolean probes and healthy 1-step TDD, skips clean or active sessions, and preserves the dream LLM no-shell security invariant. Rejected a 1:1 skill-distill port, a heavy /ctx-wrap-up LLM crawl, a duplicate ctx distill command and review queue, and stateless on-the-fly CLI piping.
+
+**Consequence**: Reuses dreams/ lock, state.json, ledger.md, structural guards (WriteScope, Leak, delimiter-escaped UNTRUSTED wrapping), and /ctx-serendipity. Requires ToolResult.IsError parity in internal/journal/parser/codex_convert.go and isolated HOME/USERPROFILE test fixtures. Spec: specs/ctx-dream-session-distill.md.
+
+---
+
+## [2026-12-05-132615] Session-trace dream proposals route through /ctx-serendipity to canonical memory, project skills, or fix-at-source tasks and specs
+
+**Status**: Accepted
+
+**Context**: ctx-dream v1 only triages ideas/ and its only generative promotion across the dont-leak boundary is promote into specs/. Recurring cross-session friction spans three distinct remedies: isolated traps or conventions, multi-step workflows with verification commands, and underlying code, CLI, or linter defects.
+
+**Decision**: Session-trace dream proposals route through /ctx-serendipity to canonical memory, project skills, or fix-at-source tasks and specs
+
+**Rationale**: Adding session statuses (recurring-trap, recurring-workflow, tooling-gap) and generative actions (promote-learning, promote-convention, promote-decision, promote-skill, promote-task alongside promote) preserves Option B (zero autonomous background writes) while routing multi-step procedures to /ctx-skill-create and code defects to ctx task add or /ctx-spec rather than bloating Markdown memory files. Mechanical ideas actions (archive, mark-blog) are rejected on dreams/episodes targets.
+
+**Consequence**: /ctx-serendipity dispatches accepted session proposals to existing CLI and skill surfaces after scrubbing machine-local paths and secrets at the Tier-0 to Tier-1 boundary. Default signal threshold requires N >= 2 distinct sessions, with an exception for high-cost pivot chains in sessions closed without /ctx-wrap-up. Spec: specs/ctx-dream-session-distill.md.
+
+---
+
+## [2026-12-05-132615] Session-cluster dream proposals derive stable IDs from pattern_key plus action and aggregate pending proposals across runs
+
+**Status**: Accepted
+
+**Context**: In ctx-dream v1, Proposal.ID hashes target path plus status for a single ideas file, and ctx dream review and accept only inspect LatestRunDir. For cross-session clusters, a later session hitting an already-rejected trap would alter a session-list-derived ID and re-nag the human, while a subsequent ideas-only pass would shadow unreviewed session proposals from an earlier run directory.
+
+**Decision**: Session-cluster dream proposals derive stable IDs from pattern_key plus action and aggregate pending proposals across runs
+
+**Rationale**: Deriving Proposal.ID for session proposals from normalized pattern_key plus action keeps ledger dedup-against-seen stable as new sessions accumulate, and aggregating undecided proposals across run directories (newest run wins on ID collision, filtered against dreams/ledger.md) prevents cross-source run shadowing without splitting review into two separate queues.
+
+**Consequence**: Proposal gains optional pattern_key and draft_hint JSON fields (omitempty, backward-compatible with v1 ideas proposals). internal/dream/proposals.go and internal/cli/dream/core/review and dispose read pending proposals across run directories rather than only LatestRunDir. Spec: specs/ctx-dream-session-distill.md.
+
+---
+
 ## [2026-11-30-221058] OpenCode 2 plugin keeps the context pointer in a session instruction entry written on the first prompt, with no compaction hook and no session.created subscription
 
 **Status**: Accepted

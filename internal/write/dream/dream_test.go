@@ -55,6 +55,36 @@ func TestReviewRendersSubstance(t *testing.T) {
 			t.Errorf("review output missing %q\ngot:\n%s", want, out)
 		}
 	}
+	if strings.Contains(out, "draft:") {
+		t.Errorf("review output should omit draft line when DraftHint is empty\ngot:\n%s", out)
+	}
+}
+
+// TestReviewRendersDraftHint verifies Review renders the draft hint
+// line when DraftHint is non-empty and omits it when empty.
+func TestReviewRendersDraftHint(t *testing.T) {
+	c, buf := captureCmd()
+	proposals := []engine.Proposal{
+		{
+			ID:         "ep-1",
+			Targets:    []string{"dreams/episodes/s1.json", "dreams/episodes/s2.json"},
+			Status:     cfgDream.StatusRecurringTrap,
+			Action:     cfgDream.ActionPromoteLearning,
+			Evidence:   "2 sessions hit SEC_E_NO_CREDENTIALS",
+			Confidence: cfgDream.ConfidenceHigh,
+			Rationale:  "recurring Windows git fetch TLS trap",
+			PatternKey: "windows-git-openssl",
+			DraftHint:  "Pin http.sslBackend=openssl for Windows git fetch",
+		},
+	}
+
+	writeDream.Review(c, proposals)
+	out := buf.String()
+
+	wantDraft := "draft: Pin http.sslBackend=openssl for Windows git fetch"
+	if !strings.Contains(out, wantDraft) {
+		t.Errorf("review output missing %q\ngot:\n%s", wantDraft, out)
+	}
 }
 
 // TestReviewNonePrintsMessage prints the no-pending message.

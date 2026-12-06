@@ -154,6 +154,10 @@ type StatuslineRC struct {
 // Fields:
 //   - Enabled: master switch (default false; dream is opt-in)
 //   - Mode: execution mode (default "discipline"; "creative" deferred)
+//   - Source: source scope for a pass: "all", "ideas", or "sessions"
+//     (default "all")
+//   - Lookback: ceiling on historical friction-bearing episode digests
+//     surfaced for clustering (default 50)
 //   - Max: ceiling on ideas/ files processed per pass (default 50)
 //   - Cadence: cron schedule string (e.g. "30 2 * * *")
 //   - QuietMinutes: activity quiet window the trigger gate honors
@@ -165,6 +169,8 @@ type StatuslineRC struct {
 type DreamRC struct {
 	Enabled      bool   `yaml:"enabled"`
 	Mode         string `yaml:"mode"`
+	Source       string `yaml:"source"`
+	Lookback     int    `yaml:"lookback"`
 	Max          int    `yaml:"max"`
 	Cadence      string `yaml:"cadence"`
 	QuietMinutes int    `yaml:"quiet_minutes"`

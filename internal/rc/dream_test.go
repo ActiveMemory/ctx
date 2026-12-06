@@ -12,9 +12,19 @@ import (
 	cfgDream "github.com/ActiveMemory/ctx/internal/config/dream"
 )
 
+// isolateHome redirects HOME and USERPROFILE to a fresh temporary
+// directory so .ctxrc resolution stays hermetic on Unix and Windows.
+func isolateHome(t *testing.T) {
+	t.Helper()
+	tmp := t.TempDir()
+	t.Setenv("HOME", tmp)
+	t.Setenv("USERPROFILE", tmp)
+}
+
 // TestDreamDefaults verifies the dream accessors fall back to the
 // config/dream defaults when the dream section is absent.
 func TestDreamDefaults(t *testing.T) {
+	isolateHome(t)
 	declareContext(t, "")
 
 	if DreamEnabled() {
@@ -22,6 +32,15 @@ func TestDreamDefaults(t *testing.T) {
 	}
 	if got := DreamMode(); got != cfgDream.ModeDiscipline {
 		t.Errorf("DreamMode() = %q, want %q", got, cfgDream.ModeDiscipline)
+	}
+	if got := DreamSource(); got != cfgDream.DefaultSource {
+		t.Errorf("DreamSource() = %q, want %q", got, cfgDream.DefaultSource)
+	}
+	if got := DreamLookback(); got != cfgDream.DefaultLookback {
+		t.Errorf(
+			"DreamLookback() = %d, want %d",
+			got, cfgDream.DefaultLookback,
+		)
 	}
 	if got := DreamMax(); got != cfgDream.DefaultMax {
 		t.Errorf("DreamMax() = %d, want %d", got, cfgDream.DefaultMax)
@@ -47,11 +66,14 @@ func TestDreamDefaults(t *testing.T) {
 }
 
 // TestDreamConfigured verifies the dream accessors read explicit
-// .ctxrc values, including the creative mode.
+// .ctxrc values, including the creative mode, source, and lookback.
 func TestDreamConfigured(t *testing.T) {
+	isolateHome(t)
 	declareContext(t, `dream:
   enabled: true
   mode: creative
+  source: sessions
+  lookback: 25
   max: 12
   cadence: "30 2 * * *"
   quiet_minutes: 90
@@ -65,6 +87,12 @@ func TestDreamConfigured(t *testing.T) {
 	}
 	if got := DreamMode(); got != cfgDream.ModeCreative {
 		t.Errorf("DreamMode() = %q, want %q", got, cfgDream.ModeCreative)
+	}
+	if got := DreamSource(); got != cfgDream.SourceSessions {
+		t.Errorf("DreamSource() = %q, want %q", got, cfgDream.SourceSessions)
+	}
+	if got := DreamLookback(); got != 25 {
+		t.Errorf("DreamLookback() = %d, want 25", got)
 	}
 	if got := DreamMax(); got != 12 {
 		t.Errorf("DreamMax() = %d, want 12", got)
@@ -83,5 +111,23 @@ func TestDreamConfigured(t *testing.T) {
 	}
 	if got := DreamExecutor(); got != "my-runner --headless" {
 		t.Errorf("DreamExecutor() = %q, want runner string", got)
+	}
+}
+
+// TestDreamLookbackNonPositiveFallsBack verifies zero and negative
+// dream.lookback values fall back to cfgDream.DefaultLookback (50).
+func TestDreamLookbackNonPositiveFallsBack(t *testing.T) {
+	for _, cfg := range []string{
+		"dream:\n  lookback: 0\n",
+		"dream:\n  lookback: -5\n",
+	} {
+		isolateHome(t)
+		declareContext(t, cfg)
+		if got := DreamLookback(); got != cfgDream.DefaultLookback {
+			t.Errorf(
+				"DreamLookback() for %q = %d, want %d",
+				cfg, got, cfgDream.DefaultLookback,
+			)
+		}
 	}
 }

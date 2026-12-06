@@ -57,6 +57,8 @@ write.dream-review-evidence:
   short: '    evidence: %s'
 write.dream-review-rationale:
   short: '    why: %s'
+write.dream-review-draft-hint:
+  short: '    draft: %s'
 write.dream-accepted:
   short: 'accepted %s: %s applied'
 write.dream-rejected:

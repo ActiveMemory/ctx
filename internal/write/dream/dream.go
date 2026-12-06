@@ -83,7 +83,7 @@ func ReviewNone(cmd *cobra.Command) {
 
 // Review renders the pending proposals substance-forward: a header
 // with the count, then each proposal's id/status/action/confidence,
-// targets, evidence, and rationale.
+// targets, evidence, rationale, and optional draft hint.
 //
 // Parameters:
 //   - cmd: cobra command for output. Nil is a no-op.
@@ -110,6 +110,12 @@ func Review(cmd *cobra.Command, proposals []engine.Proposal) {
 		cmd.Println(fmt.Sprintf(
 			desc.Text(text.DescKeyWriteDreamReviewRationale), p.Rationale,
 		))
+		if p.DraftHint != "" {
+			cmd.Println(fmt.Sprintf(
+				desc.Text(text.DescKeyWriteDreamReviewDraftHint),
+				p.DraftHint,
+			))
+		}
 	}
 }
 

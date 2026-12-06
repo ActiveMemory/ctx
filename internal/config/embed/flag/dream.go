@@ -10,6 +10,12 @@ package flag
 const (
 	// DescKeyDreamMode is the description key for the dream --mode flag.
 	DescKeyDreamMode = "dream.mode"
+	// DescKeyDreamSource is the description key for the dream --source
+	// flag.
+	DescKeyDreamSource = "dream.source"
+	// DescKeyDreamLookback is the description key for the dream
+	// --lookback flag.
+	DescKeyDreamLookback = "dream.lookback"
 	// DescKeyDreamMax is the description key for the dream --max flag.
 	DescKeyDreamMax = "dream.max"
 	// DescKeyDreamBudget is the description key for the dream --budget

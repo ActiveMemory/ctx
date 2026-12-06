@@ -63,9 +63,10 @@ func dispatch(
 	}, nil
 }
 
-// mutate carries out the file-system effect of an action. It returns
-// generative=true for promote/merge (no mutation here; the agent owns
-// it) and performs archive/mark-blog/keep mechanically.
+// mutate carries out the file-system effect of an action. It refuses
+// mechanical ideas-only actions on episode targets, returns
+// generative=true for promote/merge/promote-* (no mutation here; the
+// agent owns it), and performs archive/mark-blog/keep mechanically.
 //
 // Parameters:
 //   - projectRoot: absolute path to the project root
@@ -75,11 +76,19 @@ func dispatch(
 //
 // Returns:
 //   - bool: true when the action is generative (deferred to the agent)
-//   - error: an unknown action, guard refusal, or mutation failure
+//   - error: an unknown action, episode-action refusal, guard refusal,
+//     or mutation failure
 func mutate(
 	projectRoot, dreamsDir string,
 	p Proposal, action cfgDream.ProposalAction,
 ) (bool, error) {
+	if targetsEpisodeUnderRoot(projectRoot, p.Targets) &&
+		episodeDisallowedAction(action) {
+		return false, errDream.EpisodeAction(p.ID, action)
+	}
+	if generativeAction(action) {
+		return true, nil
+	}
 	switch action {
 	case cfgDream.ActionArchive:
 		return false, archive(projectRoot, p)
@@ -87,8 +96,6 @@ func mutate(
 		return false, markBlog(projectRoot, p)
 	case cfgDream.ActionKeep:
 		return false, nil
-	case cfgDream.ActionPromote, cfgDream.ActionMerge:
-		return true, nil
 	default:
 		return false, errDream.UnknownAction(action, p.ID)
 	}

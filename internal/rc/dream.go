@@ -34,6 +34,33 @@ func DreamMode() string {
 	return d.Mode
 }
 
+// DreamSource returns the configured source scope for a pass,
+// defaulting to cfgDream.DefaultSource ("all") when unset.
+//
+// Returns:
+//   - string: the dream source scope ("all" by default)
+func DreamSource() string {
+	d := RC().Dream
+	if d == nil || d.Source == "" {
+		return cfgDream.DefaultSource
+	}
+	return d.Source
+}
+
+// DreamLookback returns the historical episode digest ceiling for
+// cross-session clustering, defaulting to cfgDream.DefaultLookback
+// when unset or non-positive.
+//
+// Returns:
+//   - int: the historical episode lookback ceiling
+func DreamLookback() int {
+	d := RC().Dream
+	if d == nil || d.Lookback <= 0 {
+		return cfgDream.DefaultLookback
+	}
+	return d.Lookback
+}
+
 // DreamMax returns the per-pass ceiling on ideas/ files, defaulting to
 // cfgDream.DefaultMax when unset or non-positive.
 //

@@ -15,9 +15,9 @@ import (
 	writeDream "github.com/ActiveMemory/ctx/internal/write/dream"
 )
 
-// Accept loads the proposal with id from the latest run and applies
-// its recommended action through the engine, then prints the
-// disposition.
+// Accept loads the proposal with id across all dream run directories
+// (newest run wins) and applies its recommended action through the
+// engine, then prints the disposition.
 //
 // Parameters:
 //   - cmd: cobra command for output
@@ -42,8 +42,9 @@ func Accept(cmd *cobra.Command, id, note string) error {
 	return nil
 }
 
-// Reject loads the proposal with id from the latest run and records a
-// rejection (no mutation), then prints the disposition.
+// Reject loads the proposal with id across all dream run directories
+// (newest run wins) and records a rejection (no mutation), then prints
+// the disposition.
 //
 // Parameters:
 //   - cmd: cobra command for output
@@ -67,8 +68,9 @@ func Reject(cmd *cobra.Command, id, note string) error {
 	return nil
 }
 
-// Amend loads the proposal with id from the latest run and applies
-// action in place of its recommendation, then prints the disposition.
+// Amend loads the proposal with id across all dream run directories
+// (newest run wins) and applies action in place of its recommendation,
+// then prints the disposition.
 //
 // Parameters:
 //   - cmd: cobra command for output

@@ -3307,3 +3307,25 @@ Issue: https://github.com/ActiveMemory/ctx/issues/96
 - [x] [HL9] Cluster commands wired: admin-gated Peer and Stepdown RPCs (`Cluster.AddPeer`/`RemovePeer` over raft AddVoter/RemoveServer, `Cluster.Stepdown` over LeadershipTransfer), `raft.ErrNotLeader` mapped to FailedPrecondition naming `ctx hub status`, `--token`/`CTX_HUB_ADMIN_TOKEN` resolution shared by revoke/peer/stepdown via core/admin. Spec: specs/hub-status-cluster-leadership.md #priority:medium #branch:fix/hub-status-cluster-leadership #issue:96 #added:2026-09-08-163000
 
 - [x] [HL10] Join mode: `ctx hub start --join` brings up the Raft transport without bootstrapping so a leader can add the node with `ctx hub peer add` (the AddVoter half of H-12; `peer add` is meaningless without it). `--join` with `--peers` is rejected. Verified live: peer add took the leader from Peers: 0 to Peers: 1 and the joiner reported Role: Follower. Spec: specs/hub-status-cluster-leadership.md #priority:medium #branch:fix/hub-status-cluster-leadership #issue:96 #added:2026-09-08-163000
+
+### Phase DSD: `ctx-dream` v2 Session-Trace Distillation
+
+Plan: `specs/plans/ctx-dream-session-distill.md` · Spec: `specs/ctx-dream-session-distill.md`
+Extend `ctx dream` (`--source all|ideas|sessions`, `--lookback M`) with deterministic Go episode pre-distillation (`dreams/episodes/<session-id>.json`), multi-run pending proposal aggregation, stable `pattern_key + action` IDs, and `/ctx-serendipity` generative routing to canonical memory, project skills, and fix-at-source tasks/specs.
+
+**Completion rule**: an epic is `[x]` only when every task in its range is
+`[x]`/`[o]` in `specs/plans/ctx-dream-session-distill.md` (the plan is the source of truth).
+Epics partition T01–T22: E1[T01–T04] E2[T05–T08] E3[T09–T13] E4[T14–T16]
+E5[T17–T20] E6[T21–T22] = 4+4+5+3+4+2 = 22.
+
+- [x] [E1] Parser parity & dream vocabulary: Codex `ToolResult.IsError` parity, dream source/status/action constants, flag/YAML DescKeys, and `.ctxrc` `dream.source`/`dream.lookback` accessors (T01–T04). Plan: specs/plans/ctx-dream-session-distill.md #priority:medium #session:663c4ed9 #branch:feat/dream-session-distill #commit:49740e75 #added:2026-12-05
+
+- [x] [E2] Proposal schema, multi-run aggregation & disposition guards: `PatternKey`/`DraftHint`/`EpisodeDigest` types, `ProposalValid` & `Amend` episode action guards, `Generative: true` on `promote-*`, and `PendingAcrossRuns`/`FindProposalAcrossRuns` in review/dispose (T05–T08). Plan: specs/plans/ctx-dream-session-distill.md #priority:medium #session:663c4ed9 #branch:feat/dream-session-distill #commit:49740e75 #added:2026-12-05
+
+- [x] [E3] Deterministic episode pre-distiller & sanitizer: path/secret redaction, `UNTRUSTED>>>` delimiter escaping, boolean-probe/TDD noise filter, `BuildEpisodeDigest`, `ScanAndSyncEpisodes` with `quiet_minutes` skip, and cross-harness Claude+Codex fixture tests (T09–T13). Plan: specs/plans/ctx-dream-session-distill.md #priority:medium #session:663c4ed9 #branch:feat/dream-session-distill #commit:49740e75 #added:2026-12-05
+
+- [x] [E4] CLI pass orchestration: bind `--source` & `--lookback` on `ctx dream`, route `all|ideas|sessions` with clean-delta short-circuit and post-`validateRun` state persistence, and hermetic CLI integration suite (T14–T16). Plan: specs/plans/ctx-dream-session-distill.md #priority:medium #session:663c4ed9 #branch:feat/dream-session-distill #commit:49740e75 #added:2026-12-05
+
+- [x] [E5] Skills, multi-harness skill sync & user-facing docs: update `ctx-dream` & `ctx-serendipity` skills, sync mirrored skill trees (Codex, Copilot CLI, OpenCode, Pi), update `docs/cli/dream.md` + `docs/recipes/run-the-dream.md` + `docs/reference/dream-executor-contract.md`, and refresh `doc.go`/AST audit compliance (T17–T20). Plan: specs/plans/ctx-dream-session-distill.md #priority:medium #session:663c4ed9 #branch:feat/dream-session-distill #commit:49740e75 #added:2026-12-05
+
+- [x] [E6] Measurement & milestone gates: 10-session corpus benchmark (0/5 routine/TDD false positives, >90% byte compression, <200ms extraction) and full build/lint/test baseline verification (T21–T22). Plan: specs/plans/ctx-dream-session-distill.md #priority:medium #session:663c4ed9 #branch:feat/dream-session-distill #commit:49740e75 #added:2026-12-05

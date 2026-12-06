@@ -4,11 +4,14 @@
 //   \    Copyright 2026-present Context contributors.
 //                 SPDX-License-Identifier: Apache-2.0
 
-// Package review lists the pending proposals from the latest dream
-// run and renders them for a serendipity round.
+// Package review aggregates pending proposals across all dream run
+// directories and renders them for a serendipity round.
 //
-// Pending means not yet recorded in the ledger (dedup-against-seen):
-// a proposal already accepted, rejected, amended, or skipped is
-// filtered out. Each surviving proposal is rendered substance-forward
-// — id, targets, status, action, evidence, confidence, rationale.
+// Run loads the append-only ledger and delegates to
+// engine.PendingAcrossRuns, which scans every per-run directory under
+// dreams/ in chronological order, drops proposals already recorded in
+// the ledger (dedup-against-seen), and lets the newest run win when a
+// proposal ID appears more than once. Each surviving proposal is
+// rendered substance-forward — id, status, action, confidence, targets,
+// evidence, rationale, and optional draft_hint preview.
 package review

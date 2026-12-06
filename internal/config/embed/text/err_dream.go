@@ -50,9 +50,15 @@ const (
 	// DescKeyErrDreamInvalidProposal is the text key for err dream
 	// invalid-proposal validation messages.
 	DescKeyErrDreamInvalidProposal = "err.dream.invalid-proposal"
+	// DescKeyErrDreamInvalidSource is the text key for err dream
+	// invalid-source flag or config validation messages.
+	DescKeyErrDreamInvalidSource = "err.dream.invalid-source"
 	// DescKeyErrDreamBackupFailed is the text key for err dream
 	// backup-before-mutate failure messages.
 	DescKeyErrDreamBackupFailed = "err.dream.backup-failed"
+	// DescKeyErrDreamEpisodeAction is the text key for err dream
+	// disallowed episode-target action messages.
+	DescKeyErrDreamEpisodeAction = "err.dream.episode-action"
 	// DescKeyErrDreamExecutorNotFound is the text key for err dream
 	// executor-not-on-PATH fail-loud messages.
 	DescKeyErrDreamExecutorNotFound = "err.dream.executor-not-found"
@@ -77,10 +83,16 @@ const (
 	// DescKeyErrDreamReadSource is the text key for err dream source
 	// read failure messages.
 	DescKeyErrDreamReadSource = "err.dream.read-source"
+	// DescKeyErrDreamScanEpisodes is the text key for err dream
+	// episodes-scan failure messages.
+	DescKeyErrDreamScanEpisodes = "err.dream.scan-episodes"
 	// DescKeyErrDreamScanIdeas is the text key for err dream
 	// ideas-scan failure messages.
 	DescKeyErrDreamScanIdeas = "err.dream.scan-ideas"
 	// DescKeyErrDreamUnknownAction is the text key for err dream
 	// unknown-action messages.
 	DescKeyErrDreamUnknownAction = "err.dream.unknown-action"
+	// DescKeyErrDreamWriteEpisode is the text key for err dream
+	// episode digest write failure messages.
+	DescKeyErrDreamWriteEpisode = "err.dream.write-episode"
 )

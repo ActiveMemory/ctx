@@ -117,6 +117,7 @@ func (p *Codex) ParseFile(path string) ([]*entity.Session, error) {
 		Tool:       session.ToolCodex,
 		SourceFile: path,
 	}
+	var state codexParseState
 
 	for scanner.Scan() {
 		line := scanner.Bytes()
@@ -130,7 +131,7 @@ func (p *Codex) ParseFile(path string) ([]*entity.Session, error) {
 			continue
 		}
 
-		p.applyLine(s, raw)
+		p.applyLine(s, &state, raw)
 	}
 
 	if scanErr := scanner.Err(); scanErr != nil {
