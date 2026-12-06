@@ -38,6 +38,13 @@
 //     (overridable via `$AGY_HOME`) with workspace mapping resolved
 //     from `history.jsonl`. `<USER_REQUEST>` blocks are extracted and
 //     system notification messages are skipped.
+//   - **FreeHand** writes one directory per session under
+//     `$FREEHAND_HOME/sessions/<id>/` (default `~/.freehand/sessions`):
+//     `log/journal.jsonl` carries append-only events (including
+//     `rewind` rollbacks, `transcript_edit` notes, and
+//     `transcript_revert` errors) paired with `session.json`,
+//     `config.json`, `.state/meta.json`, and external command outputs
+//     under `log/outputs/`.
 //   - **MarkdownSession** is the round-trip format ctx itself
 //     produces when an enriched journal entry is *re-imported*; it
 //     parses the YAML frontmatter + body that
@@ -66,9 +73,10 @@
 //     [Codex.ParseFile]'s skip rule) without parsing the body.
 //
 // Tool-specific constructors ([NewClaudeCode], [NewCopilot],
-// [NewCopilotCLI], [NewCodex], [NewAgy], [NewMarkdownSession]) are exported
-// for callers that need to operate on a known format directly (tests, format
-// converters, the schema validator).
+// [NewCopilotCLI], [NewCodex], [NewAgy], [NewFreeHand],
+// [NewMarkdownSession]) are exported for callers that need to operate
+// on a known format directly (tests, format converters, the schema
+// validator).
 //
 // # Dispatch Mechanism
 //
@@ -81,18 +89,27 @@
 // the slice matters when a file could plausibly match more than one
 // (in practice, the formats are disjoint: Codex rollouts are
 // claimed by the `rollout-` basename prefix or a leading
-// `session_meta` line, and Antigravity transcripts are claimed by
+// `session_meta` line, Antigravity transcripts are claimed by
 // their canonical brain/<id>/.system_generated/logs/transcript.jsonl
-// path and their step types/sources).
+// path and their step types/sources, and FreeHand claims only
+// `<session>/log/journal.jsonl`, confirmed by the session's
+// `session.json` or a first line with a known event `kind` and a
+// positive `ts`).
 //
 // **Adding a new tool**: implement the four interface methods on a
 // new type, then append a constructor call to `registeredParsers`
 // in `parser.go`. If the tool keeps sessions in its own home tree,
 // also add a `<Tool>SessionDirs()` helper and scan it in
-// `findSessionsWithFilter` (query.go), as [CodexSessionDirs] and
-// [CopilotCLISessionDirs] do. A home tree that holds other files
-// lists its transcripts instead, as [AgyTranscripts] does for
-// Antigravity's brain/ tree, so no other parser sees them.
+// `findSessionsWithFilter` (query.go), as [CodexSessionDirs],
+// [FreeHandSessionDirs], and [CopilotCLISessionDirs] do. A home tree
+// that holds other files lists its transcripts instead, as
+// [AgyTranscripts] does for Antigravity's brain/ tree, so no other
+// parser sees them. A parser may also implement the optional
+// `dirSkipper` hook (tool-internal directories
+// [ScanDirectoryWithErrors] skips) and the `shortIDer` hook (the
+// short ID that [ShortID] returns for journal filenames,
+// ambiguous-match lines and session lookups), so shared code needs no
+// per-tool branch for them.
 //
 // # Output Shape
 //
@@ -131,6 +148,7 @@
 //
 // Parsers are stateless; the `registeredParsers` slice is read-only
 // after package init. A single parser instance is reused across all
-// calls. Concurrent [ParseFile] / [ScanDirectoryWithErrors] calls
-// are safe.
+// calls. Concurrent [ParseFile] / [ScanDirectoryWithErrors] calls are
+// safe; the only shared state, the set of unknown FreeHand event
+// kinds already warned about, is a [sync.Map].
 package parser

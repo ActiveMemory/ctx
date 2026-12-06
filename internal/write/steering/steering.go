@@ -187,6 +187,19 @@ func SyncDirect(cmd *cobra.Command, tool string) {
 		tool))
 }
 
+// SyncOnDemand prints the polite-skip line for a tool that sees
+// steering only when its agent runs ctx agent (freehand), so
+// delivery is best-effort and there is nothing to sync.
+//
+// Parameters:
+//   - cmd: The cobra command for output
+//   - tool: The resolved tool identifier
+func SyncOnDemand(cmd *cobra.Command, tool string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteSteeringSyncOnDemand),
+		tool))
+}
+
 // SyncSummary prints the sync summary with counts.
 //
 // Parameters:

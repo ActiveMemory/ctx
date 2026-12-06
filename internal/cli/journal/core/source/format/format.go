@@ -31,6 +31,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/entity"
 	sharedFmt "github.com/ActiveMemory/ctx/internal/format"
 	"github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/journal/parser"
 	"github.com/ActiveMemory/ctx/internal/parse"
 )
 
@@ -131,6 +132,23 @@ func ToolUse(t entity.ToolUse) string {
 	return fmt.Sprintf(tpl.ToolDisplay, t.Name, val)
 }
 
+// ShortID returns the short ID ctx uses for a session in journal
+// filenames: [parser.ShortID] cut to at most n bytes.
+//
+// Parameters:
+//   - s: session to name
+//   - n: maximum length in bytes
+//
+// Returns:
+//   - string: the short ID
+func ShortID(s *entity.Session, n int) string {
+	id := parser.ShortID(s)
+	if len(id) > n {
+		return id[:n]
+	}
+	return id
+}
+
 // SessionMatchLines formats session matches for ambiguous query output.
 //
 // Parameters:
@@ -154,7 +172,8 @@ func SessionMatchLines(matches []*entity.Session) []string {
 // JournalFilename generates the filename for a journal entry.
 //
 // Format: YYYY-MM-DD-slug-shortid.md
-// Uses local time for the date.
+// Uses local time for the date. The short ID is [ShortID] with
+// [journal.ShortIDLen].
 //
 // When slugOverride is non-empty it replaces s.Slug in the filename,
 // allowing title-derived slugs to be used instead of Claude Code's
@@ -169,11 +188,7 @@ func SessionMatchLines(matches []*entity.Session) []string {
 // Returns:
 //   - string: Filename like "2026-01-15-fix-auth-bug-abc12345.md"
 func JournalFilename(s *entity.Session, slugOverride string) string {
-	shortID := s.ID
-	if len(shortID) > journal.ShortIDLen {
-		shortID = shortID[:journal.ShortIDLen]
-	}
-	return JournalFilenameWithID(s, slugOverride, shortID)
+	return JournalFilenameWithID(s, slugOverride, ShortID(s, journal.ShortIDLen))
 }
 
 // JournalFilenameWithID is JournalFilename ending in the given ID. The

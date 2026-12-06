@@ -9,11 +9,11 @@
 // across multiple tools.
 //
 // ctx supports session transcripts from Claude Code,
-// VS Code Copilot Chat, GitHub Copilot CLI, and raw
-// Markdown files. This package provides the shared
-// vocabulary: tool identifiers, YAML frontmatter
-// field names, tool display keys, and session ID
-// conventions.
+// VS Code Copilot Chat, GitHub Copilot CLI, OpenAI
+// Codex, Microsoft FreeHand, and raw Markdown files.
+// This package provides the shared vocabulary: tool
+// identifiers, YAML frontmatter field names, tool
+// display keys, and session ID conventions.
 //
 // # Tool Identifiers
 //
@@ -22,6 +22,7 @@
 //   - [ToolCopilotCLI]: GitHub Copilot CLI.
 //   - [ToolCodex]: OpenAI Codex rollout sessions.
 //   - [ToolAgy]: Antigravity JSONL sessions.
+//   - [ToolFreeHand]: Microsoft FreeHand sessions.
 //   - [ToolMarkdown]: plain Markdown transcripts.
 //
 // # Roles

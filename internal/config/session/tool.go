@@ -18,6 +18,8 @@ const (
 	ToolCodex = "codex"
 	// ToolAgy is the tool identifier for Antigravity sessions.
 	ToolAgy = "agy"
+	// ToolFreeHand is the tool identifier for Microsoft FreeHand sessions.
+	ToolFreeHand = "freehand"
 	// ToolMarkdown is the tool identifier for Markdown session files.
 	ToolMarkdown = "markdown"
 )

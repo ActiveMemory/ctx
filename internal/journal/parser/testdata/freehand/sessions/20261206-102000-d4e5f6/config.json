@@ -1,0 +1,7 @@
+{
+ "provider": "openai-responses",
+ "model": "gpt-6.1-sol",
+ "reasoning_effort": "high",
+ "workdir": "/home/user/projects/probe",
+ "api_base": "https://api.openai.com/v1"
+}

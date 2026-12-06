@@ -81,3 +81,11 @@ const (
 	// deploys the same embedded tree (the Codex skills).
 	SkillsPathAgy = SkillsPathCodex
 )
+
+// FreeHand configuration paths.
+const (
+	// SkillsPathFreeHand is the project skills directory FreeHand
+	// reads in trusted repositories. FreeHand-specific: the
+	// .agents/skills/ tree belongs to the Codex setup.
+	SkillsPathFreeHand = ".freehand/skills/"
+)

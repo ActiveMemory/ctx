@@ -23,6 +23,8 @@
 //   - [Format] ("15:04:05"): time-only layout.
 //   - [CompactTimestamp]: YYYYMMDD-HHMMSS layout
 //     used in entry headers and task timestamps.
+//   - [ISO8601NoColonTZ]: ISO-8601 layout with a
+//     colonless timezone offset (e.g., +0300).
 //   - [OlderFormat] ("Jan 2, 2006"): human-friendly
 //     layout for dates older than a week.
 //

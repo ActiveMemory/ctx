@@ -12,20 +12,29 @@
 //
 // # Domain
 //
-// Four constructors cover the entire surface:
+// Constructors cover directory creation, file writing,
+// steering sync, and JSON configuration handling:
 //
 //   - [CreateDir]: a setup directory could not be
 //     created. Wraps the underlying OS error.
 //   - [MarshalConfig]: the MCP configuration
 //     JSON could not be marshaled.
+//   - [ParseConfig], [ConfigNotObject],
+//     [HooksNotObject], [MarshalHookConfig]: tool hook
+//     configuration parse, validation, and encoding
+//     failures.
 //   - [WriteFile]: a setup file could not be
 //     written to disk.
 //   - [SyncSteering]: steering file sync failed
 //     during the setup sequence.
+//   - [MissingEmbeddedAsset], [OpenCodeMajor]: asset
+//     invariant and override validation errors.
+//   - [TargetSymlink], [TargetNotRegular]: a managed
+//     target is a symlink or not a regular file.
 //
 // # Wrapping Strategy
 //
-// All four constructors wrap their cause with
+// Constructors that take a cause wrap it with
 // fmt.Errorf %w so callers can inspect the
 // underlying error. All user-facing text is
 // resolved through [internal/assets/read/desc].

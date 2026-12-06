@@ -22,8 +22,9 @@
 //
 // # Plumbing Subcommands
 //
-// Used by skills and automation:
+// Used by skills, automation and the FreeHand hook:
 //
+//   - freehand-post-turn: import the FreeHand session after a turn
 //   - mark-journal: update journal processing state
 //   - mark-wrapped-up: record wrap-up ceremony timestamp
 //   - session-event: record session lifecycle events

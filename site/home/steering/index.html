@@ -886,6 +886,8 @@
       
         
       
+        
+      
     
     
     
@@ -2084,6 +2086,8 @@ rest of the session context. <code>ctx_steering_get</code> resolves
   after edits.</li>
 <li>Using Claude Code, Codex or Antigravity only? Never run
   <code>sync</code>; the hook+MCP pipeline handles it.</li>
+<li>Using FreeHand? <code>sync</code> is a no-op too, and delivery is
+  best-effort: see <a href="../freehand/#steering-files">FreeHand</a>.</li>
 <li>Using both? Run <code>sync</code> for the native-rules tools; the
   hook+MCP pipeline covers Claude Code automatically.</li>
 </ul>
