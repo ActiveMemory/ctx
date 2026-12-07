@@ -1,8 +1,13 @@
 version: 2
 updates:
-  # Go modules (go.mod / go.sum)
+  # Go modules: the ctx binary (/) and the maintainer-only
+  # tools/ctxctl module, both in go.work. Dependabot never updates
+  # go.work.sum: refresh it on the PR with `make check-go-work-sum`
+  # (specs/go-work-sum-sync.md).
   - package-ecosystem: "gomod"
-    directory: "/"              # folder that contains go.mod
+    directories:
+      - "/"
+      - "/tools/ctxctl"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
@@ -11,12 +16,55 @@ updates:
     commit-message:
       prefix: "deps"
 
-  # (GitHub Actions versions in .github/workflows/*
+  # GitHub Actions versions in .github/workflows/*
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "deps"
+
+  # npm: VS Code extension, desktop frontend, and the plugin
+  # typecheck harnesses. Minor and patch bumps are grouped into one
+  # PR per directory; majors arrive one per PR. The exact pins in
+  # tools/typecheck/opencode-v2 and tools/typecheck/pi are the plugin
+  # API versions the integrations are checked against: a bump PR is
+  # the signal to recheck compatibility (specs/dependabot-coverage.md).
+  - package-ecosystem: "npm"
+    directories:
+      - "/editors/vscode"
+      - "/ctx-desktop"
+      - "/tools/typecheck/opencode"
+      - "/tools/typecheck/opencode-v2"
+      - "/tools/typecheck/pi"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "deps"
+
+  # Cargo: ctx-desktop (Tauri). Monthly: the Tauri tree moves often
+  # and only affects the desktop build.
+  - package-ecosystem: "cargo"
+    directory: "/ctx-desktop/src-tauri"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      cargo-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
     labels:
       - "dependencies"
     commit-message:
