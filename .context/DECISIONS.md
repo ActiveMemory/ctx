@@ -64,6 +64,20 @@ For significant decisions:
 
 -->
 
+## [2026-12-08-085044] MCP entry tools resolve branch and commit from git at write time; session_id still comes from the hook relay
+
+**Status**: Accepted
+
+**Context**: The 2026-04-06 decision made the hook relay the provenance source: the UserPromptSubmit hook prints Session, Branch and Commit, and the agent copies them into every add call. ctx_add and ctx_watch_update never advertised those fields, so schema-driven MCP clients could not send them (#190), and clients without a hook relay have no relayed values at all.
+
+**Decision**: MCP entry tools resolve branch and commit from git at write time; session_id still comes from the hook relay
+
+**Rationale**: The server can run git itself, and its values beat relayed ones: they are read at write time (a relayed commit predates any commit made since the prompt) and no model retypes them. Branch and commit resolve as a pair, and only when the caller leaves both unset (empty, blank, or "unknown" in any letter case), so one checkout never supplies the branch and another the commit; explicit values still win for an agent in another checkout, and a lone branch stays a validation error even when it names the server's branch, because a name does not identify a checkout. No cache: it would freeze the commit. session_id cannot be resolved server-side: ctx reads only name and arguments from tools/call, nothing on stdio identifies the conversation, and MCPSession is per process, replaced only by an advisory ctx_sessionevent start, so a minted or remembered ID would be silently wrong where a missing one fails loudly.
+
+**Consequence**: Amends the 2026-04-06 hook-relay decision (2026-04-06-204212) for ctx_add and ctx_watch_update only: session_id stays caller-supplied (the relayed Session value, or "unknown"), and the CLI still takes --branch and --commit from the relay. MCP-written tasks carry the real branch and commit without plugin registration. handler.Add and handler.WatchUpdate start git only for entries that use the pair (entry.NeedsGitProvenance): tasks, which store it, and decisions and learnings while .ctxrc provenance_required requires a branch or commit, which they need only to pass validation; conventions, Themes declarations and type=complete never start git. The relay and the MCP tools share gitmeta.CurrentHead: no CI replay overrides, no error, "unknown" for whatever git cannot resolve (a detached HEAD's branch included), and no timeout, like every git call ctx makes; gitmeta.ResolveHead keeps its handover and closeout contract. Spec: specs/fix-mcp-add-provenance.md.
+
+---
+
 ## [2026-11-30-221058] OpenCode 2 plugin keeps the context pointer in a session instruction entry written on the first prompt, with no compaction hook and no session.created subscription
 
 **Status**: Accepted
