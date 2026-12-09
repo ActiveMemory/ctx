@@ -39,11 +39,19 @@ Add every manifest directory to `.github/dependabot.yml`:
 - **github-actions:** unchanged.
 - **npm:** one entry with `directories` listing the five npm
   roots, weekly, `open-pull-requests-limit: 5`. A `groups` entry
-  batches minor and patch bumps into one PR per directory; majors
-  arrive one per PR so a breaking change gets its own review.
+  batches minor and patch bumps. For a multi-directory entry,
+  Dependabot opens one PR per group across every listed directory,
+  so all five directories' minor and patch bumps arrive in a single
+  PR. Ungrouped updates (majors) arrive one per dependency and
+  directory, so a breaking change gets its own review. The two exact
+  plugin-API pins are excluded from the group (`exclude-patterns`),
+  so each of their bumps gets its own PR. `@tauri-apps/*` minors are
+  ignored (see cargo).
 - **cargo:** `/ctx-desktop/src-tauri`, monthly,
   `open-pull-requests-limit: 3`, minor and patch grouped. The Tauri
-  tree moves often and only affects the desktop build.
+  tree moves often and only affects the desktop build. `tauri*`
+  minors are ignored, so a Tauri minor is bumped by hand on both
+  sides at once (see Edge Cases).
 
 All entries keep the existing `dependencies` label and `deps`
 commit prefix. Security updates are unaffected: they still open
@@ -53,11 +61,12 @@ regardless of schedule.
 
 ### Happy Path
 
-Each week Dependabot checks every directory, opens at most one
-grouped minor/patch PR per directory plus any major bumps, and CI
-validates them through the existing jobs: the three typecheck
-harness jobs, the VS Code build and `vsce package` dry run, and
-the Go lint/test jobs.
+Each week Dependabot checks every directory and opens one grouped
+minor/patch PR covering all five npm directories, a separate PR for
+each bump of the two pinned plugin APIs, and any major bumps. Cargo
+does the same monthly with one grouped PR. CI validates them through
+the existing jobs: the three typecheck harness jobs, the VS Code
+build and `vsce package` dry run, and the Go lint/test jobs.
 
 ### Edge Cases
 
@@ -65,7 +74,9 @@ the Go lint/test jobs.
 |------|-------------------|
 | Go bump in either module | `go.work.sum` is not updated by Dependabot; `check-go-work-sum` fails the PR until a maintainer runs `make check-go-work-sum` on the branch and commits the delta (`specs/go-work-sum-sync.md`). |
 | Same Go dependency in both modules | One PR per module. Merge them together and refresh `go.work.sum` once. |
-| Exact pins (`@opencode/plugin` 2.4.3 in `opencode-v2`, `@earendil-works/pi-coding-agent` 1.8.0 in `pi`) | Dependabot proposes the newer version. These pins are the plugin API the integration is typechecked against, so the PR is the signal to recheck compatibility; merge only when the typecheck job passes and the plugin still matches the new API. Not ignored on purpose. |
+| Exact pins (`@opencode/plugin` 2.4.3 in `opencode-v2`, `@earendil-works/pi-coding-agent` 1.8.0 in `pi`) | Excluded from the npm group, so Dependabot proposes each newer version in its own PR. These pins are the plugin API the integration is typechecked against, so the PR is the signal to recheck compatibility; merge only when the typecheck job passes and the plugin still matches the new API. Not ignored on purpose. |
+| A bump in one npm directory breaks its CI job | The grouped PR fails as a whole and holds back minor/patch bumps for all five directories. Fix forward on the PR branch, or close it and add an `ignore` for the offending version. |
+| Tauri minor release | Held on both sides: `@tauri-apps/*` (npm) and `tauri*` (cargo) minors are ignored. The Tauri CLI fails `tauri build` with "Found version mismatched Tauri packages" when `tauri` / `@tauri-apps/api`, or a `tauri-plugin-*` / `@tauri-apps/plugin-*` pair, differ in major.minor, and CI never runs the Tauri CLI, so a weekly npm bump landing before the monthly cargo bump would break `npm run tauri build` on `main` unnoticed. Bump both sides together by hand; patch bumps keep flowing. |
 | Advisory with no upstream fix (e.g. minimatch via the latest `@vscode/vsce`, glib via Tauri's GTK3 stack) | No PR; the alert stays open until upstream ships a fix. |
 | PR limit reached | Dependabot waits until open PRs are merged or closed. |
 

@@ -28,11 +28,14 @@ updates:
       prefix: "deps"
 
   # npm: VS Code extension, desktop frontend, and the plugin
-  # typecheck harnesses. Minor and patch bumps are grouped into one
-  # PR per directory; majors arrive one per PR. The exact pins in
+  # typecheck harnesses. With `directories`, a group opens ONE PR
+  # across all five directories: minor and patch bumps land together,
+  # majors arrive one per dependency and directory. The exact pins in
   # tools/typecheck/opencode-v2 and tools/typecheck/pi are the plugin
-  # API versions the integrations are checked against: a bump PR is
-  # the signal to recheck compatibility (specs/dependabot-coverage.md).
+  # API versions the integrations are checked against, so they are
+  # excluded from the group: each bump is its own PR, the signal to
+  # recheck compatibility. Tauri minors are held here and in the cargo
+  # entry (specs/dependabot-coverage.md).
   - package-ecosystem: "npm"
     directories:
       - "/editors/vscode"
@@ -48,13 +51,23 @@ updates:
         update-types:
           - "minor"
           - "patch"
+        exclude-patterns:
+          - "@opencode/plugin"
+          - "@earendil-works/pi-coding-agent"
+    ignore:
+      # Bumped by hand together with the cargo tauri* crates.
+      - dependency-name: "@tauri-apps/*"
+        update-types: ["version-update:semver-minor"]
     labels:
       - "dependencies"
     commit-message:
       prefix: "deps"
 
   # Cargo: ctx-desktop (Tauri). Monthly: the Tauri tree moves often
-  # and only affects the desktop build.
+  # and only affects the desktop build. Tauri minors are held: the
+  # Tauri CLI fails `tauri build` when tauri / @tauri-apps/api, or a
+  # tauri-plugin-* / @tauri-apps/plugin-* pair, differ in major.minor,
+  # so both sides are bumped together by hand.
   - package-ecosystem: "cargo"
     directory: "/ctx-desktop/src-tauri"
     schedule:
@@ -65,6 +78,9 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      - dependency-name: "tauri*"
+        update-types: ["version-update:semver-minor"]
     labels:
       - "dependencies"
     commit-message:
