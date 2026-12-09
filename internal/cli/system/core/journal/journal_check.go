@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	cfgParser "github.com/ActiveMemory/ctx/internal/config/parser"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
 	internalIo "github.com/ActiveMemory/ctx/internal/io"
 	"github.com/ActiveMemory/ctx/internal/journal/parser"
@@ -51,7 +52,9 @@ func NewestMtime(dir, ext string) int64 {
 }
 
 // CountNewerFiles recursively counts files with the given extension that
-// are newer than the reference timestamp.
+// are newer than the reference timestamp. Like the journal parser, it
+// skips subagents/ directories: their sidechain transcripts are never
+// imported, so counting them would report sessions import cannot add.
 //
 // Parameters:
 //   - dir: absolute path to the root directory to walk
@@ -62,15 +65,24 @@ func NewestMtime(dir, ext string) int64 {
 //   - int: number of matching files newer than refTime
 func CountNewerFiles(dir, ext string, refTime int64) int {
 	count := 0
-	if walkErr := filepath.Walk(dir,
-		func(_ string, info os.FileInfo, err error) error {
+	if walkErr := filepath.WalkDir(dir,
+		func(path string, d os.DirEntry, err error) error {
 			if err != nil {
-				return nil // skip per-file errors
+				return nil // unreadable root or directory: skip it
 			}
-			if info.IsDir() {
+			if d.IsDir() {
+				if d.Name() == cfgParser.DirSubagents {
+					return filepath.SkipDir
+				}
 				return nil
 			}
-			if !strings.HasSuffix(info.Name(), ext) {
+			if !strings.HasSuffix(d.Name(), ext) {
+				return nil
+			}
+			// Not d.Info(): on Windows the directory entry keeps a stale
+			// mtime while a writer still holds the file open.
+			info, lstatErr := os.Lstat(path)
+			if lstatErr != nil {
 				return nil
 			}
 			if info.ModTime().Unix() > refTime {

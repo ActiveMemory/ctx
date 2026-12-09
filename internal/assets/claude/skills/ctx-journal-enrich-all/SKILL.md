@@ -39,7 +39,7 @@ if [ "$md_count" -eq 0 ]; then
 else
   # Compare newest .md mtime against .jsonl files
   newest_md=$(stat -c %Y $(ls -t "$JOURNAL_DIR"/*.md | head -1))
-  unimported=$(find ~/.claude/projects -name "*.jsonl" -newermt @${newest_md} 2>/dev/null | wc -l)
+  unimported=$(find ~/.claude/projects -name subagents -prune -o -name "*.jsonl" -newermt @${newest_md} -print 2>/dev/null | wc -l)
   if [ "$unimported" -gt 0 ]; then
     echo "$unimported unimported session(s) found: importing first."
     ctx journal import --all --yes

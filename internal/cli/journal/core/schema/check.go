@@ -7,7 +7,6 @@
 package schema
 
 import (
-	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
 	"os"
 	"path/filepath"
 	"sort"
@@ -17,6 +16,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/file"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	"github.com/ActiveMemory/ctx/internal/config/parser"
+	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/config/token"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/entity"
@@ -45,15 +45,15 @@ func Check(opts CheckOpts) (*schema.Collector, error) {
 	}
 
 	for _, scanDir := range dirs {
-		walkErr := filepath.Walk(scanDir, func(
-			path string, info os.FileInfo,
+		walkErr := filepath.WalkDir(scanDir, func(
+			path string, d os.DirEntry,
 			walkItemErr error,
 		) error {
 			if walkItemErr != nil {
 				return walkItemErr
 			}
-			if info.IsDir() {
-				if info.Name() == parser.DirSubagents {
+			if d.IsDir() {
+				if d.Name() == parser.DirSubagents {
 					return filepath.SkipDir
 				}
 				return nil
