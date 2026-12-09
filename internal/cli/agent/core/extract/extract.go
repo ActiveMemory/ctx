@@ -45,18 +45,41 @@ func BulletItems(content string, limit int) []string {
 
 // CheckboxItems extracts text from Markdown checkbox items.
 //
-// Matches both checked "- [x]" and unchecked "- [ ]" items.
+// Matches both checked "- [x]" and unchecked "- [ ]" items, one line
+// at a time. A wrapped item keeps its continuation lines indented
+// deeper than its dash, joined with single spaces; a blank line, a
+// line indented no deeper than the dash or the next checkbox item
+// ends it. Lines inside an HTML comment block (<!-- ... -->) are
+// skipped.
 //
 // Parameters:
-//   - content: Markdown content to parse
+//   - content: Markdown content to parse (LF or CRLF line endings)
 //
 // Returns:
-//   - []string: Text content of each checkbox item
+//   - []string: Text of each checkbox item, continuation lines included
 func CheckboxItems(content string) []string {
-	matches := regex.Task.FindAllStringSubmatch(content, -1)
-	items := make([]string, 0, len(matches))
-	for _, m := range matches {
-		items = append(items, strings.TrimSpace(task.Content(m)))
+	items := []string{}
+	open, inComment, indent := false, false, 0
+	for _, line := range strings.Split(content, token.NewlineLF) {
+		text := strings.TrimSpace(line)
+		if inComment || strings.HasPrefix(text, marker.CommentOpen) {
+			inComment = !strings.Contains(text, marker.CommentClose)
+			continue
+		}
+		if m := regex.Task.FindStringSubmatch(line); m != nil {
+			items = append(items, strings.TrimSpace(task.Content(m)))
+			indent = len(task.Indent(m))
+			open = true
+			continue
+		}
+		lead := len(line) - len(strings.TrimLeft(line, token.Whitespace))
+		open = open && text != "" && lead > indent
+		if open {
+			last := len(items) - 1
+			items[last] = strings.TrimSpace(
+				items[last] + token.Space + text,
+			)
+		}
 	}
 	return items
 }
