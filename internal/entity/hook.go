@@ -6,19 +6,26 @@
 
 package entity
 
+import "encoding/json"
+
 // HookInput represents the JSON payload that Claude Code sends to hook
 // commands via stdin.
 //
 // Fields:
 //   - SessionID: Claude Code session identifier
 //   - ToolInput: Tool-specific fields from the invocation
+//   - ToolArgs: Raw tool arguments of a GitHub Copilot CLI camelCase
+//     tool event (preToolUse, postToolUse), which sends toolArgs where
+//     Claude Code sends tool_input; session.ReadInput reads the command
+//     out of it when tool_input has none
 //   - Prompt: Raw prompt text on UserPromptSubmit events (empty for
 //     tool-triggered hooks). Lets prompt-driven hooks recognize when the
 //     current prompt is itself a ctx ceremony command.
 type HookInput struct {
-	SessionID string    `json:"session_id"`
-	ToolInput ToolInput `json:"tool_input"`
-	Prompt    string    `json:"prompt"`
+	SessionID string          `json:"session_id"`
+	ToolInput ToolInput       `json:"tool_input"`
+	ToolArgs  json.RawMessage `json:"toolArgs"`
+	Prompt    string          `json:"prompt"`
 }
 
 // ToolInput contains the tool-specific fields from a Claude Code hook
@@ -35,6 +42,18 @@ type ToolInput struct {
 type BlockResponse struct {
 	Decision string `json:"decision"`
 	Reason   string `json:"reason"`
+}
+
+// PermissionResponse is the JSON output that denies a tool call in
+// GitHub Copilot CLI, whose preToolUse reads these keys and not the
+// ones of [BlockResponse].
+//
+// Fields:
+//   - Decision: "deny"
+//   - Reason: Human-readable explanation, shown to the agent
+type PermissionResponse struct {
+	Decision string `json:"permissionDecision"`
+	Reason   string `json:"permissionDecisionReason"`
 }
 
 // Stats holds the fields written to the per-session stats JSONL file.

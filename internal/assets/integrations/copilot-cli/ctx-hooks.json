@@ -21,13 +21,13 @@
       },
       {
         "description": "Block dangerous non-path ctx commands",
-        "matcher": "bash",
+        "matcher": "bash|powershell",
         "command": "ctx system block-non-path-ctx",
         "cwd": "."
       },
       {
         "description": "QA reminder nudge",
-        "matcher": "bash",
+        "matcher": "bash|powershell",
         "command": "ctx system qa-reminder",
         "cwd": "."
       }
@@ -35,7 +35,7 @@
     "postToolUse": [
       {
         "description": "Post-commit context persistence check",
-        "matcher": "bash",
+        "matcher": "bash|powershell",
         "command": "ctx system post-commit",
         "cwd": "."
       },
