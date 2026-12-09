@@ -285,7 +285,9 @@ check-version.key-box-title:
 check-version.key-fallback:
   short: |-
     Your encryption key is %d days old.
-    Consider rotating: ctx pad rotate-key
+    Rotate it by hand, as described at:
+      https://ctx.ist/recipes/webhook-notifications/#key-rotation
+    key_rotation_days in .ctxrc sets when this reminder starts.
 check-version.key-relay-format:
   short: Encryption key is %d days old
 check-version.key-relay-prefix:

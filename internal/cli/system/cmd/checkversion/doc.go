@@ -25,12 +25,14 @@
 // from a project-local .agents/hooks.json) the
 // comparison is skipped.
 //
-// Dev builds (version string "dev") are silently
-// skipped. If the embedded plugin version cannot be
+// Dev builds (version string "dev") skip the
+// comparison. If the embedded plugin version cannot be
 // read, an error nudge is emitted instead.
 //
-// As a secondary check, the hook piggybacks a key
-// rotation age check on the daily version check cycle.
+// After the comparison, whatever it found, the hook
+// checks the encryption key age and emits a rotation
+// reminder when the key is older than
+// key_rotation_days (default 90).
 //
 // # Input
 //
@@ -40,23 +42,21 @@
 //
 // On version mismatch: a nudge box showing the binary
 // and plugin versions with upgrade instructions.
-// On match, dev build, or throttled: no output.
-// On key age issue: an additional nudge from the
-// key-age checker.
+// On an old key: a key rotation nudge box, after the
+// mismatch box when there is one.
+// Throttled, or no mismatch and no old key: no output.
 //
 // # Throttling
 //
 // The hook is throttled to fire at most once per day
-// using a marker file in the state directory.
+// using a marker file in the state directory. Both
+// checks run on every non-throttled day.
 //
 // # Delegation
 //
 // [Cmd] builds the hidden cobra command. [Run] reads
-// stdin via [core/check.Preamble], reads the plugin
-// version from [assets/read/claude.PluginVersion]
-// (under Antigravity, [agy.InstalledPluginVersion]),
-// parses major.minor via [core/version.ParseMajorMinor],
-// loads the mismatch message via [core/message.Load],
-// and emits the nudge through [write/setup.Nudge].
-// Key age is checked via [core/version.CheckKeyAge].
+// stdin via [core/check.Preamble], compares the
+// versions via [core/version.CheckMismatch], then
+// checks the key age via [core/version.CheckKeyAge]
+// and emits its nudge through [write/setup.Nudge].
 package checkversion

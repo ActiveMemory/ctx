@@ -403,7 +403,7 @@ sequenceDiagram
     participant Hook as check-journal
     participant State as .context/state/
     participant Journal as Journal dir
-    participant Claude as Claude projects dir
+    participant Sessions as Session dirs
     participant Agy as Antigravity brain dir
     participant Tpl as Message Template
 
@@ -417,13 +417,14 @@ sequenceDiagram
         Hook-->>CC: (silent exit)
     end
     Hook->>Journal: Check dir exists
-    Hook->>Claude: Check dir exists
+    Note over Sessions: Claude Code, Codex, Copilot Chat, Copilot CLI
+    Hook->>Sessions: Find the dirs that exist
     Hook->>Agy: Check dir exists
-    alt journal dir missing, or both session dirs missing
+    alt journal dir missing, or every session dir missing
         Hook-->>CC: (silent exit)
     end
     Hook->>Journal: Get newest entry mtime
-    Hook->>Claude: Count .jsonl files newer than journal
+    Hook->>Sessions: Count .jsonl files newer than journal
     Hook->>Agy: Count conversations with transcript.jsonl newer than journal
     Hook->>Journal: Count unenriched entries
     alt unimported == 0 and unenriched == 0
@@ -652,8 +653,8 @@ sequenceDiagram
 
 ### Check-Version
 
-Daily binary-vs-plugin version comparison with piggybacked key
-rotation check.
+Daily binary-vs-plugin version comparison, then a key rotation
+check whatever the comparison found.
 
 ```mermaid
 sequenceDiagram
@@ -662,6 +663,7 @@ sequenceDiagram
     participant State as .context/state/
     participant Config as Binary + Plugin version
     participant Tpl as Message Template
+    participant Key as Encryption key
 
     CC->>Hook: stdin {session_id}
     Hook->>Hook: Check initialized + HookPreamble
@@ -672,26 +674,23 @@ sequenceDiagram
     alt throttled
         Hook-->>CC: (silent exit)
     end
-    Hook->>Config: Read binary version
-    alt dev build
-        Hook->>State: Touch throttle
-        Hook-->>CC: (silent exit)
+    Hook->>Config: Read binary + plugin version
+    alt dev build, unparsable version or major.minor match
+        Note over Hook: no version nudge
+    else embedded plugin.json unreadable
+        Hook-->>CC: Read-error warning
+    else major.minor differ
+        Hook->>Tpl: LoadMessage(hook, mismatch, {versions})
+        Hook-->>CC: Nudge box (version mismatch)
+        Hook->>Hook: NudgeAndRelay(message)
     end
-    Hook->>Config: Read plugin version
-    alt plugin version not found or parse error
-        Hook->>State: Touch throttle
-        Hook-->>CC: (silent exit)
-    end
-    Hook->>Hook: Compare major.minor
-    alt versions match
-        Hook->>State: Touch throttle
-        Hook-->>CC: (silent exit)
-    end
-    Hook->>Tpl: LoadMessage(hook, mismatch, {versions})
-    Hook-->>CC: Nudge box (version mismatch)
-    Hook->>Hook: NudgeAndRelay(message)
     Hook->>State: Touch throttle
-    Hook->>Hook: CheckKeyAge() (piggybacked)
+    Hook->>Key: CheckKeyAge() (stat key file)
+    alt older than key_rotation_days
+        Hook->>Tpl: LoadMessage(hook, key-rotation, {age})
+        Hook-->>CC: Nudge box (key rotation)
+        Hook->>Hook: NudgeAndRelay(message)
+    end
 ```
 
 ### Heartbeat

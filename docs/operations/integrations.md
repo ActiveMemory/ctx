@@ -113,7 +113,7 @@ The `ctx` plugin provides lifecycle hooks implemented as Go subcommands
 | `ctx system check-persistence`   | UserPromptSubmit             | Remind to persist learnings/decisions            |
 | `ctx system check-journal`       | UserPromptSubmit             | Remind to export/enrich journal entries          |
 | `ctx system check-reminders`     | UserPromptSubmit             | Relay pending reminders at session start         |
-| `ctx system check-version`       | UserPromptSubmit             | Warn when binary/plugin versions diverge         |
+| `ctx system check-version`       | UserPromptSubmit             | Warn on version drift and an old encryption key  |
 | `ctx system check-resources`     | UserPromptSubmit             | Warn when memory/swap/disk/load hit DANGER level |
 | `ctx system check-knowledge`     | UserPromptSubmit             | Nudge when knowledge files grow large            |
 | `ctx system check-map-staleness` | UserPromptSubmit             | Nudge when ARCHITECTURE.md is stale              |
@@ -564,7 +564,7 @@ to a registered subcommand.
 | `ctx system check-persistence`    | UserPromptSubmit                        | Remind to persist learnings/decisions                      |
 | `ctx system check-journal`        | UserPromptSubmit                        | Remind to import/enrich journal entries                    |
 | `ctx system check-reminder`       | UserPromptSubmit                        | Relay pending reminders                                    |
-| `ctx system check-version`        | UserPromptSubmit                        | Warn when binary/plugin versions diverge                   |
+| `ctx system check-version`        | UserPromptSubmit                        | Warn on version drift and an old encryption key            |
 | `ctx system check-resource`       | UserPromptSubmit                        | Warn when memory/swap/disk/load hit DANGER level           |
 | `ctx system check-knowledge`      | UserPromptSubmit                        | Nudge when knowledge files grow large                      |
 | `ctx system check-map-staleness`  | UserPromptSubmit                        | Nudge when ARCHITECTURE.md is stale                        |

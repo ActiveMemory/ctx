@@ -2943,7 +2943,7 @@ recent journal entries.</p>
     participant Hook as check-journal
     participant State as .context/state/
     participant Journal as Journal dir
-    participant Claude as Claude projects dir
+    participant Sessions as Session dirs
     participant Agy as Antigravity brain dir
     participant Tpl as Message Template
 
@@ -2957,13 +2957,14 @@ recent journal entries.</p>
         Hook--&gt;&gt;CC: (silent exit)
     end
     Hook-&gt;&gt;Journal: Check dir exists
-    Hook-&gt;&gt;Claude: Check dir exists
+    Note over Sessions: Claude Code, Codex, Copilot Chat, Copilot CLI
+    Hook-&gt;&gt;Sessions: Find the dirs that exist
     Hook-&gt;&gt;Agy: Check dir exists
-    alt journal dir missing, or both session dirs missing
+    alt journal dir missing, or every session dir missing
         Hook--&gt;&gt;CC: (silent exit)
     end
     Hook-&gt;&gt;Journal: Get newest entry mtime
-    Hook-&gt;&gt;Claude: Count .jsonl files newer than journal
+    Hook-&gt;&gt;Sessions: Count .jsonl files newer than journal
     Hook-&gt;&gt;Agy: Count conversations with transcript.jsonl newer than journal
     Hook-&gt;&gt;Journal: Count unenriched entries
     alt unimported == 0 and unenriched == 0
@@ -3159,14 +3160,15 @@ every prompt. No initialization required.</p>
     Hook--&gt;&gt;CC: Nudge box (danger alerts)
     Hook-&gt;&gt;Hook: NudgeAndRelay(message)</code></pre>
 <h3 id="check-version">Check-Version<a class="headerlink" href="#check-version" title="Permanent link">&para;</a></h3>
-<p>Daily binary-vs-plugin version comparison with piggybacked key
-rotation check.</p>
+<p>Daily binary-vs-plugin version comparison, then a key rotation
+check whatever the comparison found.</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant CC as Claude Code
     participant Hook as check-version
     participant State as .context/state/
     participant Config as Binary + Plugin version
     participant Tpl as Message Template
+    participant Key as Encryption key
 
     CC-&gt;&gt;Hook: stdin {session_id}
     Hook-&gt;&gt;Hook: Check initialized + HookPreamble
@@ -3177,26 +3179,23 @@ rotation check.</p>
     alt throttled
         Hook--&gt;&gt;CC: (silent exit)
     end
-    Hook-&gt;&gt;Config: Read binary version
-    alt dev build
-        Hook-&gt;&gt;State: Touch throttle
-        Hook--&gt;&gt;CC: (silent exit)
+    Hook-&gt;&gt;Config: Read binary + plugin version
+    alt dev build, unparsable version or major.minor match
+        Note over Hook: no version nudge
+    else embedded plugin.json unreadable
+        Hook--&gt;&gt;CC: Read-error warning
+    else major.minor differ
+        Hook-&gt;&gt;Tpl: LoadMessage(hook, mismatch, {versions})
+        Hook--&gt;&gt;CC: Nudge box (version mismatch)
+        Hook-&gt;&gt;Hook: NudgeAndRelay(message)
     end
-    Hook-&gt;&gt;Config: Read plugin version
-    alt plugin version not found or parse error
-        Hook-&gt;&gt;State: Touch throttle
-        Hook--&gt;&gt;CC: (silent exit)
-    end
-    Hook-&gt;&gt;Hook: Compare major.minor
-    alt versions match
-        Hook-&gt;&gt;State: Touch throttle
-        Hook--&gt;&gt;CC: (silent exit)
-    end
-    Hook-&gt;&gt;Tpl: LoadMessage(hook, mismatch, {versions})
-    Hook--&gt;&gt;CC: Nudge box (version mismatch)
-    Hook-&gt;&gt;Hook: NudgeAndRelay(message)
     Hook-&gt;&gt;State: Touch throttle
-    Hook-&gt;&gt;Hook: CheckKeyAge() (piggybacked)</code></pre>
+    Hook-&gt;&gt;Key: CheckKeyAge() (stat key file)
+    alt older than key_rotation_days
+        Hook-&gt;&gt;Tpl: LoadMessage(hook, key-rotation, {age})
+        Hook--&gt;&gt;CC: Nudge box (key rotation)
+        Hook-&gt;&gt;Hook: NudgeAndRelay(message)
+    end</code></pre>
 <h3 id="heartbeat">Heartbeat<a class="headerlink" href="#heartbeat" title="Permanent link">&para;</a></h3>
 <p>Silent per-prompt pulse. Tracks prompt count, context modification,
 and token usage. The agent never sees this hook's output.</p>
