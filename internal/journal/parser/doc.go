@@ -46,17 +46,15 @@
 //
 // # Public Surface
 //
-// Three entry points cover the common use cases:
+// Two entry points cover the common use cases:
 //
 //   - [ParseFile](path):                parse one file; returns all
 //     sessions it contains (a JSONL file may interleave many).
-//   - [ScanDirectory](dir):             recursively walk a tree,
+//   - [ScanDirectoryWithErrors](dir):   recursively walk a tree,
 //     parse every parseable file, return sessions sorted
-//     newest-first; per-file errors are swallowed so one bad file
-//     does not abort the scan.
-//   - [ScanDirectoryWithErrors](dir):   same walk, but also
-//     returns a slice of (path, err) pairs for every parse failure
-//     so callers can surface them to the user.
+//     newest-first, plus one error per file that failed to parse
+//     (each names its file), so one bad file does not abort the
+//     scan and callers can surface it to the user.
 //
 // Tool-specific constructors ([NewClaudeCode], [NewCopilot],
 // [NewCopilotCLI], [NewCodex], [NewAgy], [NewMarkdownSession]) are exported
@@ -98,7 +96,7 @@
 //   - rollups: TurnCount, FirstUserMsg (preview, truncated at
 //     [config/session.PreviewMaxLen])
 //
-// [ScanDirectory] sorts the aggregated slice by `StartTime`
+// [ScanDirectoryWithErrors] sorts the aggregated slice by `StartTime`
 // descending so the most recent session lands at index 0, the
 // invariant the journal CLI and site generator both rely on.
 //
@@ -111,16 +109,19 @@
 //     the file. Callers should treat this as "skip", not "fail";
 //     the directory may legitimately contain unrelated files.
 //   - **Per-file parse errors**: malformed JSON, truncated stream,
-//     unexpected schema. [ScanDirectory] swallows these silently;
-//     [ScanDirectoryWithErrors] surfaces them paired with the path
-//     for the caller to log.
+//     unexpected schema, a line past the scanner limit.
+//     [ScanDirectoryWithErrors] returns these, each naming its
+//     file, and `findSessionsWithFilter` logs each to stderr. A
+//     failed `Matches` peek is not an error: every file is probed
+//     by every parser.
 //   - **Filesystem errors**: walk-time IO errors (permission,
-//     device) are returned directly from the Scan functions and
-//     terminate the walk.
+//     device) are returned directly from [ScanDirectoryWithErrors]
+//     and terminate the walk.
 //
 // # Concurrency
 //
 // Parsers are stateless; the `registeredParsers` slice is read-only
 // after package init. A single parser instance is reused across all
-// calls. Concurrent [ParseFile] / [ScanDirectory] calls are safe.
+// calls. Concurrent [ParseFile] / [ScanDirectoryWithErrors] calls
+// are safe.
 package parser

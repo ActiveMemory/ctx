@@ -47,29 +47,12 @@ func ParseFile(path string) ([]*entity.Session, error) {
 	return nil, errParser.NoMatch(path)
 }
 
-// ScanDirectory recursively scans a directory for session files.
+// ScanDirectoryWithErrors recursively scans a directory for session
+// files.
 //
 // It finds all parseable files, parses them, and aggregates sessions.
-// Sessions are sorted by start time (newest first). Parse errors for
-// individual files are silently ignored; use ScanDirectoryWithErrors
-// if you need to report them.
-//
-// Parameters:
-//   - dir: Root directory to scan recursively
-//
-// Returns:
-//   - []*entity.Session: All sessions found, sorted by
-//     start time (newest first)
-//   - error: Non-nil if directory traversal fails
-func ScanDirectory(dir string) ([]*entity.Session, error) {
-	sessions, _, scanErr := ScanDirectoryWithErrors(dir)
-	return sessions, scanErr
-}
-
-// ScanDirectoryWithErrors is like ScanDirectory but also returns parse errors.
-//
-// Use this when you want to report files that failed to parse while still
-// returning successfully parsed sessions.
+// A file that fails to parse does not stop the scan: its error, which
+// names the file, is returned for the caller to report.
 //
 // Parameters:
 //   - dir: Root directory to scan recursively

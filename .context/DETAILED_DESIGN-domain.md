@@ -253,7 +253,8 @@ FormatTrailer() adds to commit message -> WriteHistory() persists.
 Auto-detects format via `Matches(path)`.
 
 **Exported API**: `ParseFile(path)` auto-detects and parses.
-`ScanDirectory(dir)` recursively scans and aggregates.
+`ScanDirectoryWithErrors(dir)` recursively scans and aggregates,
+returning one error per file that failed to parse.
 `FindSessionsForCWD()` filters by git remote/CWD matching.
 
 **Edge cases**:

@@ -367,7 +367,7 @@ func TestExtractSections(t *testing.T) {
 	}
 }
 
-func TestScanDirectory_WithMarkdown(t *testing.T) {
+func TestScanDirectoryWithErrors_WithMarkdown(t *testing.T) {
 	dir := t.TempDir()
 
 	// Create a valid markdown session file
@@ -391,9 +391,9 @@ func TestScanDirectory_WithMarkdown(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	sessions, err := ScanDirectory(dir)
+	sessions, _, err := ScanDirectoryWithErrors(dir)
 	if err != nil {
-		t.Fatalf("ScanDirectory failed: %v", err)
+		t.Fatalf("ScanDirectoryWithErrors failed: %v", err)
 	}
 
 	if len(sessions) != 2 {

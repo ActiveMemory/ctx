@@ -123,6 +123,12 @@ const (
 	// or the workspace they map to, drop out unseen.
 	JournalScanFile = "scan journal file %s: %v"
 
+	// JournalScanDirFile is the stderr format for a session file that
+	// a parser claimed but could not parse during a journal directory
+	// scan. Takes the error, which already names the file, so the
+	// line reads like [JournalScanFile].
+	JournalScanDirFile = "scan journal file %v"
+
 	// JournalImportStart is the stderr format for a detached journal
 	// import that could not be started from the Antigravity Stop
 	// hook. The hook still succeeds; the next import catches up.

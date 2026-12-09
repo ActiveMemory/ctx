@@ -24,7 +24,8 @@ import (
 // Codex session directories, the canonical Antigravity transcripts
 // [AgyTranscripts] lists, and any additional directories provided.
 // Results are deduplicated by session ID and sorted by start time
-// (newest first).
+// (newest first). A directory or file that cannot be read or parsed
+// is skipped with a stderr warning naming it.
 //
 // Parameters:
 //   - filter: Optional function to filter sessions (nil includes all)
@@ -32,7 +33,7 @@ import (
 //
 // Returns:
 //   - []*entity.Session: Deduplicated, filtered sessions sorted by start time
-//   - error: Currently always nil (errors are silently ignored)
+//   - error: Currently always nil (errors are logged as warnings)
 func findSessionsWithFilter(
 	filter func(*entity.Session) bool, additionalDirs ...string,
 ) ([]*entity.Session, error) {
@@ -50,9 +51,12 @@ func findSessionsWithFilter(
 		}
 		if info, statErr := os.Stat(resolved); statErr == nil && info.IsDir() {
 			scannedDirs[resolved] = true
-			sessions, scanErr := ScanDirectory(resolved)
+			sessions, parseErrs, scanErr := ScanDirectoryWithErrors(resolved)
 			if scanErr != nil {
 				logWarn.Warn(cfgWarn.JournalScanDir, resolved, scanErr)
+			}
+			for _, parseErr := range parseErrs {
+				logWarn.Warn(cfgWarn.JournalScanDirFile, parseErr)
 			}
 			allSessions = append(allSessions, sessions...)
 		}

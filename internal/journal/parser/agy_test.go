@@ -405,7 +405,7 @@ func TestAgy_ParseLine(t *testing.T) {
 	}
 }
 
-func TestAgy_ScanDirectory_And_FindSessionsForCWD(t *testing.T) {
+func TestAgy_ScanDirectoryWithErrors_And_FindSessionsForCWD(t *testing.T) {
 	tempDir := t.TempDir()
 	convID := "agy-scan-test-conv"
 
@@ -457,11 +457,11 @@ func TestAgy_ScanDirectory_And_FindSessionsForCWD(t *testing.T) {
 		}
 	}
 
-	// 1. ScanDirectory
+	// 1. ScanDirectoryWithErrors
 	brainDir := filepath.Join(agyHome, cfgAgy.DirAntigravityCLI, cfgAgy.DirBrain)
-	sessions, err := ScanDirectory(brainDir)
+	sessions, _, err := ScanDirectoryWithErrors(brainDir)
 	if err != nil {
-		t.Fatalf("ScanDirectory(%q): %v", brainDir, err)
+		t.Fatalf("ScanDirectoryWithErrors(%q): %v", brainDir, err)
 	}
 	if len(sessions) != 1 {
 		t.Fatalf("len(sessions) = %d, want 1", len(sessions))

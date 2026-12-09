@@ -131,6 +131,27 @@ a session is the one taken just before its file was parsed, never
 a later one: bytes appended after that stat always register as
 growth on the next sweep.
 
+A transcript a parser claims but cannot parse is never dropped
+silently. Such a file (for example one with a later line longer than
+the parser's line limit, 1 MB for Claude Code) is skipped with one
+stderr warning naming the file, and the sweep goes on with the other
+files; the next sweep tries it again. Format detection itself stays
+silent: the directory scan probes every file with every parser, so a
+failed probe is not an error. A file whose opening lines no parser
+can read (for Claude Code, a line over 1 MB before the first
+message) is therefore not recognized as a transcript and is skipped
+without a warning. Claude Code's probe reads lines up to the same
+1 MB limit as its parser, so an early line between 64 KB and 1 MB (a
+pasted image) no longer hides a transcript the parser can read.
+
+The Copilot Chat and Copilot CLI parsers read lines up to 128 MB
+(they stopped at 4 MB). VS Code writes Copilot Chat lines of tens of
+MB (whole request lists with their attachments; up to 77 MB seen),
+and with the old limit every such session drew the warning on every
+sweep, with nothing the user could do to clear it. They now import;
+the cost is that a sweep parses them in full (on a machine with
+4.6 GB of Copilot Chat sessions, a scan went from 12 s to 53 s).
+
 ### 5. Delivery: hook first, ceremony as backup
 
 - `/ctx-wrap-up` runs `ctx journal import --all -y` as a
@@ -184,6 +205,10 @@ growth on the next sweep.
 - Enriched frontmatter survives a Grown re-render.
 - A transcript ending in a half-written JSONL line imports its
   complete lines without error or warning.
+- A Claude Code transcript whose first line is longer than 64 KB
+  imports; a claimed transcript that fails to parse is skipped with
+  exactly one warning naming it.
+- A Copilot Chat session with a line over 4 MB imports.
 - v1 state files load, adopt, and round-trip to v2 losslessly.
 - `/ctx-wrap-up` and the SessionEnd hook both trigger the sweep;
   hook wiring passes the shipped-hooks compliance guard.

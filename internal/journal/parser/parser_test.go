@@ -7,11 +7,16 @@
 package parser
 
 import (
+	"bufio"
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	cfgDir "github.com/ActiveMemory/ctx/internal/config/dir"
+	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
 )
 
 func TestClaudeCodeParser_Matches(t *testing.T) {
@@ -288,7 +293,7 @@ func TestClaudeCodeParser_ParseFile_SkipsMalformed(t *testing.T) {
 	}
 }
 
-func TestScanDirectory(t *testing.T) {
+func TestScanDirectoryWithErrors(t *testing.T) {
 	dir := t.TempDir()
 
 	// Create subdirectory structure
@@ -316,9 +321,12 @@ func TestScanDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	sessions, err := ScanDirectory(dir)
+	sessions, parseErrs, err := ScanDirectoryWithErrors(dir)
 	if err != nil {
-		t.Fatalf("ScanDirectory failed: %v", err)
+		t.Fatalf("ScanDirectoryWithErrors failed: %v", err)
+	}
+	if len(parseErrs) != 0 {
+		t.Errorf("parse errors = %v, want none", parseErrs)
 	}
 
 	if len(sessions) != 2 {
@@ -338,6 +346,69 @@ func TestScanDirectory(t *testing.T) {
 		got.SourceFile != file1 || got.Size != int64(len(content1)) {
 		t.Errorf("s1 SourceStat = %+v, want size %d of %s",
 			got, len(content1), file1)
+	}
+}
+
+// claudeUserLine is a one-message Claude Code transcript line.
+func claudeUserLine(id, text string) string {
+	return `{"uuid":"m1","sessionId":"` + id + `","type":"user",` +
+		`"timestamp":"2026-01-20T10:00:00Z","cwd":"/test",` +
+		`"message":{"role":"user","content":[{"type":"text",` +
+		`"text":"` + text + `"}]}}` + "\n"
+}
+
+// TestFindSessions_ClaudeTranscripts checks that a Claude Code
+// transcript whose first line is longer than bufio's default token
+// limit is found, that a claimed transcript that fails to parse is
+// skipped with exactly one warning naming it, and that format
+// detection stays silent.
+func TestFindSessions_ClaudeTranscripts(t *testing.T) {
+	agyFindEnv(t)
+	home, homeErr := os.UserHomeDir()
+	if homeErr != nil {
+		t.Fatalf("UserHomeDir: %v", homeErr)
+	}
+	project := filepath.Join(home, cfgDir.Claude, cfgDir.Projects, "proj")
+	if err := os.MkdirAll(project, 0o750); err != nil {
+		t.Fatalf("MkdirAll: %v", err)
+	}
+	bad := filepath.Join(project, "bad.jsonl")
+	files := map[string]string{
+		filepath.Join(project, "long.jsonl"): claudeUserLine("long-first",
+			strings.Repeat("x", bufio.MaxScanTokenSize)),
+		bad: claudeUserLine("bad", "hi") + overlongLine(),
+		// No parser's peek can read this line, so no parser claims
+		// the file, and a failed peek is not reported.
+		filepath.Join(project, "unclaimed.jsonl"): overlongLine(),
+	}
+	for path, content := range files {
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatalf("WriteFile(%s): %v", path, err)
+		}
+	}
+	// The scan walks the projects directory with symlinks resolved
+	// (macOS temp dirs live under a /var symlink).
+	wantBad, evalErr := filepath.EvalSymlinks(bad)
+	if evalErr != nil {
+		t.Fatalf("EvalSymlinks: %v", evalErr)
+	}
+
+	var buf bytes.Buffer
+	defer logWarn.SetSink(&buf)()
+
+	sessions, err := FindSessions()
+	if err != nil {
+		t.Fatalf("FindSessions: %v", err)
+	}
+	if len(sessions) != 1 || sessions[0].ID != "long-first" {
+		t.Fatalf("FindSessions() = %d sessions, want only long-first",
+			len(sessions))
+	}
+	got := buf.String()
+	if strings.Count(got, "\n") != 1 || !strings.Contains(got, wantBad) ||
+		!strings.Contains(got, bufio.ErrTooLong.Error()) {
+		t.Errorf("warnings = %q, want one naming %s and %q",
+			got, wantBad, bufio.ErrTooLong)
 	}
 }
 
