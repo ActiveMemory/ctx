@@ -7,8 +7,13 @@
 package state
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/ActiveMemory/ctx/internal/config/fs"
@@ -478,5 +483,178 @@ func TestLocked_RoundTrip(t *testing.T) {
 	}
 	if loaded.Locked("unlocked.md") {
 		t.Error("unlocked.md should not be locked after round-trip")
+	}
+}
+
+// TestSave_LeavesSharedTempPathAlone models a second writer still
+// writing ".state.json.tmp", the temp path every Save used to share:
+// Save must neither overwrite that file nor rename it into place.
+func TestSave_LeavesSharedTempPathAlone(t *testing.T) {
+	dir := t.TempDir()
+	shared := filepath.Join(dir, journal.File+".tmp")
+	partial := []byte(`{"version":2,"entr`)
+	if err := os.WriteFile(shared, partial, fs.PermFile); err != nil {
+		t.Fatal(err)
+	}
+
+	s := &State{
+		Version: CurrentVersion,
+		Entries: map[string]File{"a.md": {Exported: "2026-01-21"}},
+	}
+	if err := s.Save(dir); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+
+	got, readErr := os.ReadFile(shared)
+	if readErr != nil {
+		t.Fatalf("the other writer's temp file is gone: %v", readErr)
+	}
+	if string(got) != string(partial) {
+		t.Errorf("the other writer's temp file = %q, want %q", got, partial)
+	}
+	loaded, loadErr := Load(dir)
+	if loadErr != nil {
+		t.Fatalf("Load: %v", loadErr)
+	}
+	if !loaded.Exported("a.md") {
+		t.Error("saved entry a.md missing after Save")
+	}
+}
+
+// TestSave_FailureLeavesNoTempFile makes the final rename fail on
+// every OS (a non-empty directory sits at .state.json) and checks
+// that Save reports it, leaves that path alone, and removes its temp
+// file.
+func TestSave_FailureLeavesNoTempFile(t *testing.T) {
+	dir := t.TempDir()
+	blocker := filepath.Join(dir, journal.File)
+	if err := os.Mkdir(blocker, fs.PermExec); err != nil {
+		t.Fatal(err)
+	}
+	kept := filepath.Join(blocker, "kept")
+	if err := os.WriteFile(kept, []byte("x"), fs.PermFile); err != nil {
+		t.Fatal(err)
+	}
+
+	s := &State{Version: CurrentVersion, Entries: make(map[string]File)}
+	if err := s.Save(dir); err == nil {
+		t.Fatal("Save over a directory succeeded, want an error")
+	}
+
+	if _, statErr := os.Stat(kept); statErr != nil {
+		t.Errorf("existing %s was disturbed: %v", journal.File, statErr)
+	}
+	assertOnlyStateFile(t, dir)
+}
+
+// TestSave_ConcurrentWriters runs several writers with documents of
+// different sizes against one journal directory while a reader loads
+// it. Every load must parse, the final file must be exactly one
+// writer's document, and no temp file may remain. On Windows a
+// rename onto a file another process is renaming or reading can
+// fail, so Save errors are tolerated there and read errors are
+// tolerated when they come from the OS rather than the JSON decoder.
+func TestSave_ConcurrentWriters(t *testing.T) {
+	const writers = 8
+	const saves = 40
+	const entriesPerUnit = 8
+	windows := runtime.GOOS == "windows"
+	dir := t.TempDir()
+
+	stop := make(chan struct{})
+	readerErr := make(chan error, 1)
+	go func() {
+		for {
+			select {
+			case <-stop:
+				readerErr <- nil
+				return
+			default:
+			}
+			_, err := Load(dir)
+			if err == nil {
+				continue
+			}
+			var pathErr *os.PathError
+			if windows && errors.As(err, &pathErr) {
+				continue
+			}
+			readerErr <- err
+			return
+		}
+	}()
+
+	var wg sync.WaitGroup
+	saveErrs := make(chan error, writers*saves)
+	for w := range writers {
+		s := &State{Version: CurrentVersion, Entries: make(map[string]File)}
+		for i := range (w + 1) * entriesPerUnit {
+			s.Entries[fmt.Sprintf("w%d-%03d.md", w, i)] = File{
+				Exported: "2026-01-21",
+			}
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range saves {
+				if err := s.Save(dir); err != nil {
+					saveErrs <- err
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	close(stop)
+	close(saveErrs)
+
+	if err := <-readerErr; err != nil {
+		t.Fatalf("Load during concurrent saves: %v", err)
+	}
+	failed := 0
+	for err := range saveErrs {
+		failed++
+		if !windows {
+			t.Errorf("Save: %v", err)
+		}
+	}
+	t.Logf("%d of %d saves failed", failed, writers*saves)
+
+	final, loadErr := Load(dir)
+	if loadErr != nil {
+		t.Fatalf("final Load: %v", loadErr)
+	}
+	owner := ""
+	for name := range final.Entries {
+		prefix, _, _ := strings.Cut(name, "-")
+		if owner == "" {
+			owner = prefix
+		}
+		if prefix != owner {
+			t.Fatalf("final file mixes writers %s and %s", owner, prefix)
+		}
+	}
+	var w int
+	if _, scanErr := fmt.Sscanf(owner, "w%d", &w); scanErr != nil {
+		t.Fatalf("final file has no writer's entries: %v", final.Entries)
+	}
+	if want := (w + 1) * entriesPerUnit; len(final.Entries) != want {
+		t.Errorf("final file has %d of writer %d's %d entries",
+			len(final.Entries), w, want)
+	}
+	assertOnlyStateFile(t, dir)
+}
+
+// assertOnlyStateFile fails the test when dir holds anything but
+// the state file, such as a leftover temp file.
+func assertOnlyStateFile(t *testing.T, dir string) {
+	t.Helper()
+	entries, readErr := os.ReadDir(dir)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	for _, e := range entries {
+		if e.Name() != journal.File {
+			t.Errorf("leftover file in journal dir: %s", e.Name())
+		}
 	}
 }

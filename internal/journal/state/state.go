@@ -70,8 +70,15 @@ func Load(journalDir string) (*State, error) {
 	return &s, nil
 }
 
-// Save writes the state file atomically (temp + rename) to the journal
-// directory.
+// Save writes the state file to the journal directory through a
+// unique same-directory temp file that is synced and renamed over
+// it, so concurrent writers never share a temp file and readers
+// never see a partial document. The temp file is removed on any
+// error.
+//
+// Writers are not serialized: when two processes load, modify, and
+// save, the later save wins. On Windows the rename can fail while
+// another process renames or reads the file.
 //
 // Parameters:
 //   - journalDir: path to the journal directory
@@ -86,12 +93,7 @@ func (s *State) Save(journalDir string) error {
 	data = append(data, token.NewlineLF[0])
 
 	path := filepath.Join(journalDir, journal.File)
-	tmp := path + file.ExtTmp
-
-	if writeErr := ctxIo.SafeWriteFile(tmp, data, fs.PermFile); writeErr != nil {
-		return writeErr
-	}
-	return os.Rename(tmp, path)
+	return ctxIo.SafeWriteFileAtomic(path, data, fs.PermFile)
 }
 
 // MarkImported records that a file was imported.
