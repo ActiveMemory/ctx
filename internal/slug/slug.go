@@ -138,11 +138,16 @@ func CleanTitle(s string) string {
 //
 //  1. existingTitle: enriched title from previously exported frontmatter
 //  2. s.FirstUserMsg: first user message text
-//  3. s.Slug: Claude Code's random slug
+//  3. s.Slug: the tool's session slug (Claude Code's random slug, a
+//     Copilot custom title, a Markdown session's file name)
 //  4. s.ID[:8]: short ID prefix
 //
-// The chosen source (except s.Slug and s.ID[:8], which are already slugs)
-// is passed through FromTitle.
+// The chosen source (except s.Slug and s.ID[:8]) is passed through
+// FromTitle. s.Slug and s.ID[:8] are kept as is except that every
+// character matched by [regex.FilenamePathUnsafe] becomes a hyphen: a
+// free-form title or session ID cannot put a path separator or a
+// character Windows rejects into the journal filename, and a slug that
+// is already safe keeps its name.
 //
 // Parameters:
 //   - s: Session to derive the slug from
@@ -170,12 +175,12 @@ func ForTitle(s *entity.Session, existingTitle string) (slug, title string) {
 	}
 
 	if s.Slug != "" {
-		return s.Slug, ""
+		return regex.FilenamePathUnsafe.ReplaceAllString(s.Slug, token.Dash), ""
 	}
 
 	short := s.ID
 	if len(short) > journal.ShortIDLen {
 		short = short[:journal.ShortIDLen]
 	}
-	return short, ""
+	return regex.FilenamePathUnsafe.ReplaceAllString(short, token.Dash), ""
 }

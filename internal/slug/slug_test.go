@@ -267,3 +267,43 @@ func TestTitleSlug_FallbackHierarchy(t *testing.T) {
 		})
 	}
 }
+
+func TestForTitle_FallbackSlugIsPathSafe(t *testing.T) {
+	tests := []struct {
+		name string
+		slug string
+		want string
+	}{
+		{"safe title kept", "My Chat", "My Chat"},
+		{"non-ASCII title kept", "認証エラーを修正", "認証エラーを修正"},
+		{"trailing dot kept", "Fix bug.", "Fix bug."},
+		{"slash and colon", "Fix /api/v1: crash", "Fix -api-v1- crash"},
+		{"traversal", "../../escape", "..-..-escape"},
+		{"windows reserved", `a\b*c?d"e<f>g|h`, "a-b-c-d-e-f-g-h"},
+		{"control characters", "a\nb\tc\x00d\x7fe", "a-b-c-d-e"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &entity.Session{
+				ID:           "c0ffee12-full-uuid",
+				Slug:         tt.slug,
+				FirstUserMsg: "認証エラー 🎉",
+			}
+			gotSlug, gotTitle := ForTitle(s, "")
+			if gotSlug != tt.want {
+				t.Errorf("ForTitle() slug = %q, want %q", gotSlug, tt.want)
+			}
+			if gotTitle != "" {
+				t.Errorf("ForTitle() title = %q, want empty", gotTitle)
+			}
+		})
+	}
+}
+
+func TestForTitle_ShortIDFallbackIsPathSafe(t *testing.T) {
+	s := &entity.Session{ID: "fix:auth/x-uuid", FirstUserMsg: "認証エラー 🎉"}
+	gotSlug, _ := ForTitle(s, "")
+	if gotSlug != "fix-auth" {
+		t.Errorf("ForTitle() slug = %q, want %q", gotSlug, "fix-auth")
+	}
+}
