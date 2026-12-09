@@ -7,10 +7,15 @@
 package agent
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
+	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/ActiveMemory/ctx/internal/cli/initialize"
+	cfgCtx "github.com/ActiveMemory/ctx/internal/config/ctx"
 	"github.com/ActiveMemory/ctx/internal/testutil/testctx"
 )
 
@@ -43,6 +48,46 @@ func TestAgentCommand(t *testing.T) {
 
 	if err := agentCmd.Execute(); err != nil {
 		t.Fatalf("agent command failed: %v", err)
+	}
+}
+
+// TestAgentPacketConstitution checks that the packet carries every
+// CONSTITUTION.md checkbox rule, wrapped rules in full.
+func TestAgentPacketConstitution(t *testing.T) {
+	ctxDir := testctx.Declare(t, t.TempDir())
+
+	initCmd := initialize.Cmd()
+	initCmd.SetArgs([]string{})
+	if err := initCmd.Execute(); err != nil {
+		t.Fatalf("init failed: %v", err)
+	}
+
+	constitution := "# Constitution\n\n" +
+		"## Invariants\n\n" +
+		"- [ ] First rule\n" +
+		"- [ ] Second rule wraps\n" +
+		"  onto a second line\n"
+	path := filepath.Join(ctxDir, cfgCtx.Constitution)
+	if err := os.WriteFile(path, []byte(constitution), 0o600); err != nil {
+		t.Fatalf("write constitution: %v", err)
+	}
+
+	var out bytes.Buffer
+	agentCmd := Cmd()
+	agentCmd.SetOut(&out)
+	agentCmd.SetArgs([]string{"--format", "json"})
+	if err := agentCmd.Execute(); err != nil {
+		t.Fatalf("agent command failed: %v", err)
+	}
+
+	var pkt struct{ Constitution []string }
+	if err := json.Unmarshal(out.Bytes(), &pkt); err != nil {
+		t.Fatalf("decode packet: %v\n%s", err, out.String())
+	}
+	want := []string{"First rule", "Second rule wraps onto a second line"}
+	if !slices.Equal(pkt.Constitution, want) {
+		t.Errorf("packet constitution = %#v, want %#v",
+			pkt.Constitution, want)
 	}
 }
 

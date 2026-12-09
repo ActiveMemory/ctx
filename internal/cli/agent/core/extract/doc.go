@@ -19,15 +19,22 @@
 //
 // [CheckboxItems] extracts text from both checked and
 // unchecked Markdown checkbox items ("- [x]" and
-// "- [ ]"). It delegates to config/regex.Task for
-// pattern matching and task.Content for field extraction.
+// "- [ ]"). It applies config/regex.Task to one line at
+// a time and uses task.Content for field extraction. A
+// wrapped item keeps its continuation lines indented
+// deeper than its dash, joined with single spaces; a
+// blank line or a line indented no deeper than the dash
+// ends it. Lines inside an HTML comment block
+// (<!-- ... -->) are skipped, so a rule commented out
+// is not extracted.
 //
 // # Unchecked Task Filtering
 //
 // [UncheckedTasks] returns only pending tasks (those
 // matching "- [ ]") with the checkbox prefix preserved
-// for display. It uses regex.TaskMultiline to handle
-// multi-line task bodies and task.Pending to filter.
+// for display. It applies regex.TaskMultiline to the
+// whole file and keeps the first line of each task;
+// task.Pending filters.
 //
 // # Context-Aware Helpers
 //

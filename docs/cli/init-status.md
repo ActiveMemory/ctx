@@ -150,7 +150,7 @@ ctx agent [flags]
 The budget controls how much context is included. Entries are selected
 in priority tiers:
 
-1. **Constitution**: always included in full (*inviolable rules*)
+1. **Constitution**: every checkbox rule, in full (*inviolable rules*)
 2. **Tasks**: all active tasks, up to 40% of budget
 3. **Conventions**: all conventions, up to 20% of budget
 4. **Decisions**: scored by recency and relevance to active tasks
@@ -169,15 +169,22 @@ their full body. Entries that don't fit get title-only summaries in an
 
 **Output Sections**:
 
-| Section          | Source            | Selection                             |
-|------------------|-------------------|---------------------------------------|
-| Read These Files | all `.context/`   | Non-empty files in priority order     |
-| Constitution     | `CONSTITUTION.md` | All rules (*never truncated*)         |
-| Current Tasks    | `TASKS.md`        | All unchecked tasks (*budget-capped*) |
-| Key Conventions  | `CONVENTIONS.md`  | All items (*budget-capped*)           |
-| Recent Decisions | `DECISIONS.md`    | Full body, scored by relevance        |
-| Key Learnings    | `LEARNINGS.md`    | Full body, scored by relevance        |
-| Also Noted       | overflow          | Title-only summaries                  |
+| Section          | Source            | Selection                                                       |
+|------------------|-------------------|-----------------------------------------------------------------|
+| Read These Files | all `.context/`   | Non-empty files in priority order                               |
+| Constitution     | `CONSTITUTION.md` | Every checkbox rule, wrapped lines included (*never truncated*) |
+| Current Tasks    | `TASKS.md`        | All unchecked tasks (*budget-capped*)                           |
+| Key Conventions  | `CONVENTIONS.md`  | All items (*budget-capped*)                                     |
+| Recent Decisions | `DECISIONS.md`    | Full body, scored by relevance                                  |
+| Key Learnings    | `LEARNINGS.md`    | Full body, scored by relevance                                  |
+| Also Noted       | overflow          | Title-only summaries                                            |
+
+The Constitution section copies only checkbox items (`- [ ]` and
+`- [x]`). Prose in `CONSTITUTION.md` outside them is not copied into
+the packet; agents reach it through "Read These Files", which lists
+`CONSTITUTION.md` first. A wrapped rule's continuation lines must be
+indented deeper than its dash; a blank or less-indented line ends
+the rule. Rules inside an HTML comment (`<!-- ... -->`) are skipped.
 
 **Example**:
 
