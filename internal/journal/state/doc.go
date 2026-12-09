@@ -58,11 +58,21 @@
 //
 // # Concurrency
 //
-// File reads are scoped per call. Writes from the
-// importer use the atomic-rename pattern so a partial
-// write never produces a malformed JSON file. The
-// importer holds the .import.lock file in the journal
-// directory from [Load] to [State.Save], so a second
-// import cannot save state it loaded before the first
-// one saved.
+// File reads are scoped per call. [State.Save] writes a
+// unique temp file in the journal directory, syncs it,
+// and renames it over `.state.json`, so concurrent
+// writers never share a temp file and a reader sees the
+// previous or the new document, never a torn one. On
+// Windows a [Load] that overlaps the rename can fail
+// with a sharing violation; it never returns a partial
+// document.
+// This package does not serialize writers: when two
+// processes load, modify, and save, the later save wins.
+// The importer serializes its own runs: it holds the
+// .import.lock file in the journal directory from [Load]
+// to [State.Save], so a second import cannot save state
+// it loaded before the first one saved. On Windows the
+// rename can fail while another process renames or reads
+// the file; Save then returns the error and the previous
+// document stays in place.
 package state

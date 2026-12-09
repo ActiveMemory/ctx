@@ -20,8 +20,6 @@ const (
 	ExtYAML = ".yaml"
 	// ExtSh is the shell script file extension.
 	ExtSh = ".sh"
-	// ExtTmp is the temporary file suffix for atomic writes.
-	ExtTmp = ".tmp"
 	// ExtBak is the suffix of a backup copy's name, so no tool takes
 	// the copy for the file it backs up.
 	ExtBak = ".bak"
