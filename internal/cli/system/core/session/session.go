@@ -61,6 +61,10 @@ func FormatContext(event, context string) string {
 //
 // Both cases are harmless - hooks degrade gracefully with zero input.
 //
+// A GitHub Copilot CLI tool event carries the shell command in
+// toolArgs; it is copied into ToolInput.Command when tool_input has
+// none.
+//
 // Parameters:
 //   - r: Reader to read hook input from
 //
@@ -94,6 +98,9 @@ func ReadInput(r io.Reader) entity.HookInput {
 			_ = json.Unmarshal(res.data, &input)
 		}
 	case <-time.After(hook.StdinReadTimeout * time.Second):
+	}
+	if input.ToolInput.Command == "" {
+		input.ToolInput.Command = toolArgsCommand(input.ToolArgs)
 	}
 	return input
 }

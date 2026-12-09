@@ -30,13 +30,20 @@
 // # Input
 //
 // A JSON hook envelope on stdin with a ToolInput.Command
-// field containing the shell command string.
+// field containing the shell command string. A GitHub
+// Copilot CLI preToolUse envelope carries the command in
+// toolArgs instead; [core/session.ReadInput] reads it
+// from there.
 //
 // # Output
 //
 // On match: a JSON [entity.BlockResponse] with decision
 // "block" and a human-readable reason appended with a
-// constitution suffix. On no match: no output.
+// constitution suffix. For a GitHub Copilot CLI envelope
+// (one with toolArgs) the same reason goes out as an
+// [entity.PermissionResponse] with permissionDecision
+// "deny", the keys Copilot CLI's preToolUse reads. On no
+// match: no output.
 //
 // # Delegation
 //
