@@ -1295,6 +1295,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#give-comment-cleanup-its-own-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Give Comment Cleanup Its Own Agent
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Give Comment Cleanup Its Own Agent">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#it-asks-the-agent-to-work-against-its-grain" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <strong>It asks the agent to work against its grain</strong>:
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#it-splits-the-agents-attention" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <strong>It splits the agent's attention</strong>:
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#it-takes-away-the-agents-trail" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <strong>It takes away the agent's trail</strong>:
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#test-it-on-your-own-repository" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1310,6 +1360,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Limits of the Evidence
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-this-connects" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Where This Connects
       </span>
     </span>
   </a>
@@ -1654,6 +1715,94 @@ as parameterized tests. Enforce architectural boundaries with dependency rules,
 and coding conventions with linters and formatters.</p>
 <p>Tests can also go stale, but they sit inside a verification loop. An agent can
 run them, see the failure, and correct itself.</p>
+<h2 id="give-comment-cleanup-its-own-agent">Give Comment Cleanup Its Own Agent<a class="headerlink" href="#give-comment-cleanup-its-own-agent" title="Permanent link">&para;</a></h2>
+<p>Once you have a comment policy, the obvious move is to write it into
+<code>AGENTS.md</code> (<em>or <code>CLAUDE.md</code></em>) so that every agent follows it while it works.</p>
+<p>I'd <strong>strongly</strong> argue <strong>against</strong> that, for three reasons:</p>
+<h3 id="it-asks-the-agent-to-work-against-its-grain"><strong>It asks the agent to work against its grain</strong>:<a class="headerlink" href="#it-asks-the-agent-to-work-against-its-grain" title="Permanent link">&para;</a></h3>
+<p>Models learned to code from a corpus full of commented code, and commenting is
+part of how they work through a problem. </p>
+<p>Pan et al. found that the models that comment heavily lose the most
+when told not to: up to <code>14.5%</code>. A rule about comment shape pulls the agent
+away from those habits, mid-task, while it should be solving the problem.</p>
+<h3 id="it-splits-the-agents-attention"><strong>It splits the agent's attention</strong>:<a class="headerlink" href="#it-splits-the-agents-attention" title="Permanent link">&para;</a></h3>
+<p>Every rule in an always-loaded file competes with the task. Shaping comments
+becomes a second job running alongside the real one, and the agent spends
+part of its budget policing its own prose instead of the problem.</p>
+<p>The context-file studies above already found that <code>AGENTS.md</code>-style files
+added about <code>20%</code> to cost <strong>without improving task success</strong>.</p>
+<h3 id="it-takes-away-the-agents-trail"><strong>It takes away the agent's trail</strong>:<a class="headerlink" href="#it-takes-away-the-agents-trail" title="Permanent link">&para;</a></h3>
+<p>An agent's comments are partly notes to itself: what it changed, and why. 
+When a test fails, and it has to retrace its steps, those notes are what it
+retraces. Pan et al.'s title puts it well: the model is 
+"<em>talking to itself while coding</em>". Make it strip or compress those notes as it
+goes, and you remove the trail it was planning to follow back.</p>
+<p>Instead, <strong>split the jobs</strong>:</p>
+<ul>
+<li><strong>The implementer</strong>: Solves the problem and comments however it naturally
+  does. Its instructions stay about the task.</li>
+<li><strong>A cleanup agent</strong>: Runs <strong>after</strong> the change is done and the tests pass. It
+  gets one job and a dedicated set of instructions: the delete, move, and keep
+  rules from the previous section, and nothing else.</li>
+</ul>
+<p>A dedicated pass gets things an in-flight rule can't:</p>
+<ul>
+<li><strong>Focus</strong>: Comment quality is the whole task, so it gets the agent's full
+  attention instead of whatever is left over.</li>
+<li><strong>Distance</strong>: The cleanup agent didn't write the comments, so it reads them
+  the way the next agent will: cold, without the context that made them feel
+  necessary.</li>
+<li><strong>A cheap correctness check</strong>: Parse the code before and after with comments
+  discarded; the two must match. If they don't, the agent touched behavior,
+  and the change is rejected.</li>
+<li><strong>A natural cadence</strong>: Run it per change, or periodically over the whole
+  codebase as an audit.</li>
+</ul>
+<p>A starting brief might look like this:</p>
+<div class="language-markdown highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Your only job is the comments in the files in this repository.
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>For each comment:
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="k">*</span><span class="w"> </span>Delete it if a competent reader could rebuild it by reading the code.
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">*</span><span class="w"> </span>If it states a rule the code could enforce (a range, a unit,
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>  an ordering), replace it with a type, assertion, or test.
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="k">*</span><span class="w"> </span>Keep rationale, constraints, business rules, and public
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>  contracts. <span class="gs">**Tighten**</span> them; don't delete them.
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="k">*</span><span class="w"> </span>Never have comments addressed to agents.
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>Report what you deleted, kept, and flagged, with <span class="sb">`file:line`</span> references.
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="gu">## Principles</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="k">*</span><span class="w"> </span>Code comments ought to have been written for information the code <span class="gs">**cannot**</span> 
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>  carry: intent, rationale, invariants, external constraints, non-obvious behavior.
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>  If what comment says can be derived from the code without any surprises,
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>  delete it.
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="k">*</span><span class="w"> </span>Comments must not restate behavior that is apparent from the implementation.
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="k">*</span><span class="w"> </span>For comments that describe a deterministic code shape, create names, types, 
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>  assertions, and tests over descriptive prose.
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="k">*</span><span class="w"> </span>For public APIs, document observable contracts: guarantees, preconditions, 
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>  side effects, failure modes, non-obvious usage requirements.
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="k">*</span><span class="w"> </span>Instead of comments that explain how something works, consider executable
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>  examples. Focus on the "<span class="ge">*why*</span>", not "<span class="ge">*how*</span>".
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="k">*</span><span class="w"> </span>Never invent historical rationale or business requirements.
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="k">*</span><span class="w"> </span>When code, tests, and comments disagree, <span class="gs">**investigate**</span>; do not assume
+</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>  any one of them is correct.
+</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>
+</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>Comments must only clarify what cannot reasonably be inferred, such as:
+</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>
+</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a><span class="k">*</span><span class="w"> </span>business and domain rules
+</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="k">*</span><span class="w"> </span>architectural decisions and trade-offs
+</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a><span class="k">*</span><span class="w"> </span>security, performance, and compatibility constraints
+</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a><span class="k">*</span><span class="w"> </span>intentional deviations from conventional patterns
+</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="k">*</span><span class="w"> </span>reasons a tempting change would be incorrect
+</span><span id="__span-4-38"><a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>
+</span><span id="__span-4-39"><a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>Anything else is dead weight and must be removed.
+</span><span id="__span-4-40"><a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a>
+</span><span id="__span-4-41"><a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a>Comments can become a permission slip to allow hot fixes and suboptimal code
+</span><span id="__span-4-42"><a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a>(<span class="ge">*because they are documented*</span>). These are code smells. When you spot
+</span><span id="__span-4-43"><a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a>one of these, fix the code, remove the smell, and remove the comment.
+</span></code></pre></div>
 <h2 id="test-it-on-your-own-repository">Test It on Your Own Repository<a class="headerlink" href="#test-it-on-your-own-repository" title="Permanent link">&para;</a></h2>
 <p>The published effect changes sign between models, so run the experiment
 yourself.</p>
@@ -1682,7 +1831,7 @@ published result backs that yet.</p>
 <li>violations of domain constraints</li>
 <li>comments left stale by the agent's own changes</li>
 </ul>
-<p>If you want to go even deeper, four additions can cover the gaps in the
+<p>If you want to go even deeper, five additions can cover the gaps in the
 published work:</p>
 <ul>
 <li><strong>A dose axis</strong>: No comments, docstrings only, inline only, why-only, and full
@@ -1694,6 +1843,9 @@ published work:</p>
   see how your harness reacts.</li>
 <li><strong>Per-task, per-model analysis</strong>: Task effects barely correlated across models
   in the SWE-bench ablation, so pooled averages hide most of the signal.</li>
+<li><strong>A role arm</strong>: The same comment rules given to the implementing agent in
+  <code>AGENTS.md</code>, against the same rules given only to a separate cleanup agent
+  after each task. Compare task success, cost, and the comments left behind.</li>
 </ul>
 <h2 id="limits-of-the-evidence">Limits of the Evidence<a class="headerlink" href="#limits-of-the-evidence" title="Permanent link">&para;</a></h2>
 <p>The studies in this area are relatively limited, and most evaluated tasks are
@@ -1715,6 +1867,46 @@ none, and it depends, too.</p>
   cross-file completion. The agent results run the other way. The setups differ
   enough that both can be true.</li>
 </ul>
+<h2 id="where-this-connects">Where This Connects<a class="headerlink" href="#where-this-connects" title="Permanent link">&para;</a></h2>
+<p>This post pulls on several threads from earlier field notes, and it partly
+corrects one of them.</p>
+<ul>
+<li><a href="../2026-04-02-code-structure-as-an-agent-interface/">Code Structure as an Agent Interface</a> is the one it
+  corrects. There, our <code>TestDocComments</code> audit added 308 doc comments in one
+  commit, and we called them "<em>the content that agents and embeddings
+  consume</em>". The research here says a doc comment that restates its signature
+  is noise the agent pays for, and that test is a big part of why <code>ctx</code> has
+  almost as much comment as code. The rest of that post holds up: turning
+  implicit semantics into explicit structure is "<em>encode before you
+  describe</em>" by another name.</li>
+<li><a href="../2026-02-04-skills-that-fight-the-platform/">Skills That Fight the Platform</a> used "<em>add docstrings to
+  every function</em>" as its example of an instruction that fights the agent's
+  built-in defaults. A comment diet in <code>AGENTS.md</code> is the same conflict from
+  the other direction. The lesson carries over: teach the agent what it
+  doesn't know; don't rewrite how it thinks.</li>
+<li><a href="../2026-02-03-the-attention-budget/">The Attention Budget</a> argued for <strong>maximum signal per
+  token</strong>, under its own "<em>Quality over Quantity</em>" heading. A comment that
+  narrates the code is low-signal context the agent rereads every time it
+  opens the file.</li>
+<li><a href="../2026-02-17-context-as-infrastructure/">Context as Infrastructure</a> made the case for structured
+  decision records, because the <em>why</em> is what stops an agent from reversing a
+  decision. A why-comment is the in-code version of that record. When the
+  rationale outgrows a few lines, the comment should point to the record
+  (<em>"See ADR-042"</em>) rather than carry it.</li>
+<li><a href="../2026-02-09-defense-in-depth-securing-ai-agents/">Defense in Depth</a> treated soft instructions as
+  probabilistic, never a security boundary. A "<em>file locked</em>" comment is a
+  soft instruction living in your source, and the stress test above shows how
+  it backfires. If a file must not change, enforce that with permissions or
+  code owners, not prose.</li>
+<li><a href="../2026-02-08-not-everything-is-a-skill/">Not Everything Is a Skill</a> ran documentation drift (<em>godoc and
+  inline comments</em>) as its own read-only agent, apart from feature work. That
+  is the shape of the cleanup agent proposed above.</li>
+</ul>
+<p>If you want the <em>why</em> to have a home outside the code, <code>ctx</code> already ships
+one: <code>ctx decision add</code> requires <code>--context</code>, <code>--rationale</code>, and
+<code>--consequence</code>, so a decision can't be recorded without its reasons. A short
+comment that points at that record ages better than a long one that tries to
+replace it.</p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Macke, Doyle.
