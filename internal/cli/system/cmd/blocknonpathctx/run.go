@@ -74,10 +74,17 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	}
 
 	if reason != "" {
-		resp := entity.BlockResponse{
-			Decision: hook.DecisionBlock,
-			Reason: reason + token.NewlineLF + token.NewlineLF +
-				desc.Text(text.DescKeyBlockConstitutionSuffix),
+		reason += token.NewlineLF + token.NewlineLF +
+			desc.Text(text.DescKeyBlockConstitutionSuffix)
+		var resp any = entity.BlockResponse{
+			Decision: hook.DecisionBlock, Reason: reason,
+		}
+		// toolArgs marks a GitHub Copilot CLI tool event, which reads
+		// its own keys.
+		if len(input.ToolArgs) > 0 {
+			resp = entity.PermissionResponse{
+				Decision: hook.DecisionDeny, Reason: reason,
+			}
 		}
 		data, marshalErr := json.Marshal(resp)
 		if marshalErr != nil {

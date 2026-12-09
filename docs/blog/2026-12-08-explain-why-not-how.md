@@ -406,6 +406,108 @@ and coding conventions with linters and formatters.
 Tests can also go stale, but they sit inside a verification loop. An agent can
 run them, see the failure, and correct itself.
 
+## Give Comment Cleanup Its Own Agent
+
+Once you have a comment policy, the obvious move is to write it into
+`AGENTS.md` (*or `CLAUDE.md`*) so that every agent follows it while it works.
+
+I'd **strongly** argue **against** that, for three reasons:
+
+### **It asks the agent to work against its grain**: 
+
+Models learned to code from a corpus full of commented code, and commenting is
+part of how they work through a problem. 
+
+Pan et al. found that the models that comment heavily lose the most
+when told not to: up to `14.5%`. A rule about comment shape pulls the agent
+away from those habits, mid-task, while it should be solving the problem.
+
+### **It splits the agent's attention**: 
+
+Every rule in an always-loaded file competes with the task. Shaping comments
+becomes a second job running alongside the real one, and the agent spends
+part of its budget policing its own prose instead of the problem.
+
+The context-file studies above already found that `AGENTS.md`-style files
+added about `20%` to cost **without improving task success**.
+
+### **It takes away the agent's trail**: 
+
+An agent's comments are partly notes to itself: what it changed, and why. 
+When a test fails, and it has to retrace its steps, those notes are what it
+retraces. Pan et al.'s title puts it well: the model is 
+"*talking to itself while coding*". Make it strip or compress those notes as it
+goes, and you remove the trail it was planning to follow back.
+
+Instead, **split the jobs**:
+
+* **The implementer**: Solves the problem and comments however it naturally
+  does. Its instructions stay about the task.
+* **A cleanup agent**: Runs **after** the change is done and the tests pass. It
+  gets one job and a dedicated set of instructions: the delete, move, and keep
+  rules from the previous section, and nothing else.
+
+A dedicated pass gets things an in-flight rule can't:
+
+* **Focus**: Comment quality is the whole task, so it gets the agent's full
+  attention instead of whatever is left over.
+* **Distance**: The cleanup agent didn't write the comments, so it reads them
+  the way the next agent will: cold, without the context that made them feel
+  necessary.
+* **A cheap correctness check**: Parse the code before and after with comments
+  discarded; the two must match. If they don't, the agent touched behavior,
+  and the change is rejected.
+* **A natural cadence**: Run it per change, or periodically over the whole
+  codebase as an audit.
+
+A starting brief might look like this:
+
+```markdown
+Your only job is the comments in the files in this repository.
+
+For each comment:
+
+* Delete it if a competent reader could rebuild it by reading the code.
+* If it states a rule the code could enforce (a range, a unit,
+  an ordering), replace it with a type, assertion, or test.
+* Keep rationale, constraints, business rules, and public
+  contracts. **Tighten** them; don't delete them.
+* Never have comments addressed to agents.
+
+Report what you deleted, kept, and flagged, with `file:line` references.
+
+## Principles
+
+* Code comments ought to have been written for information the code **cannot** 
+  carry: intent, rationale, invariants, external constraints, non-obvious behavior.
+  If what comment says can be derived from the code without any surprises,
+  delete it.
+* Comments must not restate behavior that is apparent from the implementation.
+* For comments that describe a deterministic code shape, create names, types, 
+  assertions, and tests over descriptive prose.
+* For public APIs, document observable contracts: guarantees, preconditions, 
+  side effects, failure modes, non-obvious usage requirements.
+* Instead of comments that explain how something works, consider executable
+  examples. Focus on the "*why*", not "*how*".
+* Never invent historical rationale or business requirements.
+* When code, tests, and comments disagree, **investigate**; do not assume
+  any one of them is correct.
+
+Comments must only clarify what cannot reasonably be inferred, such as:
+
+* business and domain rules
+* architectural decisions and trade-offs
+* security, performance, and compatibility constraints
+* intentional deviations from conventional patterns
+* reasons a tempting change would be incorrect
+
+Anything else is dead weight and must be removed.
+
+Comments can become a permission slip to allow hot fixes and suboptimal code
+(*because they are documented*). These are code smells. When you spot
+one of these, fix the code, remove the smell, and remove the comment.
+```
+
 ## Test It on Your Own Repository
 
 The published effect changes sign between models, so run the experiment
@@ -439,7 +541,7 @@ Then, measure the following:
 * violations of domain constraints
 * comments left stale by the agent's own changes
 
-If you want to go even deeper, four additions can cover the gaps in the
+If you want to go even deeper, five additions can cover the gaps in the
 published work:
 
 * **A dose axis**: No comments, docstrings only, inline only, why-only, and full
@@ -451,6 +553,9 @@ published work:
   see how your harness reacts.
 * **Per-task, per-model analysis**: Task effects barely correlated across models
   in the SWE-bench ablation, so pooled averages hide most of the signal.
+* **A role arm**: The same comment rules given to the implementing agent in
+  `AGENTS.md`, against the same rules given only to a separate cleanup agent
+  after each task. Compare task success, cost, and the comments left behind.
 
 ## Limits of the Evidence
 
@@ -475,6 +580,48 @@ Also, for older and smaller models, there are conflicting results:
   low absolute rates, and the Inside Out results point the same way for
   cross-file completion. The agent results run the other way. The setups differ
   enough that both can be true.
+
+## Where This Connects
+
+This post pulls on several threads from earlier field notes, and it partly
+corrects one of them.
+
+* [Code Structure as an Agent Interface][structure-post] is the one it
+  corrects. There, our `TestDocComments` audit added 308 doc comments in one
+  commit, and we called them "*the content that agents and embeddings
+  consume*". The research here says a doc comment that restates its signature
+  is noise the agent pays for, and that test is a big part of why `ctx` has
+  almost as much comment as code. The rest of that post holds up: turning
+  implicit semantics into explicit structure is "*encode before you
+  describe*" by another name.
+* [Skills That Fight the Platform][platform-post] used "*add docstrings to
+  every function*" as its example of an instruction that fights the agent's
+  built-in defaults. A comment diet in `AGENTS.md` is the same conflict from
+  the other direction. The lesson carries over: teach the agent what it
+  doesn't know; don't rewrite how it thinks.
+* [The Attention Budget][attention-post] argued for **maximum signal per
+  token**, under its own "*Quality over Quantity*" heading. A comment that
+  narrates the code is low-signal context the agent rereads every time it
+  opens the file.
+* [Context as Infrastructure][infra-post] made the case for structured
+  decision records, because the *why* is what stops an agent from reversing a
+  decision. A why-comment is the in-code version of that record. When the
+  rationale outgrows a few lines, the comment should point to the record
+  (*"See ADR-042"*) rather than carry it.
+* [Defense in Depth][defense-post] treated soft instructions as
+  probabilistic, never a security boundary. A "*file locked*" comment is a
+  soft instruction living in your source, and the stress test above shows how
+  it backfires. If a file must not change, enforce that with permissions or
+  code owners, not prose.
+* [Not Everything Is a Skill][audit-post] ran documentation drift (*godoc and
+  inline comments*) as its own read-only agent, apart from feature work. That
+  is the shape of the cleanup agent proposed above.
+
+If you want the *why* to have a home outside the code, `ctx` already ships
+one: `ctx decision add` requires `--context`, `--rationale`, and
+`--consequence`, so a decision can't be recorded without its reasons. A short
+comment that points at that record ages better than a long one that tries to
+replace it.
 
 ## References
 
@@ -530,4 +677,10 @@ Also, for older and smaller models, there are conflicting results:
 documenting what we learn building persistent context infrastructure
 for AI coding sessions.*
 
+[structure-post]: 2026-04-02-code-structure-as-an-agent-interface.md
+[platform-post]: 2026-02-04-skills-that-fight-the-platform.md
+[attention-post]: 2026-02-03-the-attention-budget.md
+[infra-post]: 2026-02-17-context-as-infrastructure.md
+[defense-post]: 2026-02-09-defense-in-depth-securing-ai-agents.md
+[audit-post]: 2026-02-08-not-everything-is-a-skill.md
 [blog]: index.md
