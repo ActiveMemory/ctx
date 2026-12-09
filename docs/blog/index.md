@@ -25,7 +25,7 @@ auto-memory to `.context/`.
 
 ## Field Notes
 
-### [Explain Why, Not How: What the Research Says About Code Comments and AI Agents](2026-12-08-explain-why-not-how.md)
+### [Explain Why, Not How: How Your Minions Consume Comments](2026-12-08-explain-why-not-how.md)
 
 *December 8, 2026*: Coding agents read your comments too, and what a
 comment says matters far more than how many there are. Correct "why"
