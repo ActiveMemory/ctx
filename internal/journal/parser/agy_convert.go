@@ -212,6 +212,33 @@ func resolveSessionID(path string) string {
 	return filepath.Base(idDir)
 }
 
+// agySubagents returns the IDs of the subagent conversations started
+// by the conversations in brain: the file stems under each
+// <id>/.system_generated/subagents/. Antigravity marks a subagent
+// conversation nowhere else. A conversation without that directory,
+// or whose directory cannot be read, records none.
+//
+// Parameters:
+//   - brain: the brain directory
+//   - entries: its directory entries
+//
+// Returns:
+//   - map[string]bool: subagent conversation IDs; never nil
+func agySubagents(brain string, entries []os.DirEntry) map[string]bool {
+	ids := make(map[string]bool)
+	for _, entry := range entries {
+		records, _ := os.ReadDir(filepath.Join(
+			brain, entry.Name(), cfgAgy.DirSystemGenerated,
+			cfgAgy.DirSubagents,
+		))
+		for _, record := range records {
+			name := record.Name()
+			ids[strings.TrimSuffix(name, filepath.Ext(name))] = true
+		}
+	}
+	return ids
+}
+
 // findHistoryFile locates the history.jsonl that maps a transcript's
 // conversation to its workspace: the one in the antigravity-cli
 // directory that holds the transcript's brain/, else the one under the

@@ -72,13 +72,14 @@ Today, `ctx` has no `agy` / `antigravity` integration: `ctx setup agy` is unknow
      - `PLANNER_RESPONSE` → assistant `entity.Message` (`Text` from `content`, `Thinking` from `thinking`, `ToolUses` from `tool_calls`)
      - Every other step type is skipped. Antigravity logs hook-injected `systemMessage` steps (the only kind ctx injects) as type `SYSTEM_MESSAGE` with source `SYSTEM_SDK`, so ctx's own injected context never becomes a user turn.
    - Resolves session `CWD` from `~/.gemini/antigravity-cli/history.jsonl`, the CLI's prompt history (one record per prompt typed in an interactive session). Keys: `conversationId` (the `brain/<conversation-id>` directory name; absent on some records), `workspace` (plain absolute path), `display`, `timestamp` (Unix ms), optional `type`. The last record for a conversation wins, and `Project` is the workspace's base name. The file has no title. Key names checked against an `agy` 1.5.25 install. The parser decodes the file once and reuses it while its size and modification time are unchanged.
-   - Conversations with no `history.jsonl` record (subagent conversations, `agy --print`/ACP runs, older conversations no longer in the file) get an empty `CWD`. Project-scoped `ctx journal import` skips them; `--all-projects` imports them without a project.
+   - Subagent conversations are skipped, as Claude Code's subagent transcripts are. Antigravity marks them only in the conversation that started them, as `brain/<parent-id>/.system_generated/subagents/<conversation-id>.json`, so `AgyTranscripts()` leaves out every conversation whose ID is the stem of such a file, at any depth: `ctx journal import` (with or without `--all-projects`), `ctx journal source`, MCP session recall and the `check-journal` count never see them. They have no `history.jsonl` record of their own.
+   - The other conversations with no `history.jsonl` record (`agy --print`/ACP runs, older conversations no longer in the file) have no parent to take a workspace from, so they get an empty `CWD` and no `Project`. Project-scoped `ctx journal import` skips them; `--all-projects` imports them without a project.
    - A read that stops early (an I/O error, or a line longer than the scanner's 4 MiB limit) is logged to stderr with the file's path: in a transcript during detection, or in `history.jsonl`. A `history.jsonl` that exists but cannot be opened is logged once per file version; a missing one is not logged.
    - Accepts only the canonical `brain/<conversation-id>/.system_generated/logs/transcript.jsonl` and takes the session ID from its `<conversation-id>` directory. `transcript_full.jsonl`, the `logs/chunks/transcript/` and `logs/chunks/transcript_full/` copies, and any other `.jsonl` under `brain/` are skipped: they duplicate the canonical transcript, and their file names are not conversation IDs. Malformed/partial trailing JSONL lines are skipped (live-transcript tolerance).
 2. **Discovery & Registration**:
-   - Registers `NewAgy()` in `registeredParsers` (`internal/journal/parser/parser.go`). `findSessionsWithFilter` (`internal/journal/parser/query.go`) parses, with the Antigravity parser only, the canonical transcripts `AgyTranscripts()` lists: one `brain/<conversation-id>/.system_generated/logs/transcript.jsonl` per conversation directory under `AgySessionDirs()`, found with one directory read and one stat per conversation. The `brain/` tree is not walked, so no other parser sees its Markdown artifacts or transcript copies. A `brain/` that cannot be read, or a transcript that fails to parse, is logged to stderr with its path.
+   - Registers `NewAgy()` in `registeredParsers` (`internal/journal/parser/parser.go`). `findSessionsWithFilter` (`internal/journal/parser/query.go`) parses, with the Antigravity parser only, the canonical transcripts `AgyTranscripts()` lists: one `brain/<conversation-id>/.system_generated/logs/transcript.jsonl` per conversation directory under `AgySessionDirs()`, found with one read of `brain/`, and per conversation one read of its `.system_generated/subagents/` and one stat. Subagent conversations are left out (see above). The `brain/` tree is not walked, so no other parser sees its Markdown artifacts or transcript copies. A `brain/` that cannot be read, or a transcript that fails to parse, is logged to stderr with its path.
    - Fixture-backed unit tests in `internal/journal/parser/agy_test.go`.
-   - `ctx system check-journal` adds the conversations whose canonical `transcript.jsonl` (from `AgyTranscripts()`) is newer than the newest journal entry to its unimported count (one stat per conversation, no recursive walk of `brain/`), and no longer stays silent when only the Antigravity brain directory exists.
+   - `ctx system check-journal` adds the conversations whose canonical `transcript.jsonl` (from `AgyTranscripts()`) is newer than the newest journal entry to its unimported count (per conversation, one read of its `.system_generated/subagents/` and two stats; no recursive walk of `brain/`), and no longer stays silent when only the Antigravity brain directory exists.
 
 ### Non-Goals
 
@@ -174,8 +175,10 @@ the Electron version):
   the app's language server, and the public hooks reference at
   https://antigravity.google/docs/hooks (the page carries no version).
 - `history.jsonl`, `transcript.jsonl` and the
-  `brain/<conversation-id>/` layout: key names and directory structure
-  of a local `agy` install.
+  `brain/<conversation-id>/` layout, including the
+  `.system_generated/subagents/<conversation-id>.json` records (each
+  stem names a conversation under `brain/`): key names and directory
+  structure of a local `agy` install.
 - Plugin commands and layout: `agy --help` and `agy plugin --help`
   (`validate [--strict] [--json]`, `install`), the folder of an
   installed plugin under `~/.gemini/config/plugins/`, and the CLI's

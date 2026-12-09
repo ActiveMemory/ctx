@@ -47,9 +47,10 @@ func AgySessionDirs() []string {
 // AgyTranscripts returns the canonical transcript of every Antigravity
 // conversation under [AgySessionDirs]:
 // `<id>/.system_generated/logs/transcript.jsonl`, one per conversation
-// directory. The rest of the brain tree (Markdown artifacts, transcript
-// copies) is never listed. A brain directory that cannot be read is
-// logged and skipped.
+// directory. Subagent conversations (see agySubagents) are skipped, as
+// Claude Code's subagent transcripts are. The rest of the brain tree
+// (Markdown artifacts, transcript copies) is never listed. A brain
+// directory that cannot be read is logged and skipped.
 //
 // Returns:
 //   - []string: transcript paths, or nil when there are none
@@ -61,7 +62,11 @@ func AgyTranscripts() []string {
 			logWarn.Warn(cfgWarn.JournalScanDir, brain, readErr)
 			continue
 		}
+		subagents := agySubagents(brain, entries)
 		for _, entry := range entries {
+			if subagents[entry.Name()] {
+				continue
+			}
 			path := filepath.Join(
 				brain, entry.Name(), cfgAgy.DirSystemGenerated,
 				cfgAgy.DirLogs, cfgAgy.FileTranscriptJSONL,

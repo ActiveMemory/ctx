@@ -131,6 +131,10 @@ const (
 	DirSystemGenerated = ".system_generated"
 	// DirLogs is the logs directory under [DirSystemGenerated].
 	DirLogs = "logs"
+	// DirSubagents is the directory under [DirSystemGenerated] where
+	// a conversation records each subagent conversation it starts, as
+	// <conversation-id>.json.
+	DirSubagents = "subagents"
 	// FileTranscriptJSONL is the session transcript filename.
 	FileTranscriptJSONL = "transcript.jsonl"
 	// EmptyJSON is the empty JSON object representation.
