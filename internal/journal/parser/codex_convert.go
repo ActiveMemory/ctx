@@ -24,10 +24,16 @@ import (
 // Parameters:
 //   - s: session being built
 //   - raw: decoded line envelope
-func (p *Codex) applyLine(s *entity.Session, raw codexRawLine) {
+//
+// Returns:
+//   - bool: true if the line is the rollout's own session_meta and
+//     names a sub-agent thread, so the rollout yields no session
+func (p *Codex) applyLine(s *entity.Session, raw codexRawLine) bool {
 	switch raw.Type {
 	case cfgCodex.LineTypeSessionMeta:
-		p.applyMeta(s, raw.Payload)
+		if p.applyMeta(s, raw.Payload) {
+			return true
+		}
 	case cfgCodex.LineTypeTurnContext:
 		var tc codexRawTurnContext
 		if unmarshalErr := json.Unmarshal(
@@ -42,24 +48,39 @@ func (p *Codex) applyLine(s *entity.Session, raw codexRawLine) {
 	}
 
 	if raw.Timestamp.IsZero() {
-		return
+		return false
 	}
 	if s.StartTime.IsZero() {
 		s.StartTime = raw.Timestamp
 	}
 	s.EndTime = raw.Timestamp
+	return false
 }
 
 // applyMeta seeds session identity and context from a session_meta
-// payload.
+// payload. Only the first meta that names a session applies: a
+// forked or sub-agent rollout writes its own meta first, then copies
+// the parent's history, the parent's meta included, so a later meta
+// describes another session.
 //
 // Parameters:
 //   - s: session being built
 //   - payload: raw session_meta payload
-func (p *Codex) applyMeta(s *entity.Session, payload json.RawMessage) {
+//
+// Returns:
+//   - bool: true if this first meta names a sub-agent thread
+func (p *Codex) applyMeta(s *entity.Session, payload json.RawMessage) bool {
+	if s.ID != "" {
+		return false
+	}
 	var meta codexRawSessionMeta
 	if unmarshalErr := json.Unmarshal(payload, &meta); unmarshalErr != nil {
-		return
+		return false
+	}
+	var src codexRawSource
+	if srcErr := json.Unmarshal(meta.Source, &src); srcErr == nil &&
+		src.Subagent != nil {
+		return true
 	}
 
 	s.ID = codexSessionID(meta)
@@ -74,6 +95,7 @@ func (p *Codex) applyMeta(s *entity.Session, payload json.RawMessage) {
 	if !meta.Timestamp.IsZero() {
 		s.StartTime = meta.Timestamp
 	}
+	return false
 }
 
 // applyEvent folds an event_msg payload into the session. Only

@@ -706,7 +706,7 @@ func TestImport_CaseOnlyRename(t *testing.T) {
 // keeps its old name, or is skipped when it has no entry yet, so
 // neither write nor rename replaces an entry.
 func TestImport_SameNameInOneBatch(t *testing.T) {
-	const old = "2026-01-15-old-name-samename.md"
+	const old = "2026-01-15-old-name-fix-auth.md"
 	setup := func(t *testing.T) (
 		dir string, fresh, renamed *entity.Session, target string,
 	) {
@@ -716,10 +716,11 @@ func TestImport_SameNameInOneBatch(t *testing.T) {
 		renamedSrc := filepath.Join(dir, "renamed.jsonl")
 		writeSource(t, freshSrc, "x\n")
 		writeSource(t, renamedSrc, "y\n")
-		// The IDs share their first eight characters, so both sessions
-		// get the same short ID and the same file name.
-		fresh = buildSession(t, "samename-fresh", freshSrc)
-		renamed = buildSession(t, "samename-renamed", renamedSrc)
+		// The IDs differ only in a character a file name cannot hold,
+		// so both sessions get the same file name, and the full-ID
+		// name a taken short name falls back to is the same too.
+		fresh = buildSession(t, "fix:auth", freshSrc)
+		renamed = buildSession(t, "fix/auth", renamedSrc)
 		target = planOnce(fresh, dir, emptyState()).Filename
 		writeEntries(t, dir, old)
 		return dir, fresh, renamed, target
@@ -782,14 +783,15 @@ func TestImport_NameHeldByEarlierImport(t *testing.T) {
 	lateSrc := filepath.Join(dir, "late.jsonl")
 	writeSource(t, heldSrc, "x\n")
 	writeSource(t, lateSrc, "y\n")
-	// The IDs share their first eight characters, so both sessions
-	// get the same short ID and the same file name.
-	held := buildSession(t, "samename-held", heldSrc)
-	late := buildSession(t, "samename-late", lateSrc)
+	// The IDs differ only in a character a file name cannot hold,
+	// so both sessions get the same file name, and the full-ID
+	// name a taken short name falls back to is the same too.
+	held := buildSession(t, "fix:auth", heldSrc)
+	late := buildSession(t, "fix/auth", lateSrc)
 	name := planOnce(held, dir, emptyState()).Filename
 	if err := os.WriteFile(
 		filepath.Join(dir, name),
-		[]byte("---\nsession_id: \"samename-held\"\n---\n\n# held\n"),
+		[]byte("---\nsession_id: \"fix:auth\"\n---\n\n# held\n"),
 		fs.PermFile,
 	); err != nil {
 		t.Fatal(err)
@@ -822,5 +824,101 @@ func TestImport_NameHeldByEarlierImport(t *testing.T) {
 					"against another session's entry")
 			}
 		})
+	}
+}
+
+func TestImport_SwitchKeepsStalePartsOfEditedEntry(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "own.jsonl")
+	mtime, size := writeSource(t, src, "line one\n")
+	s := buildSession(t, "sess-s", src)
+
+	st := &state.State{
+		Version:  state.CurrentVersion,
+		Entries:  map[string]state.File{},
+		Sessions: map[string]state.Source{},
+	}
+	fa := planOnce(s, dir, st)
+
+	// The entry was rendered in two parts from another transcript, and
+	// a human has since edited part 1. Part 2 is as ctx wrote it.
+	if err := os.WriteFile(
+		fa.Path, []byte("HAND EDITED body"), fs.PermFile,
+	); err != nil {
+		t.Fatal(err)
+	}
+	st.Entries[fa.Filename] = state.File{
+		RenderHash: state.HashRender("original body"),
+	}
+	part2 := fa.BaseName + "-p2.md"
+	if err := os.WriteFile(
+		filepath.Join(dir, part2), []byte("part two"), fs.PermFile,
+	); err != nil {
+		t.Fatal(err)
+	}
+	st.Entries[part2] = state.File{RenderHash: state.HashRender("part two")}
+	st.Sessions["sess-s"] = state.Source{
+		SourceFile:  filepath.Join(dir, "sub.jsonl"),
+		SourceMtime: mtime, SourceSize: size,
+	}
+
+	// The edited entry is left as it is, so its part 2 stays too.
+	p := Import(
+		[]*entity.Session{s}, dir, emptyIndex(), st, keepOpts(), false,
+	)
+	if len(p.Actions) != 1 || p.Actions[0].Action != entity.ActionForeignEdit {
+		t.Errorf("plan = %+v, want only ActionForeignEdit", p.Actions)
+	}
+}
+
+// TestImport_SameNameSessionsGetDistinctEntries: two sessions with the
+// same date, first prompt and ID prefix (parallel `codex exec` runs;
+// Codex IDs are time-ordered UUIDv7) map to one short name. A session
+// whose short name is taken, earlier in the batch or by an indexed
+// entry of another session, is named with its full ID instead.
+func TestImport_SameNameSessionsGetDistinctEntries(t *testing.T) {
+	dir := t.TempDir()
+	src := dir + "/rollout.jsonl"
+	writeSource(t, src, "line one\n")
+	a := buildSession(t, "019a0000-1111-7000-8000-000000000001", src)
+	b := buildSession(t, "019a0000-4444-7000-8000-000000000004", src)
+	st := &state.State{
+		Version:  state.CurrentVersion,
+		Entries:  map[string]state.File{},
+		Sessions: map[string]state.Source{},
+	}
+	names := func(p entity.ImportPlan) []string {
+		var got []string
+		for _, fa := range p.Actions {
+			got = append(got, fa.Filename)
+		}
+		return got
+	}
+
+	p := Import(
+		[]*entity.Session{a, b}, dir, emptyIndex(), st, keepOpts(), false,
+	)
+	got := names(p)
+	short, long := got[0], got[1]
+	if short == long || !strings.HasSuffix(long, "-"+b.ID+".md") ||
+		strings.Contains(short, a.ID) {
+		t.Fatalf("names = %v, want a short name and b's full-ID name", got)
+	}
+
+	// Once both entries exist, the order of the batch changes nothing.
+	idx := map[string]string{a.ID: short, b.ID: long}
+	p = Import([]*entity.Session{b, a}, dir, idx, st, keepOpts(), false)
+	if got = names(p); got[0] != long || got[1] != short ||
+		len(p.RenameOps) != 0 {
+		t.Errorf("names = %v, renames = %v, want [%s %s] and none",
+			got, p.RenameOps, long, short)
+	}
+
+	// An entry of b's holding the short name (an import without this
+	// check wrote b over a's entry) moves a to its full-ID name.
+	idx = map[string]string{b.ID: short}
+	p = Import([]*entity.Session{a}, dir, idx, st, keepOpts(), false)
+	if got = names(p); !strings.HasSuffix(got[0], "-"+a.ID+".md") {
+		t.Errorf("names = %v, want a's full-ID name", got)
 	}
 }

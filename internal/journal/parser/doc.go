@@ -28,6 +28,10 @@
 //     outputs), `event_msg` lines (token counts, UI mirrors), and
 //     `turn_context` lines (model). Codex-injected developer and
 //     `<environment_context>`-style user items are filtered out.
+//     A forked or sub-agent rollout copies its parent's history,
+//     the parent's `session_meta` included, after its own; the
+//     first `session_meta` names the session. Sub-agent rollouts
+//     are skipped, as are Claude Code `subagents/` transcripts.
 //   - **Antigravity** writes session transcripts under
 //     `~/.gemini/antigravity-cli/brain/<id>/`
 //     `.system_generated/logs/transcript.jsonl`

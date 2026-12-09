@@ -31,7 +31,10 @@
 //     MaxMessagesPerPart from the journal config.
 //  3. Resolves a title-based slug by checking the
 //     existing file for a frontmatter title, falling
-//     back to slug generation.
+//     back to slug generation. A filename another
+//     session already holds (in the index or earlier
+//     in the batch) takes the full session ID instead
+//     of its short prefix.
 //  4. Detects renames when an old slug differs from
 //     the new one, recording a RenameOp. The rename is
 //     applied later, so step 5 judges each part by the
@@ -45,10 +48,13 @@
 //     shrank, a rewrite), ActionForeignEdit when a
 //     changed source meets an entry edited outside ctx,
 //     or ActionSkip otherwise.
+//  6. After a switch to another source transcript,
+//     plans ActionRemove for parts past the new part
+//     count that ctx still owns (RemoveCount).
 //
 // The result is an ImportPlan containing all FileAction
 // items, RenameOps, and counters (NewCount, GrownCount,
-// LockedCount, RegenCount, SkipCount).
+// LockedCount, RegenCount, SkipCount, RemoveCount).
 //
 // # Rename Function
 //

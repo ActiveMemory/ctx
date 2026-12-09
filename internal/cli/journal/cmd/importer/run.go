@@ -141,7 +141,8 @@ func Run(cmd *cobra.Command, args []string, opts entity.ImportOpts) error {
 		writeRecall.ImportSummary(
 			cmd, len(importPlan.RenameOps), importPlan.NewCount,
 			importPlan.GrownCount, importPlan.RegenCount,
-			importPlan.SkipCount, importPlan.LockedCount, true,
+			importPlan.SkipCount, importPlan.LockedCount,
+			importPlan.RemoveCount, true,
 		)
 		return nil
 	}
