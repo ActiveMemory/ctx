@@ -2231,6 +2231,27 @@ that won't produce learnings or decisions worth capturing.</p>
 </table>
 <p>Pause is <strong>session-scoped</strong>: It only affects the current session.
 Other sessions (same project, different terminal) are unaffected.</p>
+<p><code>ctx hook pause</code>, run from the agent's shell, takes the session ID
+from the variable the tool sets there, the first one set of
+<code>OPENCODE_SESSION_ID</code> (OpenCode 2), <code>CLAUDE_CODE_SESSION_ID</code>,
+<code>CODEX_THREAD_ID</code> and <code>PI_SESSION_ID</code>. GitHub Copilot CLI sets none:
+pause and resume there with <code>--session-id &lt;ID&gt;</code> (<code>/session</code> shows the
+ID), which <code>/ctx-pause</code> asks you for. OpenCode 1 sends ctx no session
+ID at all, so its hooks read <code>unknown</code> and one pause covers every
+OpenCode 1 session in the project.</p>
+<p>A tool started from another tool's shell (Codex run from a Claude Code
+command, Pi run from Codex, OpenCode 1 run from either) inherits that
+tool's variable, and the bare command can then pause the outer
+session. Both commands print the session they acted on. In that case
+pass the inner session with <code>--session-id</code>, to pause and to resume:
+the value of <code>CLAUDE_CODE_SESSION_ID</code>, <code>CODEX_THREAD_ID</code> or
+<code>PI_SESSION_ID</code>, and for OpenCode 1 <code>ctx hook pause --session-id
+unknown</code> and <code>ctx hook resume --session-id unknown</code>. OpenCode 2's
+variable comes first, so it needs no flag.</p>
+<p>The <code>/ctx-pause</code> an older <code>ctx setup copilot-cli</code> deployed runs a bare
+<code>ctx hook pause</code>, which pauses no Copilot CLI session: after upgrading
+<code>ctx</code>, rerun <code>ctx setup copilot-cli --write</code> to refresh the skills
+under <code>.github/skills/</code>.</p>
 <h2 id="what-gets-paused">What Gets Paused<a class="headerlink" href="#what-gets-paused" title="Permanent link">&para;</a></h2>
 <p>All nudge and reminder hooks go silent:</p>
 <ul>

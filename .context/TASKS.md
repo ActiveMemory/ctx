@@ -311,6 +311,8 @@ These have priority because other knowledge ingestion projects depend on them.
   guard
   left out of scope. Spec: specs/unknown-subcommand-relay-generalization.md.
 
+- [ ] Copilot CLI tool hooks see no tool input: the camelCase `preToolUse`/`postToolUse` events that `ctx setup copilot-cli` writes send `toolName` and `toolArgs` instead of `tool_input`, so `HookInput.ToolInput` stays empty and `block-non-path-ctx`, `qa-reminder` and `post-commit` (matcher `bash`) return early there; the security block never fires in Copilot CLI. Decode `toolArgs` into `ToolInput` in `session.ReadInput` when `tool_input` is absent (GitHub types it `unknown`: accept an object or a JSON-encoded string), and give `block-non-path-ctx` the deny output Copilot CLI's `preToolUse` reads (`permissionDecision: "deny"` with `permissionDecisionReason`) in place of `{"decision":"block"}`. Output shapes too: Copilot CLI's `preToolUse` reads only `permissionDecision`, `permissionDecisionReason` and `modifiedArgs`, so the `hookSpecificOutput.additionalContext` that `context-load-gate` prints (it runs once per Copilot CLI session now that `sessionId` is read) never reaches the agent, while the gate still consumes its marker and logs and relays a "context loaded" event; send that content through `sessionStart` or `postToolUse` `additionalContext`, which Copilot CLI reads. Spec: `specs/fix-copilot-cli-session-id.md` (Problem A, Non-Goals) #priority:high #branch:fix/copilot-cli-session-id #added:2026-12-09-090143
+
 ## Important
 
 Important things that agent (or human) yeeted to the future.

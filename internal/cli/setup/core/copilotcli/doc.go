@@ -17,25 +17,24 @@
 //
 // # Public Surface
 //
-//   - **[DeployHooks](projectRoot)**: the single
-//     public entry point called from the setup
-//     command. Orchestrates every artifact below.
+//   - **[Deploy]**: the single public entry point
+//     called from the setup command. Orchestrates
+//     every artifact below.
 //
 // # What Gets Deployed
 //
 //   - **`.github/hooks/ctx-hooks.json`**: the hook
 //     manifest declaring which `ctx system` command
 //     fires on each lifecycle event (sessionStart,
-//     preToolUse, postToolUse, sessionEnd). Skipped
-//     if a non-ctx version already exists. Commands
+//     preToolUse, postToolUse, sessionEnd). Commands
 //     run with a repo-root cwd; no wrapper scripts
 //     are shipped.
-//   - **`.github/copilot/skills/`**: the same skills
+//   - **`.github/skills/`**: the same skills
 //     ctx ships under
 //     `internal/assets/integrations/copilot-cli/skills/`.
-//   - **`.github/copilot/agents/`**: agent definitions.
-//   - **`.github/copilot/INSTRUCTIONS.md`**: the
-//     persistent rules Copilot CLI loads on every
+//   - **`.github/agents/ctx.md`**: the agent definition.
+//   - **`.github/instructions/context.instructions.md`**:
+//     the persistent rules Copilot CLI loads on every
 //     prompt.
 //   - **MCP config**: for Copilot CLI's MCP client so
 //     `ctx mcp` is available.
@@ -44,10 +43,10 @@
 //
 // Each deployment helper checks for an existing
 // destination before writing; a present file is left
-// alone (preserving user edits) unless the user passes
-// `--force`. Skill files are stamped with a content
-// hash so `ctx doctor` can detect drift between
-// shipped and installed versions.
+// alone (preserving user edits). Skills are the
+// exception: a SKILL.md that differs from the shipped
+// copy is refreshed, so rerunning setup after an
+// upgrade brings the skills up to date.
 //
 // # Concurrency
 //

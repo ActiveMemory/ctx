@@ -13,6 +13,9 @@ import "encoding/json"
 //
 // Fields:
 //   - SessionID: Claude Code session identifier
+//   - SessionIDCamel: Session identifier under the camelCase key that
+//     GitHub Copilot CLI's camelCase hook events send; session.ReadInput
+//     copies it into SessionID when session_id is absent
 //   - ToolInput: Tool-specific fields from the invocation
 //   - ToolArgs: Raw tool arguments of a GitHub Copilot CLI camelCase
 //     tool event (preToolUse, postToolUse), which sends toolArgs where
@@ -22,10 +25,11 @@ import "encoding/json"
 //     tool-triggered hooks). Lets prompt-driven hooks recognize when the
 //     current prompt is itself a ctx ceremony command.
 type HookInput struct {
-	SessionID string          `json:"session_id"`
-	ToolInput ToolInput       `json:"tool_input"`
-	ToolArgs  json.RawMessage `json:"toolArgs"`
-	Prompt    string          `json:"prompt"`
+	SessionID      string          `json:"session_id"`
+	SessionIDCamel string          `json:"sessionId"`
+	ToolInput      ToolInput       `json:"tool_input"`
+	ToolArgs       json.RawMessage `json:"toolArgs"`
+	Prompt         string          `json:"prompt"`
 }
 
 // ToolInput contains the tool-specific fields from a Claude Code hook

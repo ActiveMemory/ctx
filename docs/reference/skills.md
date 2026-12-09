@@ -206,10 +206,10 @@ conventions: into `.context/` files.
 
 ### `/ctx-task-add`
 
-Add an actionable task with optional priority and phase section.
+Add an actionable task to a phase section, with optional priority.
 
-**Wraps**: `ctx task add "description" [--priority high|medium|low]
---session-id ID --branch BR --commit HASH`
+**Wraps**: `ctx task add "description" --section "Phase N"
+[--priority high|medium|low] --session-id ID --branch BR --commit HASH`
 
 **See also**: [Tracking Work Across Sessions](../recipes/task-management.md)
 
@@ -794,7 +794,8 @@ Pause all context nudge and reminder hooks for the current session.
 Security hooks still fire. Use for quick investigations or tasks that
 don't need ceremony overhead.
 
-**Wraps**: `ctx hook pause`
+**Wraps**: `ctx hook pause` (`--session-id <ID>` in GitHub Copilot CLI,
+which does not give the agent its session ID)
 
 **Trigger phrases**: "pause `ctx`", "pause context", "stop the nudges",
 "quiet mode"
@@ -809,7 +810,7 @@ don't need ceremony overhead.
 Resume context hooks after a pause. Restores normal nudge, reminder,
 and ceremony behavior. Silent no-op if not paused.
 
-**Wraps**: `ctx hook resume`
+**Wraps**: `ctx hook resume` (`--session-id <ID>` in GitHub Copilot CLI)
 
 **Trigger phrases**: "resume `ctx`", "resume context", "turn nudges back on",
 "unpause"

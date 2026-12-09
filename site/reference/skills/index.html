@@ -3309,9 +3309,9 @@ chains to <code>/ctx-commit</code>, delegates to <code>/ctx-handover</code></p>
 <p>Skills for recording work artifacts: tasks, decisions, learnings,
 conventions: into <code>.context/</code> files.</p>
 <h3 id="ctx-task-add"><code>/ctx-task-add</code><a class="headerlink" href="#ctx-task-add" title="Permanent link">&para;</a></h3>
-<p>Add an actionable task with optional priority and phase section.</p>
-<p><strong>Wraps</strong>: <code>ctx task add "description" [--priority high|medium|low]
---session-id ID --branch BR --commit HASH</code></p>
+<p>Add an actionable task to a phase section, with optional priority.</p>
+<p><strong>Wraps</strong>: <code>ctx task add "description" --section "Phase N"
+[--priority high|medium|low] --session-id ID --branch BR --commit HASH</code></p>
 <p><strong>See also</strong>: <a href="../../recipes/task-management/">Tracking Work Across Sessions</a></p>
 <hr />
 <h3 id="ctx-decision-add"><code>/ctx-decision-add</code><a class="headerlink" href="#ctx-decision-add" title="Permanent link">&para;</a></h3>
@@ -3728,7 +3728,8 @@ not know), the description is the trigger (make it specific and
 <p>Pause all context nudge and reminder hooks for the current session.
 Security hooks still fire. Use for quick investigations or tasks that
 don't need ceremony overhead.</p>
-<p><strong>Wraps</strong>: <code>ctx hook pause</code></p>
+<p><strong>Wraps</strong>: <code>ctx hook pause</code> (<code>--session-id &lt;ID&gt;</code> in GitHub Copilot CLI,
+which does not give the agent its session ID)</p>
 <p><strong>Trigger phrases</strong>: "pause <code>ctx</code>", "pause context", "stop the nudges",
 "quiet mode"</p>
 <p><strong>See also</strong>:
@@ -3737,7 +3738,7 @@ don't need ceremony overhead.</p>
 <h3 id="ctx-resume"><code>/ctx-resume</code><a class="headerlink" href="#ctx-resume" title="Permanent link">&para;</a></h3>
 <p>Resume context hooks after a pause. Restores normal nudge, reminder,
 and ceremony behavior. Silent no-op if not paused.</p>
-<p><strong>Wraps</strong>: <code>ctx hook resume</code></p>
+<p><strong>Wraps</strong>: <code>ctx hook resume</code> (<code>--session-id &lt;ID&gt;</code> in GitHub Copilot CLI)</p>
 <p><strong>Trigger phrases</strong>: "resume <code>ctx</code>", "resume context", "turn nudges back on",
 "unpause"</p>
 <p><strong>See also</strong>:

@@ -109,7 +109,7 @@ After reflecting, provide:
 | Learning         | `ctx learning add "Title" --session-id ID --branch BR --commit HASH --context "..." --lesson "..." --application "..."` |
 | Decision         | `ctx decision add "Title" --session-id ID --branch BR --commit HASH --context "..." --rationale "..." --consequence "..."` |
 | Task completed   | Edit TASKS.md directly                                                                                                      |
-| New task         | `ctx task add "Description" --session-id ID --branch BR --commit HASH`                                                  |
+| New task         | `ctx task add "Description" --session-id ID --branch BR --commit HASH --section "Phase N"`                               |
 
 ## Quality Checklist
 

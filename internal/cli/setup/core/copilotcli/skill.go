@@ -7,7 +7,7 @@
 package copilotcli
 
 import (
-	"os"
+	"bytes"
 	"path/filepath"
 
 	"github.com/spf13/cobra"
@@ -20,7 +20,11 @@ import (
 )
 
 // deploySkills creates .github/skills/<name>/SKILL.md for each
-// embedded Copilot CLI skill template. Skips skills that already exist.
+// embedded Copilot CLI skill template. Identical files are skipped;
+// stale ones are refreshed, so rerunning setup after an upgrade
+// replaces skill text an older ctx shipped. The atomic write renames
+// over the target, so a symlinked SKILL.md is replaced, never
+// written through.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
@@ -38,7 +42,8 @@ func deploySkills(cmd *cobra.Command) error {
 		skillDir := filepath.Join(skillsBase, name)
 		target := filepath.Join(skillDir, cfgHook.FileSKILLMd)
 
-		if _, statErr := os.Stat(target); statErr == nil {
+		existing, readErr := ctxIo.SafeReadUserFile(target)
+		if readErr == nil && bytes.Equal(existing, content) {
 			writeSetup.InfoCopilotCLISkipped(cmd, target)
 			continue
 		}
@@ -46,7 +51,9 @@ func deploySkills(cmd *cobra.Command) error {
 		if mkErr := ctxIo.SafeMkdirAll(skillDir, fs.PermExec); mkErr != nil {
 			return mkErr
 		}
-		if wErr := ctxIo.SafeWriteFile(target, content, fs.PermFile); wErr != nil {
+		if wErr := ctxIo.SafeWriteFileAtomic(
+			target, content, fs.PermFile,
+		); wErr != nil {
 			return wErr
 		}
 		writeSetup.InfoCopilotCLICreated(cmd, target)

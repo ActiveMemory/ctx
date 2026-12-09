@@ -31,10 +31,24 @@ func stdinWith(t *testing.T, content string) *os.File {
 	return f
 }
 
+// setSessionEnv clears every session-ID variable ResolveID reads,
+// so the agent running the tests cannot leak its own session ID
+// into them, and then sets name to value (name "" sets nothing).
+func setSessionEnv(t *testing.T, name, value string) {
+	t.Helper()
+	for _, v := range hook.SessionIDEnvVars {
+		t.Setenv(v, "")
+	}
+	if name != "" {
+		t.Setenv(name, value)
+	}
+}
+
 // TestResolveID_Order pins where an interactive session id comes
-// from. The environment step keeps `ctx hook pause`, run by hand
-// inside OpenCode 2, on the id the OpenCode 2 plugin sends in its
-// envelopes.
+// from. The environment step keeps `ctx hook pause`, run from the
+// agent's shell (the /ctx-pause skill), on the id the tool sends in
+// its hook input: each variable is the one that tool sets in the
+// shell commands it runs.
 func TestResolveID_Order(t *testing.T) {
 	const envID = "ses_dd0794edaffedYFgsfK5SUu1nO"
 	cases := []struct {
@@ -43,15 +57,74 @@ func TestResolveID_Order(t *testing.T) {
 		env   string
 		want  string
 	}{
-		{"envelope wins", `{"session_id":"abc"}`, envID, "abc"},
-		{"environment when stdin is empty", "", envID, envID},
+		{"envelope wins", `{"session_id":"abc"}`,
+			hook.EnvClaudeSessionID, "abc"},
+		{"camelCase envelope wins", `{"sessionId":"abc"}`,
+			hook.EnvClaudeSessionID, "abc"},
+		{"Claude Code", "", hook.EnvClaudeSessionID, envID},
+		{"Codex", "", hook.EnvCodexThreadID, envID},
+		{"OpenCode 2", "", hook.EnvOpenCodeSessionID, envID},
+		{"Pi", "", hook.EnvPiSessionID, envID},
 		{"unknown when neither", "", "", cfgSession.IDUnknown},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv(hook.EnvOpenCodeSessionID, tc.env)
+			setSessionEnv(t, tc.env, envID)
 			if got := ResolveID(stdinWith(t, tc.stdin)); got != tc.want {
 				t.Fatalf("ResolveID() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestResolveID_OpenCodeFirst pins OPENCODE_SESSION_ID ahead of an
+// inherited CLAUDE_CODE_SESSION_ID: OpenCode 2 started from a Claude
+// Code shell keeps pausing its own session, as it did when
+// OPENCODE_SESSION_ID was the only variable read.
+func TestResolveID_OpenCodeFirst(t *testing.T) {
+	setSessionEnv(t, hook.EnvClaudeSessionID, "outer-claude")
+	t.Setenv(hook.EnvOpenCodeSessionID, "ses_inner")
+	if got := ResolveID(stdinWith(t, "")); got != "ses_inner" {
+		t.Fatalf("ResolveID() = %q, want %q", got, "ses_inner")
+	}
+}
+
+// TestReadID_CopilotCLIPayloads feeds ReadID the hook input shapes
+// GitHub Copilot CLI documents (docs.github.com/en/copilot/reference/
+// hooks-configuration). The camelCase events that `ctx setup
+// copilot-cli` writes send sessionId; the PascalCase (VS Code
+// compatible) events send session_id. Both must name the session,
+// or every Copilot CLI session shares the "unknown" hook state.
+func TestReadID_CopilotCLIPayloads(t *testing.T) {
+	const id = "3f2b8c1e-9d4a-4c7b-8e21-0a1b2c3d4e5f"
+	cases := []struct {
+		name  string
+		stdin string
+		want  string
+	}{
+		{"camelCase sessionStart", `{"sessionId":"` + id +
+			`","timestamp":1704614400000,"cwd":"/repo",` +
+			`"source":"new","initialPrompt":"Fix the build"}`, id},
+		{"camelCase preToolUse", `{"sessionId":"` + id +
+			`","timestamp":1704614600000,"cwd":"/repo",` +
+			`"toolName":"bash","toolArgs":"{\"command\":\"ls\"}"}`, id},
+		{"camelCase sessionEnd", `{"sessionId":"` + id +
+			`","timestamp":1704618000000,"cwd":"/repo",` +
+			`"reason":"complete"}`, id},
+		{"PascalCase preToolUse", `{"hook_event_name":"PreToolUse",` +
+			`"session_id":"` + id + `",` +
+			`"timestamp":"2024-01-07T08:03:20Z",` +
+			`"cwd":"/repo","tool_name":"bash",` +
+			`"tool_input":{"command":"ls"}}`, id},
+		{"session_id wins over sessionId",
+			`{"session_id":"abc","sessionId":"xyz"}`, "abc"},
+		{"neither", `{"timestamp":1704614400000,"cwd":"/repo"}`,
+			cfgSession.IDUnknown},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ReadID(stdinWith(t, tc.stdin)); got != tc.want {
+				t.Fatalf("ReadID() = %q, want %q", got, tc.want)
 			}
 		})
 	}
@@ -60,9 +133,11 @@ func TestResolveID_Order(t *testing.T) {
 // TestReadID_IgnoresEnv pins ReadID to the stdin envelope only, so
 // callers that gate on hook-supplied stdin (such as the
 // unknown-subcommand relay) do not fire on manual shell typos when
-// OPENCODE_SESSION_ID is set.
+// a session-ID variable is set.
 func TestReadID_IgnoresEnv(t *testing.T) {
-	t.Setenv(hook.EnvOpenCodeSessionID, "ses_dd0794edaffedYFgsfK5SUu1nO")
+	for _, v := range hook.SessionIDEnvVars {
+		t.Setenv(v, "ses_dd0794edaffedYFgsfK5SUu1nO")
+	}
 	if got := ReadID(stdinWith(t, "")); got != cfgSession.IDUnknown {
 		t.Fatalf("ReadID(empty) = %q, want %q", got, cfgSession.IDUnknown)
 	}

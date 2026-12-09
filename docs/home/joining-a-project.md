@@ -90,7 +90,7 @@ ctx learning add "Redis timeout defaults to 5s" \
   --session-id abc12345 --branch main --commit 68fbc00a
 
 # Add a convention you noticed the team follows
-ctx convention add "All API handlers return structured errors"
+ctx convention add "All API handlers return structured errors" --section "API"
 ```
 
 You can also just tell the AI: "Record this as a learning" or

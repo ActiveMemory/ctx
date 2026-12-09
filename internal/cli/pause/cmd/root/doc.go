@@ -24,7 +24,10 @@
 // # Flags
 //
 //	--session-id <id>   Session ID to pause. When
-//	                     omitted, reads from stdin.
+//	                     omitted, reads the stdin hook
+//	                     JSON, then the calling tool's
+//	                     session variable
+//	                     (hook.SessionIDEnvVars).
 //
 // # Output
 //

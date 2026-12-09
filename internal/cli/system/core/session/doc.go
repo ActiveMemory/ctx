@@ -20,12 +20,14 @@
 //
 //   - **[ReadInput]**: decodes the JSON envelope Claude
 //     Code writes to a hook's stdin. Returns a typed
-//     [HookInput] regardless of which event fired.
+//     [HookInput] regardless of which event fired. Takes
+//     the camelCase sessionId of GitHub Copilot CLI when
+//     session_id is absent.
 //   - **[ReadID]**: convenience; pulls just the
 //     session ID from the envelope.
 //   - **[ResolveID]**: resolves the session ID from the
-//     stdin envelope, falling back to the host session
-//     environment variable.
+//     stdin envelope, falling back to the session-ID
+//     variable the calling tool sets in its shell.
 //   - **[FormatContext](payload)**: formats a JSON
 //     payload as the canonical "context block" that
 //     hooks emit on stdout to inject content into the
