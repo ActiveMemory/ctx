@@ -116,7 +116,7 @@ func TestQueueAndDrainPendingAgy(t *testing.T) {
 		stateDir, agy.PrefixPendingQueue+sessionID+file.ExtTxt,
 	)
 	stale := []byte("stale" + agy.PendingDelimiter)
-	if wErr := os.WriteFile(queue+file.ExtTmp, stale, 0o600); wErr != nil {
+	if wErr := os.WriteFile(queue+agy.SuffixClaim, stale, 0o600); wErr != nil {
 		t.Fatal(wErr)
 	}
 	QueuePendingAgy("fresh")
@@ -187,7 +187,7 @@ func TestDrainPendingAgyWarnsOnReadFailure(t *testing.T) {
 	if got := DrainPendingAgy(); len(got) != 0 {
 		t.Errorf("DrainPendingAgy() = %v, want none", got)
 	}
-	claim := queue + file.ExtTmp
+	claim := queue + agy.SuffixClaim
 	if !strings.Contains(buf.String(), claim) {
 		t.Errorf("warning %q does not name %s", buf.String(), claim)
 	}

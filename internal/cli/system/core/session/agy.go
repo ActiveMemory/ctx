@@ -171,7 +171,7 @@ func DrainPendingAgy() []string {
 	// then never deliver the same nudges twice, and a failed rename
 	// leaves the queue for the next drain. Antigravity runs hooks
 	// one at a time, so a single claim name is enough.
-	claim := path + file.ExtTmp
+	claim := path + cfgAgy.SuffixClaim
 	if renameErr := internalIo.SafeRename(path, claim); renameErr != nil {
 		if !os.IsNotExist(renameErr) {
 			ctxLog.Warn(warn.Rename, path, renameErr)
