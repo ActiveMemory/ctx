@@ -63,7 +63,9 @@ func EnableGlobally(cmd *cobra.Command) error {
 		if parseErr := json.Unmarshal(existingData, &settings); parseErr != nil {
 			return errParser.ParseFile(settingsPath, parseErr)
 		}
-	} else {
+	}
+	if settings == nil {
+		// No file yet, or it held a literal JSON null.
 		settings = make(globalSettings)
 	}
 	if raw, ok := settings[claude.KeyEnabledPlugins]; ok {
@@ -80,7 +82,9 @@ func EnableGlobally(cmd *cobra.Command) error {
 		if parseErr := json.Unmarshal(raw, &enabled); parseErr != nil {
 			enabled = make(map[string]bool)
 		}
-	} else {
+	}
+	if enabled == nil {
+		// Absent, or a literal JSON null.
 		enabled = make(map[string]bool)
 	}
 	enabled[claude.PluginID] = true
@@ -180,7 +184,9 @@ func EnableLocally(cmd *cobra.Command) error {
 		); parseErr != nil {
 			return errParser.ParseFile(settingsPath, parseErr)
 		}
-	} else {
+	}
+	if settings == nil {
+		// No file yet, or it held a literal JSON null.
 		settings = make(map[string]json.RawMessage)
 	}
 
@@ -203,7 +209,9 @@ func EnableLocally(cmd *cobra.Command) error {
 		); parseErr != nil {
 			enabled = make(map[string]bool)
 		}
-	} else {
+	}
+	if enabled == nil {
+		// Absent, or a literal JSON null.
 		enabled = make(map[string]bool)
 	}
 	enabled[claude.PluginID] = true
