@@ -74,7 +74,9 @@ func deployHooks(cmd *cobra.Command) (bool, error) {
 }
 
 // writeManaged writes a managed file, creating its parent
-// directory when needed.
+// directory when needed. An existing file keeps its permission
+// bits, so a config the user made private (config.toml can hold
+// tokens) is not widened.
 //
 // Parameters:
 //   - target: file path
@@ -88,7 +90,7 @@ func writeManaged(target string, content []byte) error {
 		return errFs.Mkdir(dir, mkErr)
 	}
 	if wErr := ctxIo.SafeWriteFileAtomic(
-		target, content, fs.PermFile,
+		target, content, ctxIo.ExistingPerm(target, fs.PermFile),
 	); wErr != nil {
 		return errFs.FileWrite(target, wErr)
 	}

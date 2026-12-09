@@ -146,6 +146,8 @@ setup hint print this; the docs repeat it.
 | `codex` binary absent | `ctx setup codex` still writes files (`--write`) and hints how to install Codex; no error |
 | `.codex/hooks.json` exists with foreign hooks | Merge: foreign matcher groups preserved byte-for-byte in meaning (re-serialized), ctx groups replaced/added; top-level `description` preserved |
 | `.codex/hooks.json` is not valid JSON | Refuse to touch it; warn with the path; continue with the other deploy steps |
+| `.codex/hooks.json` holds a literal JSON `null` | Merged like an empty object: the ctx groups are written |
+| Existing `.codex/hooks.json` or `.codex/config.toml` is updated | The file keeps its permission bits (`config.toml` can hold tokens; a `0600` file stays `0600`); a new file is created `0644` |
 | `.codex/config.toml` exists without `[mcp_servers.ctx]` | Append a newline-separated `[mcp_servers.ctx]` table at EOF (valid TOML regardless of prior content); never rewrite existing bytes |
 | `.codex/config.toml` has `[mcp_servers.ctx]` | Skip (no comparison of body — the user owns it) |
 | `.agents/skills/<name>/SKILL.md` exists, identical | Skip |

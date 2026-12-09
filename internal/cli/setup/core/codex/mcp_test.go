@@ -9,6 +9,7 @@ package codex
 import (
 	"bytes"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -71,6 +72,32 @@ func TestEnsureMCPConfig_SkipsWhenHeaderPresent(t *testing.T) {
 	}
 	if !strings.Contains(buf.String(), "(up to date, skipped)") {
 		t.Fatalf("expected skip line:\n%s", buf.String())
+	}
+}
+
+// TestEnsureMCPConfig_KeepsFileMode covers a config.toml the user
+// made private because it holds tokens: appending the ctx table must
+// not widen it.
+func TestEnsureMCPConfig_KeepsFileMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX permission bits")
+	}
+	withTempProjectDir(t)
+	seedFile(t, cfgSetup.MCPConfigPathCodex,
+		[]byte("[mcp_servers.other]\ncommand = \"other\"\n"))
+	if err := os.Chmod(cfgSetup.MCPConfigPathCodex, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := ensureMCPConfig(testCmd(&bytes.Buffer{})); err != nil {
+		t.Fatalf("ensureMCPConfig: %v", err)
+	}
+	info, err := os.Stat(cfgSetup.MCPConfigPathCodex)
+	if err != nil {
+		t.Fatalf("stat: %v", err)
+	}
+	if got := info.Mode().Perm(); got != 0o600 {
+		t.Fatalf("config.toml mode = %o, want 600", got)
 	}
 }
 
