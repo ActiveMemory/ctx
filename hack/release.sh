@@ -121,8 +121,13 @@ VSCODE_LOCK="editors/vscode/package-lock.json"
 echo "Updating VS Code extension version in ${VSCODE_PKG} and ${VSCODE_LOCK}..."
 sed -i.bak -E "s/\"version\": \"[0-9]+\.[0-9]+\.[0-9]+\"/\"version\": \"${VERSION_NUM}\"/" "${VSCODE_PKG}"
 rm -f "${VSCODE_PKG}.bak"
-sed -i.bak -E "s/\"version\": \"[0-9]+\.[0-9]+\.[0-9]+\"/\"version\": \"${VERSION_NUM}\"/" "${VSCODE_LOCK}"
-rm -f "${VSCODE_LOCK}.bak"
+# Only the first two "version" fields are the extension's own (the
+# root and packages[""]); the rest belong to dependencies.
+awk -v v="${VERSION_NUM}" '
+  n < 2 && sub(/"version": "[0-9]+\.[0-9]+\.[0-9]+"/, "\"version\": \"" v "\"") { n++ }
+  { print }
+' "${VSCODE_LOCK}" > "${VSCODE_LOCK}.tmp"
+mv "${VSCODE_LOCK}.tmp" "${VSCODE_LOCK}"
 
 # Update version references in documentation
 echo "Updating version references in docs/index.md and docs/home/getting-started.md..."
