@@ -25,6 +25,20 @@ auto-memory to `.context/`.
 
 ## Field Notes
 
+### [Explain Why, Not How: What the Research Says About Code Comments and AI Agents](2026-12-08-explain-why-not-how.md)
+
+*December 8, 2026*: Coding agents read your comments too, and what a
+comment says matters far more than how many there are. Correct "why"
+comments help; plausible but wrong ones hurt more than random noise;
+and even correct comments can distract or anchor an agent. The working
+rule: **delete narration, move enforceable facts into types and tests,
+and keep the why**. Then test it on your own repository.
+
+**Topics**: code comments, context engineering, coding agents,
+research, field notes
+
+---
+
 ### [Beyond the Dumb Zone: Keeping Decision History While Independently Reviewing AI-Assisted Software Development](2026-09-12-beyond-the-dumb-zone.md)
 
 *September 12, 2026*: A session hits 250K tokens after hours of design
