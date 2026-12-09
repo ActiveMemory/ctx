@@ -96,7 +96,7 @@ ctx journal import [session-id] [flags]
 | `--regenerate`       | Edge case: force a full re-render of existing entries                   |
 | `--keep-frontmatter` | Preserve enriched YAML frontmatter during regeneration (default: true)  |
 | `--yes`, `-y`        | Skip confirmation prompt                                                |
-| `--dry-run`          | Show what would be imported without writing files                       |
+| `--dry-run`          | Show what would be imported or renamed, without changing files          |
 
 **Self-healing, no flags required.** Import's unit of memory is the *source
 transcript*, not the output file. A sweep (`--all`) automatically:
@@ -150,6 +150,20 @@ a rollout with no real user message is skipped. The Codex `SessionEnd`
 hook runs `ctx journal import --all -y` with a 3-second cap (Codex's
 limit); because the sweep is incremental, a timeout only defers the
 import to the next sweep.
+
+**Entry filenames.** Each entry is named `YYYY-MM-DD-<slug>-<short-id>.md`.
+The slug comes from the enriched `title`, else from the first prompt (both in
+kebab-case), else from the tool's own session name (a Claude Code slug, a
+Copilot chat's custom title, a Markdown session's file name), else from the
+short session ID. The tool's session name and the short ID are kept as is,
+except that `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, and control
+characters become `-`: a filename holds no path separator and no character
+Windows rejects. When an existing entry's name changes, import renames the
+file and keeps its content: the renamed entry is skipped, completed, or left
+alone as locked, exactly as under its old name. The one change is in an entry
+split into parts: every occurrence of the old file name in each part (the
+links between the parts) becomes the new name, in locked entries too.
+`--dry-run` counts the planned renames in its summary and renames nothing.
 
 The `journal/` directory should be gitignored (like `sessions/`) since it
 contains raw conversation data.

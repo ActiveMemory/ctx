@@ -75,6 +75,8 @@ write.journal-import-part-grown:
   short: complete %d grown
 write.journal-import-part-regen:
   short: regenerate %d existing
+write.journal-import-part-rename:
+  short: rename %d existing
 write.journal-import-part-skip:
   short: skip %d existing
 write.journal-import-part-skip-locked:
@@ -1000,7 +1002,7 @@ write.journal-source-no-sessions-project-hint:
 write.journal-source-numbered-item:
   short: "%d. %s\n"
 write.journal-source-renamed:
-  short: Renamed %d session(s) to title-based filenames
+  short: Renamed %d session(s) to their new filenames
 write.journal-source-skip:
   short: "  skip %s (%s)"
 write.journal-source-skipped:

@@ -2426,7 +2426,7 @@ start time, duration, turn count, and token usage.</p>
 </tr>
 <tr>
 <td><code>--dry-run</code></td>
-<td>Show what would be imported without writing files</td>
+<td>Show what would be imported or renamed, without changing files</td>
 </tr>
 </tbody>
 </table>
@@ -2499,6 +2499,19 @@ a rollout with no real user message is skipped. The Codex <code>SessionEnd</code
 hook runs <code>ctx journal import --all -y</code> with a 3-second cap (Codex's
 limit); because the sweep is incremental, a timeout only defers the
 import to the next sweep.</p>
+<p><strong>Entry filenames.</strong> Each entry is named <code>YYYY-MM-DD-&lt;slug&gt;-&lt;short-id&gt;.md</code>.
+The slug comes from the enriched <code>title</code>, else from the first prompt (both in
+kebab-case), else from the tool's own session name (a Claude Code slug, a
+Copilot chat's custom title, a Markdown session's file name), else from the
+short session ID. The tool's session name and the short ID are kept as is,
+except that <code>/</code>, <code>\</code>, <code>:</code>, <code>*</code>, <code>?</code>, <code>"</code>, <code>&lt;</code>, <code>&gt;</code>, <code>|</code>, and control
+characters become <code>-</code>: a filename holds no path separator and no character
+Windows rejects. When an existing entry's name changes, import renames the
+file and keeps its content: the renamed entry is skipped, completed, or left
+alone as locked, exactly as under its old name. The one change is in an entry
+split into parts: every occurrence of the old file name in each part (the
+links between the parts) becomes the new name, in locked entries too.
+<code>--dry-run</code> counts the planned renames in its summary and renames nothing.</p>
 <p>The <code>journal/</code> directory should be gitignored (like <code>sessions/</code>) since it
 contains raw conversation data.</p>
 <p><strong>Example</strong>:</p>

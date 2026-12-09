@@ -22,7 +22,8 @@
 //   - **[ForTitle](session, existing)**: fallback chain
 //     that picks the best title-derived slug for a
 //     journal session (enriched title → first user msg →
-//     Claude Code slug → short ID).
+//     the tool's session slug → short ID; the last two with
+//     path-unsafe characters replaced).
 //   - **[Path](s)**: kebab-case slug that preserves `/` so
 //     vendor-namespaced kb topic slugs survive
 //     normalisation (e.g. `cursor/hooks`).

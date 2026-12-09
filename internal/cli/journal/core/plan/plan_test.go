@@ -8,9 +8,11 @@ package plan
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
+	srcFmt "github.com/ActiveMemory/ctx/internal/cli/journal/core/source/format"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/journal/state"
@@ -296,5 +298,150 @@ func TestImport_UnreadableSourceDegradesToSkip(t *testing.T) {
 	got := planOnce(s, dir, st)
 	if got.Action != entity.ActionSkip {
 		t.Errorf("Action = %v, want ActionSkip (unreadable source)", got.Action)
+	}
+}
+
+// TestImport_FallbackSlugFilename covers a Copilot-shaped session: Slug
+// carries the raw customTitle and the first prompt has no ASCII letters
+// or digits, so the filename comes from the slug.ForTitle Slug fallback.
+func TestImport_FallbackSlugFilename(t *testing.T) {
+	tests := []struct {
+		name     string
+		title    string
+		existing bool
+	}{
+		{"safe title keeps its name", "My Chat", true},
+		{"non-ASCII title keeps its name", "認証エラーを修正", true},
+		{"slash and colon stay in the journal", "Fix /api/v1: crash", false},
+		{"traversal stays in the journal", "a/../../../escape", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			src := filepath.Join(dir, "src.jsonl")
+			writeSource(t, src, "x\n")
+			s := buildSession(t, "c0ffee12-copilot", src)
+			s.Tool = "copilot"
+			s.Slug = tt.title
+			s.FirstUserMsg = "認証エラー 🎉"
+			s.Messages[0].Text = s.FirstUserMsg
+
+			idx := emptyIndex()
+			if tt.existing {
+				// The name earlier releases wrote: the title verbatim.
+				old := srcFmt.JournalFilename(s, tt.title)
+				oldPath := filepath.Join(dir, old)
+				if err := os.WriteFile(
+					oldPath, []byte("body"), fs.PermFile,
+				); err != nil {
+					t.Fatal(err)
+				}
+				idx[s.ID] = old
+			}
+			st := &state.State{
+				Version:  state.CurrentVersion,
+				Entries:  map[string]state.File{},
+				Sessions: map[string]state.Source{},
+			}
+
+			p := Import(
+				[]*entity.Session{s}, dir, idx, st, keepOpts(), false,
+			)
+			if len(p.RenameOps) != 0 {
+				t.Errorf("RenameOps = %+v, want none", p.RenameOps)
+			}
+			fa := p.Actions[0]
+			if got := filepath.Dir(fa.Path); got != dir {
+				t.Errorf("entry dir = %q, want %q (path %q)", got, dir, fa.Path)
+			}
+			if tt.existing && fa.Filename != idx[s.ID] {
+				t.Errorf("Filename = %q, want %q", fa.Filename, idx[s.ID])
+			}
+		})
+	}
+}
+
+// TestImport_RenamedGrownEntry covers a grown session whose entry
+// exists under an older name: the plan judges the existing file (its
+// render hash is recorded under the old name) and targets the new
+// name, so the entry is completed in place instead of replaced.
+func TestImport_RenamedGrownEntry(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "sess-r.jsonl")
+	mtime, size := writeSource(t, src, "line one\nline two\n")
+	s := buildSession(t, "sess-r", src)
+
+	old := "2026-01-15-old-name-sess-r.md"
+	body := "the rendered body"
+	if err := os.WriteFile(
+		filepath.Join(dir, old), []byte(body), fs.PermFile,
+	); err != nil {
+		t.Fatal(err)
+	}
+	st := &state.State{
+		Version: state.CurrentVersion,
+		Entries: map[string]state.File{
+			old: {Exported: "2026-01-15", RenderHash: state.HashRender(body)},
+		},
+		Sessions: map[string]state.Source{
+			s.ID: {SourceFile: src, SourceMtime: mtime - 100, SourceSize: size - 5},
+		},
+	}
+
+	p := Import(
+		[]*entity.Session{s}, dir, map[string]string{s.ID: old}, st,
+		keepOpts(), false,
+	)
+	if len(p.RenameOps) != 1 {
+		t.Fatalf("RenameOps = %+v, want one", p.RenameOps)
+	}
+	got := p.Actions[0]
+	if got.Action != entity.ActionRegenerate || p.GrownCount != 1 {
+		t.Errorf("Action = %v, GrownCount = %d, want ActionRegenerate, 1",
+			got.Action, p.GrownCount)
+	}
+	if got.Filename == old {
+		t.Errorf("Filename = %q, want the new name", got.Filename)
+	}
+}
+
+// TestRename_RehashesOwnedParts renames a two-part entry whose part 1
+// is still ctx's last write and whose part 2 was edited by hand: part 1
+// gets the hash of its body after the nav-link rewrite, part 2 keeps
+// its old hash, so a growth sweep re-renders only part 1.
+func TestRename_RehashesOwnedParts(t *testing.T) {
+	dir := t.TempDir()
+	body1 := "[Next](old-p2.md)\n"
+	body2 := "[Previous](old.md)\nHAND EDIT\n"
+	st := &state.State{
+		Version: state.CurrentVersion,
+		Entries: map[string]state.File{
+			"old.md":    {RenderHash: state.HashRender(body1)},
+			"old-p2.md": {RenderHash: state.HashRender("[Previous](old.md)\n")},
+		},
+		Sessions: map[string]state.Source{},
+	}
+	for name, body := range map[string]string{
+		"old.md": body1, "old-p2.md": body2,
+	} {
+		if err := os.WriteFile(
+			filepath.Join(dir, name), []byte(body), fs.PermFile,
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	Rename(dir, entity.RenameOp{OldBase: "old", NewBase: "new", NumParts: 2}, st)
+
+	if got, want := st.RenderHash("new.md"),
+		state.HashRender("[Next](new-p2.md)\n"); got != want {
+		t.Errorf("new.md hash = %q, want %q (its rewritten body)", got, want)
+	}
+	if got, want := st.RenderHash("new-p2.md"),
+		state.HashRender("[Previous](old.md)\n"); got != want {
+		t.Errorf("new-p2.md hash = %q, want the old %q", got, want)
+	}
+	if st.RenderHash("old.md") != "" || st.RenderHash("old-p2.md") != "" {
+		t.Errorf("state left under the old names: %+v", st.Entries)
 	}
 }

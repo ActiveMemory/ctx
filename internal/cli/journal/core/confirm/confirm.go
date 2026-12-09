@@ -32,7 +32,7 @@ import (
 //   - error: non-nil if reading input fails.
 func Import(cmd *cobra.Command, plan entity.ImportPlan) (bool, error) {
 	writeRecall.ImportSummary(
-		cmd,
+		cmd, len(plan.RenameOps),
 		plan.NewCount, plan.GrownCount, plan.RegenCount,
 		plan.SkipCount, plan.LockedCount, false,
 	)

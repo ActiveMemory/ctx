@@ -21,7 +21,6 @@ import (
 	srcFmt "github.com/ActiveMemory/ctx/internal/cli/journal/core/source/format"
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/validate"
 	"github.com/ActiveMemory/ctx/internal/config/dir"
-	"github.com/ActiveMemory/ctx/internal/config/file"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	"github.com/ActiveMemory/ctx/internal/config/journal"
 	"github.com/ActiveMemory/ctx/internal/entity"
@@ -121,27 +120,17 @@ func Run(cmd *cobra.Command, args []string, opts entity.ImportOpts) error {
 		toImport, journalDir, sessionIndex, jState, opts, singleSession,
 	)
 
-	// 7. Execute renames.
-	renamed := 0
-	for _, rop := range importPlan.RenameOps {
-		index.RenameJournalFiles(journalDir, rop.OldBase, rop.NewBase, rop.NumParts)
-		jState.Rename(
-			rop.OldBase+file.ExtMarkdown, rop.NewBase+file.ExtMarkdown,
-		)
-		renamed++
-	}
-
-	// 8. Dry-run → print summary and return.
+	// 7. Dry-run → print summary and return before touching any file.
 	if opts.DryRun {
 		writeRecall.ImportSummary(
-			cmd, importPlan.NewCount, importPlan.GrownCount,
-			importPlan.RegenCount, importPlan.SkipCount,
-			importPlan.LockedCount, true,
+			cmd, len(importPlan.RenameOps), importPlan.NewCount,
+			importPlan.GrownCount, importPlan.RegenCount,
+			importPlan.SkipCount, importPlan.LockedCount, true,
 		)
 		return nil
 	}
 
-	// 9. Confirmation prompt for regeneration.
+	// 8. Confirmation prompt for regeneration.
 	if importPlan.RegenCount > 0 && !opts.Yes && !singleSession {
 		ok, promptErr := confirm.Import(cmd, importPlan)
 		if promptErr != nil {
@@ -151,6 +140,13 @@ func Run(cmd *cobra.Command, args []string, opts entity.ImportOpts) error {
 			writeRecall.Aborted(cmd)
 			return nil
 		}
+	}
+
+	// 9. Execute renames.
+	renamed := 0
+	for _, rop := range importPlan.RenameOps {
+		plan.Rename(journalDir, rop, jState)
+		renamed++
 	}
 
 	// 10. Execute the import.

@@ -2677,9 +2677,12 @@ regeneration.</p>
 </div>
 <p>Each imported file contains session metadata (<em>date, time, duration, model,
 project, git branch</em>), a tool usage summary, and the full conversation transcript.</p>
-<p>Re-importing is safe. Running <code>ctx journal import --all</code> only imports <strong>new</strong>
-sessions: Existing files are never touched. Use <code>--dry-run</code> to preview what
-would be imported without writing anything.</p>
+<p>Re-importing is safe. Running <code>ctx journal import --all</code> imports <strong>new</strong>
+sessions and completes grown ones; an existing entry is re-rendered only while
+its body is still what ctx wrote, and an entry whose name changes (e.g., after
+enrichment adds a title) is renamed with its content intact, except that the
+links between its parts follow the new name. Use <code>--dry-run</code> to preview what
+would be imported or renamed without changing anything.</p>
 <p>To re-import existing files (<em>e.g., after a format improvement</em>), use
 <code>--regenerate</code>: Conversation content is regenerated while <strong>preserving</strong> any
 YAML frontmatter you or the <strong>enrichment</strong> skill has added. You'll be prompted

@@ -21,6 +21,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/file"
 	"github.com/ActiveMemory/ctx/internal/config/journal"
 	"github.com/ActiveMemory/ctx/internal/config/marker"
+	"github.com/ActiveMemory/ctx/internal/config/regex"
 	"github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/config/time"
 	"github.com/ActiveMemory/ctx/internal/config/token"
@@ -154,7 +155,9 @@ func SessionMatchLines(matches []*entity.Session) []string {
 //
 // When slugOverride is non-empty it replaces s.Slug in the filename,
 // allowing title-derived slugs to be used instead of Claude Code's
-// random slug.
+// random slug. The short ID comes from tool data (a Markdown session's
+// file name, a Copilot sessionId), so each character matched by
+// [regex.FilenamePathUnsafe] in it becomes a hyphen.
 //
 // Parameters:
 //   - s: Session to generate filename for
@@ -168,6 +171,7 @@ func JournalFilename(s *entity.Session, slugOverride string) string {
 	if len(shortID) > journal.ShortIDLen {
 		shortID = shortID[:journal.ShortIDLen]
 	}
+	shortID = regex.FilenamePathUnsafe.ReplaceAllString(shortID, token.Dash)
 	slug := s.Slug
 	if slugOverride != "" {
 		slug = slugOverride
