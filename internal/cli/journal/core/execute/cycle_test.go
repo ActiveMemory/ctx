@@ -7,9 +7,11 @@
 package execute_test
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,7 +20,10 @@ import (
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/execute"
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/plan"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
+	"github.com/ActiveMemory/ctx/internal/config/journal"
+	"github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/entity"
+	"github.com/ActiveMemory/ctx/internal/journal/parser"
 	"github.com/ActiveMemory/ctx/internal/journal/state"
 )
 
@@ -212,6 +217,244 @@ func TestImportCycle_FailedWriteDoesNotAdvanceSource(t *testing.T) {
 		recAfter.SourceSize != recBefore.SourceSize {
 		t.Errorf("failed write advanced the source stat: before=%+v after=%+v",
 			recBefore, recAfter)
+	}
+}
+
+// switchOpts are the import flags of a plain `ctx journal import --all`.
+var switchOpts = entity.ImportOpts{All: true, KeepFrontmatter: true}
+
+// switchedEntry imports a session as an entry of parts parts, then
+// points the session at a one-message transcript, the way a Codex
+// parent entry once rendered from a sub-agent rollout that carried the
+// parent's ID resolves to the parent's own rollout. It returns the
+// session, the journal state, the first import's actions and the old
+// transcript path; the caller plans the switch.
+func switchedEntry(
+	t *testing.T, jdir string, parts int,
+) (*entity.Session, *state.State, []entity.FileAction, string) {
+	t.Helper()
+	srcDir := t.TempDir()
+	long := filepath.Join(srcDir, "sub.jsonl")
+	short := filepath.Join(srcDir, "own.jsonl")
+	writeAll(t, long, "long transcript\n")
+	writeAll(t, short, "short\n")
+
+	msgs := make([]entity.Message, (parts-1)*journal.MaxMessagesPerPart+1)
+	for i := range msgs {
+		msgs[i] = entity.Message{Role: "user", Text: "a message"}
+	}
+	s := &entity.Session{
+		ID: "cycle-switch", Tool: "codex", Project: "proj",
+		SourceFile: long,
+		StartTime:  time.Date(2026, 1, 15, 10, 30, 0, 0, time.UTC),
+		Messages:   msgs,
+	}
+	st, loadErr := state.Load(jdir)
+	if loadErr != nil {
+		t.Fatalf("state load: %v", loadErr)
+	}
+	p := planSwitch(s, jdir, st)
+	if len(p.Actions) != parts {
+		t.Fatalf("first import planned %d parts, want %d",
+			len(p.Actions), parts)
+	}
+	execute.Import(discardCmd(), p, st, switchOpts)
+
+	s.SourceFile = short
+	s.Messages = msgs[:1]
+	return s, st, p.Actions, long
+}
+
+// planSwitch plans a plain import of s alone.
+func planSwitch(
+	s *entity.Session, jdir string, st *state.State,
+) entity.ImportPlan {
+	return plan.Import(
+		[]*entity.Session{s}, jdir, map[string]string{}, st, switchOpts,
+		false,
+	)
+}
+
+// wantRemoves fails unless p re-renders part 1 and removes exactly the
+// given parts.
+func wantRemoves(t *testing.T, p entity.ImportPlan, parts ...string) {
+	t.Helper()
+	got := make([]string, len(p.Actions))
+	want := []string{fmt.Sprint(entity.ActionRegenerate)}
+	for i, fa := range p.Actions {
+		got[i] = fmt.Sprint(fa.Action)
+		if i > 0 {
+			got[i] += " " + fa.Filename
+		}
+	}
+	for _, name := range parts {
+		want = append(want, fmt.Sprint(entity.ActionRemove)+" "+name)
+	}
+	if strings.Join(got, ",") != strings.Join(want, ",") ||
+		p.RemoveCount != len(parts) {
+		t.Fatalf("switch plan = %v (RemoveCount %d), want %v",
+			got, p.RemoveCount, want)
+	}
+}
+
+// TestImportCycle_SourceSwitchRemovesStaleParts covers an entry whose
+// source switches to a shorter transcript. The re-render needs fewer
+// parts; the parts past the new count are orphans and are removed,
+// except the ones a human edited or locked.
+func TestImportCycle_SourceSwitchRemovesStaleParts(t *testing.T) {
+	jdir := t.TempDir()
+	s, st, old, _ := switchedEntry(t, jdir, 5)
+	base, part2, part3, part4, part5 := old[0], old[1], old[2], old[3],
+		old[4]
+
+	// Part 2 stays as ctx wrote it. A human annotates part 3, locks
+	// part 4 (`ctx journal lock` marks every part in state) and adds a
+	// `locked: true` frontmatter to part 5.
+	edited := readAll(t, part3.Path) + "\n> hand-written note\n"
+	writeAll(t, part3.Path, edited)
+	st.Mark(part4.Filename, session.FrontmatterLocked)
+	locked := "---\nlocked: true\n---\n\n" + readAll(t, part5.Path)
+	writeAll(t, part5.Path, locked)
+
+	p := planSwitch(s, jdir, st)
+	wantRemoves(t, p, part2.Filename)
+	execute.Import(discardCmd(), p, st, switchOpts)
+
+	if fileExists(part2.Path) {
+		t.Error("the stale part 2 should be removed")
+	}
+	if st.RenderHash(part2.Filename) != "" {
+		t.Error("state should forget the removed part")
+	}
+	if readAll(t, part3.Path) != edited {
+		t.Error("a hand-edited stale part must be kept byte-identical")
+	}
+	if !fileExists(part4.Path) || readAll(t, part5.Path) != locked {
+		t.Error("a locked stale part must be kept")
+	}
+	if !fileExists(base.Path) {
+		t.Error("the entry itself must be re-rendered, not removed")
+	}
+}
+
+// TestImportCycle_SourceSwitchKeepsPartsWhenEntryWriteFails: when the
+// re-render of part 1 fails, part 1 still links to the old parts, so
+// they must stay until a later sweep writes part 1.
+func TestImportCycle_SourceSwitchKeepsPartsWhenEntryWriteFails(
+	t *testing.T,
+) {
+	jdir := t.TempDir()
+	s, st, old, long := switchedEntry(t, jdir, 3)
+
+	p := planSwitch(s, jdir, st)
+	wantRemoves(t, p, old[1].Filename, old[2].Filename)
+
+	// Sabotage the write of part 1, as in
+	// TestImportCycle_FailedWriteDoesNotAdvanceSource.
+	if rmErr := os.Remove(old[0].Path); rmErr != nil {
+		t.Fatalf("remove entry: %v", rmErr)
+	}
+	if mkErr := os.Mkdir(old[0].Path, fs.PermExec); mkErr != nil {
+		t.Fatalf("mkdir entry: %v", mkErr)
+	}
+	execute.Import(discardCmd(), p, st, switchOpts)
+
+	if !fileExists(old[1].Path) || !fileExists(old[2].Path) {
+		t.Error("parts were removed although part 1 was not re-rendered")
+	}
+	if rec, _ := st.SessionSource(s.ID); rec.SourceFile != long {
+		t.Errorf("failed write advanced the source to %q", rec.SourceFile)
+	}
+}
+
+// TestImportCycle_FailedRemoveIsRetried: a stale part that cannot be
+// deleted keeps the session's source stat where it was, so the next
+// sweep plans the removal again.
+func TestImportCycle_FailedRemoveIsRetried(t *testing.T) {
+	jdir := t.TempDir()
+	s, st, old, long := switchedEntry(t, jdir, 2)
+	part2 := old[1]
+	body := readAll(t, part2.Path)
+
+	p := planSwitch(s, jdir, st)
+	wantRemoves(t, p, part2.Filename)
+
+	// A non-empty directory in place of part 2: os.Remove fails on
+	// every OS.
+	if rmErr := os.Remove(part2.Path); rmErr != nil {
+		t.Fatalf("remove part 2: %v", rmErr)
+	}
+	if mkErr := os.Mkdir(part2.Path, fs.PermExec); mkErr != nil {
+		t.Fatalf("mkdir part 2: %v", mkErr)
+	}
+	writeAll(t, filepath.Join(part2.Path, "keep"), "x")
+	execute.Import(discardCmd(), p, st, switchOpts)
+
+	if rec, _ := st.SessionSource(s.ID); rec.SourceFile != long {
+		t.Errorf("failed remove advanced the source to %q", rec.SourceFile)
+	}
+
+	if rmErr := os.RemoveAll(part2.Path); rmErr != nil {
+		t.Fatalf("clear part 2: %v", rmErr)
+	}
+	writeAll(t, part2.Path, body)
+	wantRemoves(t, planSwitch(s, jdir, st), part2.Filename)
+}
+
+// TestImportCycle_CodexSubagentsSkipped drives a Codex store holding a
+// parent rollout and two sub-agent rollouts through scan, plan and
+// execute. The sub-agents share the parent's date, first prompt and
+// UUIDv7 prefix, so as sessions of their own they would all map to
+// one journal filename. Every session the import records must have
+// an entry of its own: here only the parent's.
+func TestImportCycle_CodexSubagentsSkipped(t *testing.T) {
+	store := t.TempDir()
+	jdir := t.TempDir()
+	const parentID = "019a0000-1111-7000-8000-000000000001"
+	rollouts := map[string]string{
+		parentID: `{"timestamp":"2026-08-23T10:00:00.000Z","type":"session_meta","payload":{"id":"019a0000-1111-7000-8000-000000000001","timestamp":"2026-08-23T10:00:00.000Z","cwd":"/home/user/projects/probe","originator":"codex_cli_rs","source":"cli"}}
+{"timestamp":"2026-08-23T10:00:01.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Review the parser package"}]}}
+{"timestamp":"2026-08-23T10:00:40.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Parent answer"}]}}
+`,
+		"019a0000-2222-7000-8000-000000000002": `{"timestamp":"2026-08-23T10:00:20.000Z","type":"session_meta","payload":{"id":"019a0000-2222-7000-8000-000000000002","parent_thread_id":"019a0000-1111-7000-8000-000000000001","timestamp":"2026-08-23T10:00:20.000Z","cwd":"/home/user/projects/probe","originator":"codex_cli_rs","source":{"subagent":{"thread_spawn":{"parent_thread_id":"019a0000-1111-7000-8000-000000000001","depth":1}}}}}
+{"timestamp":"2026-08-23T10:00:00.000Z","type":"session_meta","payload":{"id":"019a0000-1111-7000-8000-000000000001","timestamp":"2026-08-23T10:00:00.000Z","cwd":"/home/user/projects/probe","originator":"codex_cli_rs","source":"cli"}}
+{"timestamp":"2026-08-23T10:00:01.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Review the parser package"}]}}
+{"timestamp":"2026-08-23T10:00:21.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Check codex.go"}]}}
+{"timestamp":"2026-08-23T10:00:30.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Sub-agent answer"}]}}
+`,
+		"019a0000-3333-7000-8000-000000000003": `{"timestamp":"2026-08-23T10:00:25.000Z","type":"session_meta","payload":{"id":"019a0000-3333-7000-8000-000000000003","timestamp":"2026-08-23T10:00:25.000Z","cwd":"/home/user/projects/probe","originator":"codex_cli_rs","source":{"subagent":"review"}}}
+{"timestamp":"2026-08-23T10:00:26.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Review the parser package"}]}}
+{"timestamp":"2026-08-23T10:00:35.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Review answer"}]}}
+`,
+	}
+	for id, body := range rollouts {
+		writeAll(t, filepath.Join(store, "rollout-2026-08-23T10-00-00-"+
+			id+".jsonl"), body)
+	}
+
+	sessions, scanErr := parser.ScanDirectory(store)
+	if scanErr != nil {
+		t.Fatalf("scan: %v", scanErr)
+	}
+	st, loadErr := state.Load(jdir)
+	if loadErr != nil {
+		t.Fatalf("state load: %v", loadErr)
+	}
+	opts := entity.ImportOpts{All: true, KeepFrontmatter: true}
+	p := plan.Import(sessions, jdir, map[string]string{}, st, opts, false)
+	execute.Import(discardCmd(), p, st, opts)
+
+	entries, readErr := os.ReadDir(jdir)
+	if readErr != nil {
+		t.Fatalf("read journal: %v", readErr)
+	}
+	if len(entries) != len(st.Sessions) {
+		t.Errorf("%d journal files for %d recorded sessions",
+			len(entries), len(st.Sessions))
+	}
+	if _, ok := st.SessionSource(parentID); !ok || len(st.Sessions) != 1 {
+		t.Errorf("recorded sessions = %v, want only the parent",
+			st.Sessions)
 	}
 }
 

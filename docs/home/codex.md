@@ -242,8 +242,11 @@ ctx journal source --tool codex       # list only Codex sessions
 
 Developer-injected items (`<environment_context>`, `<user_instructions>`,
 skill and permission preambles) are filtered out; a rollout with no real
-user message is skipped. The `SessionEnd` hook runs the same import on
-the way out of every session.
+user message is skipped. A sub-agent rollout (a spawned or review
+thread, for example) is skipped too, as Claude Code's `subagents/`
+transcripts are; a forked rollout is imported under its own session
+ID, even though it starts with a copy of the parent's history. The
+`SessionEnd` hook runs the same import on the way out of every session.
 
 ## Steering Files
 

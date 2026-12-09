@@ -65,10 +65,12 @@ func ImportedFile(cmd *cobra.Command, filename, suffix string) {
 //   - regenCount: number of existing files to regenerate.
 //   - skipCount: number of existing files to skip.
 //   - lockedCount: number of locked files to skip.
+//   - removeCount: number of stale part files to delete.
 //   - dryRun: when true, uses "Would" instead of "Will".
 func ImportSummary(
 	cmd *cobra.Command,
-	newCount, grownCount, regenCount, skipCount, lockedCount int,
+	newCount, grownCount, regenCount, skipCount, lockedCount,
+	removeCount int,
 	dryRun bool,
 ) {
 	if cmd == nil {
@@ -104,6 +106,11 @@ func ImportSummary(
 		parts = append(parts, fmt.Sprintf(
 			desc.Text(text.DescKeyWriteJournalImportPartSkipLock),
 			lockedCount))
+	}
+	if removeCount > 0 {
+		parts = append(parts, fmt.Sprintf(
+			desc.Text(text.DescKeyWriteJournalImportPartRemove),
+			removeCount))
 	}
 	if len(parts) == 0 {
 		cmd.Println(desc.Text(text.DescKeyWriteJournalImportNothing))

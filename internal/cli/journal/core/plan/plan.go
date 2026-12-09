@@ -47,6 +47,13 @@ func Import(
 ) entity.ImportPlan {
 	var plan entity.ImportPlan
 
+	// Entry names already taken: by an indexed entry, or by a session
+	// planned earlier in this batch.
+	claimed := make(map[string]bool, len(sessionIndex))
+	for _, name := range sessionIndex {
+		claimed[name] = true
+	}
+
 	for _, s := range sessions {
 		// Collect non-empty messages.
 		var nonEmptyMsgs []entity.Message
@@ -80,6 +87,15 @@ func Import(
 		slg, title := slug.ForTitle(s, existingTitle)
 
 		baseFilename := srcFmt.JournalFilename(s, slg)
+		// Sessions with the same date, slug and short ID (parallel
+		// `codex exec` runs: Codex IDs are time-ordered) would share
+		// one entry, each write replacing the last. A session whose
+		// short name another session holds takes its full ID.
+		if claimed[baseFilename] && baseFilename !=
+			index.LookupSessionFile(sessionIndex, s.ID) {
+			baseFilename = srcFmt.JournalFilenameWithID(s, slg, s.ID)
+		}
+		claimed[baseFilename] = true
 		baseName := strings.TrimSuffix(baseFilename, file.ExtMarkdown)
 
 		// Detect renames (dedup: old slug → new slug).
@@ -108,11 +124,12 @@ func Import(
 		// mtime, or a larger size. Comparing the file path too means a
 		// switch to a larger resume transcript counts as growth even if
 		// its mtime/size happen not to differ from the old record.
-		grown := seen && statOK &&
-			(rec.SourceFile != s.SourceFile ||
-				rec.SourceMtime != mtime || rec.SourceSize != size)
+		switched := seen && statOK && rec.SourceFile != s.SourceFile
+		grown := switched || (seen && statOK &&
+			(rec.SourceMtime != mtime || rec.SourceSize != size))
 
 		// Plan each part.
+		first := len(plan.Actions)
 		for part := 1; part <= numParts; part++ {
 			filename := baseFilename
 			if numParts > 1 && part > 1 {
@@ -194,6 +211,17 @@ func Import(
 				Title:      title,
 				BaseName:   baseName,
 			})
+		}
+
+		// A switch to a shorter transcript (a Codex parent entry once
+		// rendered from a sub-agent rollout that carried its ID) can
+		// lower the part count; the re-render leaves the parts past it
+		// unlinked.
+		if switched &&
+			plan.Actions[first].Action == entity.ActionRegenerate {
+			stale := staleParts(s, journalDir, baseName, numParts, jstate)
+			plan.Actions = append(plan.Actions, stale...)
+			plan.RemoveCount += len(stale)
 		}
 
 		// Stash the observed source stats in the plan, keyed by session.

@@ -217,6 +217,14 @@ func (s *State) Rename(oldName, newName string) {
 	delete(s.Entries, oldName)
 }
 
+// Forget drops all state for a file that was deleted.
+//
+// Parameters:
+//   - filename: journal entry filename
+func (s *State) Forget(filename string) {
+	delete(s.Entries, filename)
+}
+
 // SessionSource returns the recorded source stats for a session, and
 // whether the session has been seen before.
 //

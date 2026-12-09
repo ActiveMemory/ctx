@@ -21,6 +21,10 @@ const (
 	// ActionForeignEdit means the source grew but the file's body was
 	// edited outside ctx, so it is left untouched and the user is warned.
 	ActionForeignEdit
+	// ActionRemove means the file is a part past the session's new part
+	// count, left over after its source switched to a shorter
+	// transcript, and ctx still owns it, so it is deleted.
+	ActionRemove
 )
 
 // ImportOpts holds all flag values for the import command.
@@ -88,6 +92,7 @@ type FileAction struct {
 //     splice, not a discard.
 //   - SkipCount: Files that will be skipped
 //   - LockedCount: Files that are locked
+//   - RemoveCount: Stale part files that will be deleted (ActionRemove)
 //   - RenameOps: Dedup renames to execute before import
 //   - Sources: Per-session source-transcript stats observed at plan
 //     time, keyed by session ID. execute stamps these into journal
@@ -101,6 +106,7 @@ type ImportPlan struct {
 	GrownCount  int
 	SkipCount   int
 	LockedCount int
+	RemoveCount int
 	RenameOps   []RenameOp
 	Sources     map[string]SourceObservation
 }

@@ -27,7 +27,8 @@
 //
 //  1. Renders the import plan summary showing counts
 //     for new files, regenerated files, skipped files,
-//     and locked files via writeRecall.ImportSummary.
+//     locked files, and stale parts to delete via
+//     writeRecall.ImportSummary.
 //  2. Prints a confirmation prompt via
 //     writeRecall.ConfirmPrompt.
 //  3. Reads a line from stdin using a buffered reader.

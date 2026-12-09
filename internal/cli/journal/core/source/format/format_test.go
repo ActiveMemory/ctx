@@ -449,6 +449,19 @@ func TestFormatJournalFilename_WithSlugOverride(t *testing.T) {
 	}
 }
 
+func TestFormatJournalFilenameWithID(t *testing.T) {
+	t.Setenv("TZ", "UTC")
+
+	s := &entity.Session{
+		ID:        "abc12345-full-session-uuid",
+		StartTime: time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC),
+	}
+	got := JournalFilenameWithID(s, "fix-auth-bug", s.ID)
+	if got != "2026-01-15-fix-auth-bug-abc12345-full-session-uuid.md" {
+		t.Errorf("full ID name = %q", got)
+	}
+}
+
 func TestFormatJournalEntryPart_SessionIDInFrontmatter(t *testing.T) {
 	t.Setenv("TZ", "UTC")
 

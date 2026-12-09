@@ -197,7 +197,11 @@ type section struct {
 // `response_item` (messages, tool calls, tool outputs),
 // `event_msg` (UI events, token counts), `turn_context`
 // (per-turn model), and bookkeeping lines (`world_state`,
-// `compacted`) that carry no conversation content.
+// `compacted`) that carry no conversation content. A forked or
+// sub-agent rollout copies its parent's history after its own
+// `session_meta`, the parent's `session_meta` included; only the
+// first one identifies the file. A sub-agent rollout yields no
+// session, like a Claude Code `subagents/` transcript.
 type Codex struct{}
 
 // Codex rollout JSONL raw types.
@@ -227,15 +231,28 @@ type codexRawLine struct {
 //   - CWD: working directory the session was started in
 //   - Originator: launching surface (codex_cli_rs, codex_exec, ...)
 //   - CLIVersion: Codex CLI version that wrote the rollout
+//   - Source: launching source; a string ("cli", "exec", ...) or
+//     an object (see codexRawSource), so it is decoded lazily
 //   - Git: repository state at session start, if any
 type codexRawSessionMeta struct {
-	ID         string       `json:"id"`
-	SessionID  string       `json:"session_id"`
-	Timestamp  time.Time    `json:"timestamp"`
-	CWD        string       `json:"cwd"`
-	Originator string       `json:"originator"`
-	CLIVersion string       `json:"cli_version"`
-	Git        *codexRawGit `json:"git,omitempty"`
+	ID         string          `json:"id"`
+	SessionID  string          `json:"session_id"`
+	Timestamp  time.Time       `json:"timestamp"`
+	CWD        string          `json:"cwd"`
+	Originator string          `json:"originator"`
+	CLIVersion string          `json:"cli_version"`
+	Source     json.RawMessage `json:"source"`
+	Git        *codexRawGit    `json:"git,omitempty"`
+}
+
+// codexRawSource is the object form of session_meta.source. A
+// sub-agent thread (a spawned or review thread, for example) carries
+// a `subagent` key.
+//
+// Fields:
+//   - Subagent: sub-agent kind; nil for any other source
+type codexRawSource struct {
+	Subagent json.RawMessage `json:"subagent"`
 }
 
 // codexRawGit is the git block inside session_meta.

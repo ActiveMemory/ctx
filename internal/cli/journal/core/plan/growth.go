@@ -7,10 +7,14 @@
 package plan
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 
+	"github.com/ActiveMemory/ctx/internal/assets/tpl"
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/extract"
+	"github.com/ActiveMemory/ctx/internal/cli/journal/core/lock"
+	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/io"
 	"github.com/ActiveMemory/ctx/internal/journal/state"
 )
@@ -78,4 +82,42 @@ func bodyEdited(path, recordedHash string) bool {
 	}
 	body := extract.StripFrontmatter(string(data))
 	return state.HashRender(body) != recordedHash
+}
+
+// staleParts plans the removal of an entry's part files past its new
+// part count, which a re-render from a shorter source no longer
+// writes or links. A locked or hand-edited part is left alone.
+//
+// Parameters:
+//   - s: session the entry belongs to
+//   - journalDir: absolute path to the journal directory
+//   - baseName: entry filename without extension
+//   - numParts: the entry's new part count
+//   - jstate: journal state for lock and render-hash checks
+//
+// Returns:
+//   - []entity.FileAction: one ActionRemove per stale ctx-owned part
+func staleParts(
+	s *entity.Session, journalDir, baseName string, numParts int,
+	jstate *state.State,
+) []entity.FileAction {
+	var stale []entity.FileAction
+	for part := numParts + 1; ; part++ {
+		filename := fmt.Sprintf(tpl.RecallPartFilename, baseName, part)
+		path := filepath.Join(journalDir, filename)
+		if _, statErr := io.SafeStat(path); statErr != nil {
+			return stale
+		}
+		if jstate.Locked(filename) || lock.HasLocked(path) ||
+			bodyEdited(path, jstate.RenderHash(filename)) {
+			continue
+		}
+		stale = append(stale, entity.FileAction{
+			Session:  s,
+			Filename: filename,
+			Path:     path,
+			Part:     part,
+			Action:   entity.ActionRemove,
+		})
+	}
 }

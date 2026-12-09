@@ -7,6 +7,7 @@
 package execute
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -72,6 +73,21 @@ func Import(
 				cmd, fa.Filename,
 				desc.Text(text.DescKeyLabelReasonEdited),
 			)
+			continue
+		}
+		if fa.Action == entity.ActionRemove {
+			// A failed write left part 1 linking to the stale parts; the
+			// unadvanced source stat makes the next sweep retry both.
+			if failed[fa.Session.ID] {
+				continue
+			}
+			if rmErr := os.Remove(fa.Path); rmErr != nil {
+				err.WarnFile(cmd, fa.Filename, rmErr)
+				failed[fa.Session.ID] = true
+				continue
+			}
+			jstate.Forget(fa.Filename)
+			writeRecall.InfoOrphanRemoved(cmd, fa.Filename)
 			continue
 		}
 
