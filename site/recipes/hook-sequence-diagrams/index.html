@@ -2961,7 +2961,7 @@ recent journal entries.</p>
         Hook--&gt;&gt;CC: (silent exit)
     end
     Hook-&gt;&gt;Journal: Get newest entry mtime
-    Hook-&gt;&gt;Claude: Count .jsonl files newer than journal
+    Hook-&gt;&gt;Claude: Count .jsonl files newer than journal (skips subagents/)
     Hook-&gt;&gt;Journal: Count unenriched entries
     alt unimported == 0 and unenriched == 0
         Hook--&gt;&gt;CC: (silent exit)
