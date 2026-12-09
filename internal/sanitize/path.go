@@ -17,6 +17,10 @@ import (
 // identifier by stripping dangerous characters and truncating to
 // [cfgSan.MaxSessionIDLen].
 //
+// Separators go before "..", so they cannot join dots into a new
+// "..", and the trim runs after the truncation. The result never
+// contains "..", and sanitizing it again returns it unchanged.
+//
 // Parameters:
 //   - s: raw session identifier from untrusted input
 //
@@ -24,10 +28,10 @@ import (
 //   - string: safe session identifier suitable for use in file paths
 func SessionID(s string) string {
 	s = strings.ReplaceAll(s, cfgSan.NullByte, "")
-	s = strings.ReplaceAll(s, cfgSan.DotDot, "")
 	s = strings.ReplaceAll(s, cfgSan.ForwardSlash, "")
 	s = strings.ReplaceAll(s, cfgSan.Backslash, "")
+	s = strings.ReplaceAll(s, cfgSan.DotDot, "")
 	s = regex.SanSessionIDUnsafe.ReplaceAllString(s, cfgSan.HyphenReplace)
-	s = strings.Trim(s, cfgSan.HyphenReplace)
-	return truncate(s, cfgSan.MaxSessionIDLen)
+	s = truncate(s, cfgSan.MaxSessionIDLen)
+	return strings.Trim(s, cfgSan.HyphenReplace)
 }
