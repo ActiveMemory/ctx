@@ -24,8 +24,8 @@ import (
 //   - entry: Pre-formatted entry text to insert
 //   - fileType: AppendEntry type
 //     (e.g., "task", "decision", "learning", "convention")
-//   - section: Target section header for tasks; defaults to "## Next Up" if
-//     empty; a "## " prefix is added automatically if missing
+//   - section: Target section for tasks (required, see Task; a
+//     "### " prefix is added if missing) and conventions
 //
 // Returns:
 //   - []byte: Modified file content with the entry inserted

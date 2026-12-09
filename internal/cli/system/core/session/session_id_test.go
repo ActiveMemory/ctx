@@ -32,32 +32,113 @@ func stdinWith(t *testing.T, content string) *os.File {
 	return f
 }
 
+// setSessionEnv clears every session-ID variable ResolveID reads,
+// so the agent running the tests cannot leak its own session ID
+// into them, and then sets name to value (name "" sets nothing).
+func setSessionEnv(t *testing.T, name, value string) {
+	t.Helper()
+	for _, v := range hook.SessionIDEnvVars {
+		t.Setenv(v, "")
+	}
+	t.Setenv(agy.EnvConversationID, "")
+	if name != "" {
+		t.Setenv(name, value)
+	}
+}
+
 // TestResolveID_Order pins where an interactive session id comes
-// from. The environment steps keep `ctx hook pause`, run by hand
-// inside OpenCode 2 or Antigravity, on the id the host sends in its
-// hook envelopes.
+// from. The environment step keeps `ctx hook pause`, run from the
+// agent's shell (the /ctx-pause skill), on the id the tool sends in
+// its hook input: each variable is the one that tool sets in the
+// shell commands it runs.
 func TestResolveID_Order(t *testing.T) {
 	const envID = "ses_dd0794edaffedYFgsfK5SUu1nO"
-	const agyID = "3f2b8c1e-9d4a-4c7b-8e21-0a1b2c3d4e5f"
 	cases := []struct {
-		name   string
-		stdin  string
-		env    string
-		agyEnv string
-		want   string
+		name  string
+		stdin string
+		env   string
+		want  string
 	}{
-		{"envelope wins", `{"session_id":"abc"}`, envID, agyID, "abc"},
-		{"environment when stdin is empty", "", envID, agyID, envID},
-		{"antigravity environment when stdin is empty", "", "", agyID,
-			agyID},
-		{"unknown when neither", "", "", "", cfgSession.IDUnknown},
+		{"envelope wins", `{"session_id":"abc"}`,
+			hook.EnvClaudeSessionID, "abc"},
+		{"camelCase envelope wins", `{"sessionId":"abc"}`,
+			hook.EnvClaudeSessionID, "abc"},
+		{"Claude Code", "", hook.EnvClaudeSessionID, envID},
+		{"Codex", "", hook.EnvCodexThreadID, envID},
+		{"OpenCode 2", "", hook.EnvOpenCodeSessionID, envID},
+		{"Pi", "", hook.EnvPiSessionID, envID},
+		{"Antigravity", "", agy.EnvConversationID, envID},
+		{"unknown when neither", "", "", cfgSession.IDUnknown},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv(hook.EnvOpenCodeSessionID, tc.env)
-			t.Setenv(agy.EnvConversationID, tc.agyEnv)
+			setSessionEnv(t, tc.env, envID)
 			if got := ResolveID(stdinWith(t, tc.stdin)); got != tc.want {
 				t.Fatalf("ResolveID() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestResolveID_OpenCodeFirst pins OPENCODE_SESSION_ID ahead of an
+// inherited CLAUDE_CODE_SESSION_ID: OpenCode 2 started from a Claude
+// Code shell keeps pausing its own session, as it did when
+// OPENCODE_SESSION_ID was the only variable read.
+func TestResolveID_OpenCodeFirst(t *testing.T) {
+	setSessionEnv(t, hook.EnvClaudeSessionID, "outer-claude")
+	t.Setenv(hook.EnvOpenCodeSessionID, "ses_inner")
+	if got := ResolveID(stdinWith(t, "")); got != "ses_inner" {
+		t.Fatalf("ResolveID() = %q, want %q", got, "ses_inner")
+	}
+}
+
+// TestResolveID_AntigravityLast pins ANTIGRAVITY_CONVERSATION_ID
+// behind the session-ID variables: a tool started from an Antigravity
+// shell keeps pausing its own session.
+func TestResolveID_AntigravityLast(t *testing.T) {
+	setSessionEnv(t, hook.EnvOpenCodeSessionID, "ses_inner")
+	t.Setenv(agy.EnvConversationID, "3f2b8c1e-9d4a-4c7b-8e21-0a1b2c3d4e5f")
+	if got := ResolveID(stdinWith(t, "")); got != "ses_inner" {
+		t.Fatalf("ResolveID() = %q, want %q", got, "ses_inner")
+	}
+}
+
+// TestReadInput_CopilotCLIPayloads feeds ReadInput the hook input
+// shapes GitHub Copilot CLI documents (docs.github.com/en/copilot/
+// reference/hooks-configuration). The camelCase events that `ctx setup
+// copilot-cli` writes send sessionId; the PascalCase (VS Code
+// compatible) events send session_id. Both must name the session,
+// or every Copilot CLI session shares the "unknown" hook state.
+func TestReadInput_CopilotCLIPayloads(t *testing.T) {
+	const id = "3f2b8c1e-9d4a-4c7b-8e21-0a1b2c3d4e5f"
+	cases := []struct {
+		name  string
+		stdin string
+		want  string
+	}{
+		{"camelCase sessionStart", `{"sessionId":"` + id +
+			`","timestamp":1704614400000,"cwd":"/repo",` +
+			`"source":"new","initialPrompt":"Fix the build"}`, id},
+		{"camelCase preToolUse", `{"sessionId":"` + id +
+			`","timestamp":1704614600000,"cwd":"/repo",` +
+			`"toolName":"bash","toolArgs":"{\"command\":\"ls\"}"}`, id},
+		{"camelCase sessionEnd", `{"sessionId":"` + id +
+			`","timestamp":1704618000000,"cwd":"/repo",` +
+			`"reason":"complete"}`, id},
+		{"PascalCase preToolUse", `{"hook_event_name":"PreToolUse",` +
+			`"session_id":"` + id + `",` +
+			`"timestamp":"2024-01-07T08:03:20Z",` +
+			`"cwd":"/repo","tool_name":"bash",` +
+			`"tool_input":{"command":"ls"}}`, id},
+		{"session_id wins over sessionId",
+			`{"session_id":"abc","sessionId":"xyz"}`, "abc"},
+		{"neither", `{"timestamp":1704614400000,"cwd":"/repo"}`, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ReadInput(stdinWith(t, tc.stdin), "").SessionID
+			if got != tc.want {
+				t.Fatalf("ReadInput().SessionID = %q, want %q", got, tc.want)
 			}
 		})
 	}

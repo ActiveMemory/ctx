@@ -137,8 +137,8 @@ For each approved candidate, run the appropriate command:
 |-------------|--------------------------------------------------------------------------------------------------------------------------------|
 | Learning    | `ctx learning add "Title" --session-id ID --branch BR --commit HASH --context "..." --lesson "..." --application "..."`    |
 | Decision    | `ctx decision add "Title" --session-id ID --branch BR --commit HASH --context "..." --rationale "..." --consequence "..."` |
-| Convention  | `ctx convention add "Description"`                                                                                               |
-| Task (new)  | `ctx task add "Description" --session-id ID --branch BR --commit HASH`                                                     |
+| Convention  | `ctx convention add "Description" --section "Name"`                                                                              |
+| Task (new)  | `ctx task add "Description" --session-id ID --branch BR --commit HASH --section "Phase N"`                                  |
 | Task (done) | Edit TASKS.md to mark complete                                                   |
 
 Report the result of each command. If any fail, report the error

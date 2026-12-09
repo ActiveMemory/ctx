@@ -27,6 +27,23 @@ ctx hook pause [flags]
 |----------------|-------------------------------------|
 | `--session-id` | Session ID (overrides stdin)        |
 
+**Which session**: `--session-id`, else the hook JSON on stdin, else
+the session-ID variable the agent's tool sets in the shell commands
+it runs, the first one set of `OPENCODE_SESSION_ID` (OpenCode 2),
+`CLAUDE_CODE_SESSION_ID` (Claude Code), `CODEX_THREAD_ID` (Codex) and
+`PI_SESSION_ID` (Pi). That is how `/ctx-pause` pauses the session
+that runs it. GitHub Copilot CLI sets no such variable, so pass its
+session ID (`/session` shows it) with `--session-id`; without one ctx
+files the pause under `unknown` (or under the outer session whose
+variable it inherited), which no Copilot CLI hook reads.
+
+**Nested tools**: a tool started from another tool's shell inherits
+that tool's variable, which can win and name the outer session (Codex
+run from a Claude Code command resolves `CLAUDE_CODE_SESSION_ID`).
+The command prints the session it paused; there pass the inner
+session with `--session-id`, and `--session-id unknown` for
+OpenCode 1, whose hooks read `unknown`.
+
 **Example**:
 
 ```bash

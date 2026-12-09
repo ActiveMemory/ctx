@@ -13,6 +13,9 @@ import "encoding/json"
 //
 // Fields:
 //   - SessionID: Session identifier (normalized across tools)
+//   - SessionIDCamel: Session identifier under the camelCase key that
+//     GitHub Copilot CLI's camelCase hook events send; session.ReadInput
+//     copies it into SessionID when session_id is absent
 //   - ToolInput: Tool-specific fields from the invocation
 //   - Prompt: Raw prompt text (normalized across tools)
 //   - ToolName: Tool name from the invocation (e.g. "Bash", "run_command")
@@ -36,6 +39,7 @@ import "encoding/json"
 //     out of it when tool_input has none
 type HookInput struct {
 	SessionID      string          `json:"session_id"`
+	SessionIDCamel string          `json:"sessionId"`
 	ToolInput      ToolInput       `json:"tool_input"`
 	Prompt         string          `json:"prompt"`
 	ToolName       string          `json:"tool_name,omitempty"`

@@ -170,7 +170,8 @@ The `/ctx-learning-add` skill applies three quality filters:
 
 ### Step 4: Record Conventions
 
-**Conventions** are simpler: just a name, a rule, and optionally a section.
+**Conventions** are simpler: a name, a rule, and the section it belongs
+under (`--section` is required; a missing section is created).
 
 These are short enough that either approach works:
 

@@ -59,7 +59,7 @@ For Claude Code, [install the `ctx` plugin](getting-started.md#installation) to 
 Add a **task** and a **decision**: These are the entries your AI will remember:
 
 ```bash
-ctx task add "Implement user authentication" \
+ctx task add "Implement user authentication" --section "Phase 1" \
   --session-id abc12345 --branch main --commit 68fbc00a
 
 # Output: ✓ Added to TASKS.md

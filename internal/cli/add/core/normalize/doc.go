@@ -11,7 +11,7 @@
 //
 // [TargetSection] ensures a user-provided section name
 // carries the correct Markdown heading prefix. If the
-// input does not already start with "## ", the function
+// input does not already start with "### ", the function
 // prepends it. The heading prefix is read from the
 // token.HeadingLevelThreeStart constant.
 //
@@ -27,7 +27,7 @@
 //	ctx task add "fix tests" --section "Phase 1"
 //
 // The insert subpackage calls TargetSection("Phase 1")
-// which returns "## Phase 1". The insert logic then
+// which returns "### Phase 1". The insert logic then
 // searches for that heading in TASKS.md and places the
 // new task below it.
 //
