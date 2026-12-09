@@ -3024,8 +3024,10 @@ hook bootstraps the habit until it becomes automatic.</p>
 <p><strong>Output</strong>: Tailored nudge depending on which ceremony is missing.</p>
 <hr />
 <h4 id="check-journal-unimported-session-reminder"><code>check-journal</code>: Unimported Session Reminder<a class="headerlink" href="#check-journal-unimported-session-reminder" title="Permanent link">&para;</a></h4>
-<p><strong>What</strong>: Detects unimported Claude Code and Antigravity sessions and
-unenriched journal entries. Fires once per day.</p>
+<p><strong>What</strong>: Detects unimported sessions (Claude Code, Antigravity, Codex,
+Copilot Chat and Copilot CLI) and unenriched journal entries. Fires
+once per day; stays silent when none of those session directories
+exists.</p>
 <p><strong>Why</strong>: Exported sessions become searchable history. Unenriched entries
 lack metadata for filtering. Both decay in value over time.</p>
 <p><strong>Output</strong>: VERBATIM relay with counts and exact commands.</p>

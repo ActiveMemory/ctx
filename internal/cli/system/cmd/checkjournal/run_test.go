@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -20,9 +21,12 @@ import (
 	"github.com/ActiveMemory/ctx/internal/assets/read/lookup"
 	"github.com/ActiveMemory/ctx/internal/cli/system/cmd/checkjournal"
 	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
+	cfgCodex "github.com/ActiveMemory/ctx/internal/config/codex"
+	cfgCopilot "github.com/ActiveMemory/ctx/internal/config/copilot"
 	"github.com/ActiveMemory/ctx/internal/config/ctx"
 	"github.com/ActiveMemory/ctx/internal/config/dir"
 	"github.com/ActiveMemory/ctx/internal/config/env"
+	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/journal"
 	"github.com/ActiveMemory/ctx/internal/rc"
 )
@@ -49,9 +53,11 @@ func writeFileAt(t *testing.T, path string, mtime time.Time) {
 }
 
 // setupProject creates an initialized ctx project with one journal
-// entry dated old, chdirs into it, and points HOME, USERPROFILE and
-// AGY_HOME at fresh temp directories. Returns the Claude-style home
-// and the Antigravity brain directory (neither is created).
+// entry dated old and chdirs into it. HOME, USERPROFILE, APPDATA and
+// LOCALAPPDATA point at one fresh temp home, CODEX_HOME and
+// COPILOT_HOME are cleared so Codex and Copilot CLI resolve under it,
+// and AGY_HOME points at another temp directory. Returns the home and
+// the Antigravity brain directory (neither session tree is created).
 func setupProject(t *testing.T, old time.Time) (string, string) {
 	t.Helper()
 	project := t.TempDir()
@@ -64,6 +70,10 @@ func setupProject(t *testing.T, old time.Time) (string, string) {
 	home := t.TempDir()
 	t.Setenv(env.Home, home)
 	t.Setenv("USERPROFILE", home)
+	t.Setenv(cfgCopilot.EnvAppData, filepath.Join(home, "AppData", "Roaming"))
+	t.Setenv(env.LocalAppData, filepath.Join(home, "AppData", "Local"))
+	t.Setenv(cfgCodex.EnvHome, "")
+	t.Setenv(cfgHook.EnvCopilotHome, "")
 	agyHome := t.TempDir()
 	t.Setenv(cfgAgy.EnvHome, agyHome)
 
@@ -73,6 +83,39 @@ func setupProject(t *testing.T, old time.Time) (string, string) {
 
 	brain := filepath.Join(agyHome, cfgAgy.DirAntigravityCLI, cfgAgy.DirBrain)
 	return home, brain
+}
+
+// codexDir returns a day directory of Codex rollouts under home.
+func codexDir(home string) string {
+	return filepath.Join(
+		home, cfgCodex.DirHome, cfgCodex.DirSessions, "2026", "01", "02",
+	)
+}
+
+// copilotChatDir returns the Copilot Chat sessions directory of one
+// VS Code workspace under home, where CopilotSessionDirs looks on this
+// OS (APPDATA on Windows, as setupProject sets it).
+func copilotChatDir(home string) string {
+	var appData string
+	switch runtime.GOOS {
+	case env.OSWindows:
+		appData = filepath.Join(home, "AppData", "Roaming")
+	case cfgCopilot.OSDarwin:
+		appData = filepath.Join(
+			home, cfgCopilot.DirLibrary, cfgCopilot.DirAppSupport,
+		)
+	default:
+		appData = filepath.Join(home, cfgCopilot.DirDotConfig)
+	}
+	return filepath.Join(
+		appData, cfgCopilot.AppCode, cfgCopilot.DirUser,
+		cfgCopilot.DirWorkspace, "ws", cfgCopilot.DirChatSessions,
+	)
+}
+
+// copilotCLIDir returns the Copilot CLI sessions directory under home.
+func copilotCLIDir(home string) string {
+	return filepath.Join(home, cfgHook.DirCopilotHome, cfgCopilot.DirSessions)
 }
 
 // writeConversation plants one Antigravity conversation: the canonical
@@ -134,22 +177,69 @@ func TestRun_AntigravityOnly(t *testing.T) {
 	}
 }
 
-// TestRun_ClaudeAndAntigravity: both sources are summed.
-func TestRun_ClaudeAndAntigravity(t *testing.T) {
+// TestRun_AllSources: one new session in each of Claude Code,
+// Antigravity, Codex, Copilot Chat and Copilot CLI; all are summed.
+func TestRun_AllSources(t *testing.T) {
 	now := time.Now()
 	old := now.Add(-48 * time.Hour)
 	home, brain := setupProject(t, old)
 	writeFileAt(t, filepath.Join(home, journal.ClaudeProjectsSubdir, "p", "s.jsonl"), now)
 	writeConversation(t, brain, "conv-new", now)
+	writeFileAt(t, filepath.Join(codexDir(home), "rollout-new.jsonl"), now)
+	writeFileAt(t, filepath.Join(copilotChatDir(home), "chat.jsonl"), now)
+	writeFileAt(t, filepath.Join(copilotCLIDir(home), "cli.jsonl"), now)
 
 	out := run(t)
-	if !strings.Contains(out, "You have 2 new session(s) not yet imported.") {
-		t.Errorf("want 2 unimported sessions in nudge, got %q", out)
+	if !strings.Contains(out, "You have 5 new session(s) not yet imported.") {
+		t.Errorf("want 5 unimported sessions in nudge, got %q", out)
 	}
 }
 
-// TestRun_NoSessionSource: neither ~/.claude/projects nor an
-// Antigravity brain exists, so the hook stays silent (unchanged).
+// TestRun_SingleOtherSource: Codex, Copilot Chat or Copilot CLI alone
+// (no ~/.claude/projects, no Antigravity brain) keeps the hook running;
+// only the session newer than the journal is counted.
+func TestRun_SingleOtherSource(t *testing.T) {
+	sources := map[string]func(string) string{
+		"codex":       codexDir,
+		"copilot":     copilotChatDir,
+		"copilot-cli": copilotCLIDir,
+	}
+	for name, sessionDir := range sources {
+		t.Run(name, func(t *testing.T) {
+			now := time.Now()
+			home, _ := setupProject(t, now.Add(-48*time.Hour))
+			d := sessionDir(home)
+			writeFileAt(t, filepath.Join(d, "new.jsonl"), now)
+			writeFileAt(t, filepath.Join(d, "old.jsonl"), now.Add(-72*time.Hour))
+
+			out := run(t)
+			want := "You have 1 new session(s) not yet imported."
+			if !strings.Contains(out, want) {
+				t.Errorf("want 1 unimported %s session in nudge, got %q", name, out)
+			}
+		})
+	}
+}
+
+// TestRun_CopilotHome: a Copilot CLI session under a $COPILOT_HOME
+// with no ".copilot" in its path is counted; the importer imports it
+// too (parser TestFindSessions_CopilotCLIDirs).
+func TestRun_CopilotHome(t *testing.T) {
+	now := time.Now()
+	home, _ := setupProject(t, now.Add(-48*time.Hour))
+	cpHome := filepath.Join(home, "cpdata")
+	t.Setenv(cfgHook.EnvCopilotHome, cpHome)
+	writeFileAt(t, filepath.Join(cpHome, cfgCopilot.DirSessions, "new.jsonl"), now)
+
+	out := run(t)
+	if !strings.Contains(out, "You have 1 new session(s) not yet imported.") {
+		t.Errorf("want 1 unimported Copilot CLI session in nudge, got %q", out)
+	}
+}
+
+// TestRun_NoSessionSource: no session source exists (Claude Code,
+// Antigravity, Codex, Copilot Chat, Copilot CLI), so the hook stays
+// silent even with unenriched entries.
 func TestRun_NoSessionSource(t *testing.T) {
 	setupProject(t, time.Now().Add(-48*time.Hour))
 	if out := run(t); out != "" {

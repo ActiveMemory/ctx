@@ -2485,7 +2485,7 @@ parser:</p>
 </tr>
 <tr>
 <td><code>copilot-cli</code></td>
-<td><code>~/.copilot/sessions/*.jsonl</code> (or <code>$COPILOT_HOME/sessions/</code>)</td>
+<td><code>$COPILOT_HOME/{sessions,history}/*.jsonl</code> (default <code>~/.copilot</code>), plus <code>%LOCALAPPDATA%\GitHub Copilot CLI\{sessions,history}\</code> on Windows</td>
 </tr>
 <tr>
 <td><code>agy</code></td>
@@ -2511,9 +2511,11 @@ never imported.
 Antigravity transcripts are matched to the project working directory via
 <code>~/.gemini/antigravity-cli/history.jsonl</code> (its <code>conversationId</code> and
 <code>workspace</code> keys). Only conversations started from a typed prompt have a
-record there. Subagent conversations, <code>agy --print</code>/ACP runs and older
-conversations no longer in the file are imported only with
-<code>--all-projects</code>. User prose is read only from <code>USER_EXPLICIT</code> steps,
+record there. Subagent conversations (those another conversation lists
+in its <code>.system_generated/subagents/</code>) are never imported, as with
+Claude Code subagents. <code>agy --print</code>/ACP runs and older conversations no
+longer in the file are imported only with <code>--all-projects</code>, without a
+project. User prose is read only from <code>USER_EXPLICIT</code> steps,
 with the <code>&lt;USER_REQUEST&gt;</code> block extracted; system notifications and
 hook-injected steps are dropped, and <code>PLANNER_RESPONSE</code> text, reasoning,
 and tool calls are parsed. Antigravity has no session-end hook: its

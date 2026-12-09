@@ -128,8 +128,10 @@ hook bootstraps the habit until it becomes automatic.
 
 #### `check-journal`: Unimported Session Reminder
 
-**What**: Detects unimported Claude Code and Antigravity sessions and
-unenriched journal entries. Fires once per day.
+**What**: Detects unimported sessions (Claude Code, Antigravity, Codex,
+Copilot Chat and Copilot CLI) and unenriched journal entries. Fires
+once per day; stays silent when none of those session directories
+exists.
 
 **Why**: Exported sessions become searchable history. Unenriched entries
 lack metadata for filtering. Both decay in value over time.

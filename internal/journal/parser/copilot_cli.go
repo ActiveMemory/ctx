@@ -9,15 +9,11 @@ package parser
 import (
 	"bufio"
 	"encoding/json"
-	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	cfgCopilot "github.com/ActiveMemory/ctx/internal/config/copilot"
-	"github.com/ActiveMemory/ctx/internal/config/env"
 	"github.com/ActiveMemory/ctx/internal/config/file"
-	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/session"
 	cfgWarn "github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/entity"
@@ -44,9 +40,10 @@ func (p *CopilotCLI) Tool() string {
 
 // Matches returns true if the file appears to be a Copilot CLI session file.
 //
-// Checks if the file has a .jsonl extension and lives in a Copilot CLI
-// session directory (under ~/.copilot/ or $COPILOT_HOME), and the first
-// line contains a valid Copilot CLI message with a role or type field.
+// Checks if the file has a .jsonl extension and lives in a directory
+// [CopilotCLISessionDirs] lists (the ones the importer scans), and the
+// first line contains a valid Copilot CLI message with a role or type
+// field.
 //
 // Parameters:
 //   - path: file path to check
@@ -58,14 +55,24 @@ func (p *CopilotCLI) Matches(path string) bool {
 		return false
 	}
 
-	// Must be under a .copilot directory (not chatSessions, which is VS Code)
+	// Not under chatSessions, which is VS Code's (the Copilot parser's)
 	dir := filepath.Dir(path)
 	if strings.Contains(dir, cfgCopilot.DirChatSessions) {
 		return false
 	}
 
-	// Check if this is under a .copilot directory
-	if !strings.Contains(path, cfgHook.DirCopilotHome) {
+	// Must lie under a Copilot CLI session directory. The scan walks
+	// symlink-resolved directories, so compare resolved roots too.
+	sep := string(filepath.Separator)
+	inSessionDir := false
+	for _, root := range copilotCLIRoots() {
+		if strings.HasPrefix(path, root+sep) ||
+			strings.HasPrefix(path, resolvedCLIRoot(root)+sep) {
+			inSessionDir = true
+			break
+		}
+	}
+	if !inSessionDir {
 		return false
 	}
 
@@ -179,45 +186,19 @@ func (p *CopilotCLI) ParseLine(_ []byte) (*entity.Message, string, error) {
 // may be stored. Checks ~/.copilot/sessions and ~/.copilot/history, and
 // on Windows also checks LOCALAPPDATA. Respects $COPILOT_HOME env var.
 //
+// It also clears the roots [CopilotCLI.Matches] has resolved, so the
+// scan that lists these directories resolves them again.
+//
 // Returns:
 //   - []string: paths to session directories found on the system
 func CopilotCLISessionDirs() []string {
+	resolvedCLIRoots.Clear()
 	var dirs []string
-
-	copilotHome := os.Getenv(cfgHook.EnvCopilotHome)
-	if copilotHome == "" {
-		home, homeErr := os.UserHomeDir()
-		if homeErr != nil {
-			return nil
-		}
-		copilotHome = filepath.Join(home, cfgHook.DirCopilotHome)
-	}
-
-	// Check common session subdirectories
-	candidates := []string{cfgCopilot.DirSessions, cfgCopilot.DirHistory}
-	for _, sub := range candidates {
-		dir := filepath.Join(copilotHome, sub)
+	for _, dir := range copilotCLIRoots() {
 		if info, statErr := io.SafeStat(dir); statErr == nil && info.IsDir() {
 			dirs = append(dirs, dir)
 		}
 	}
-
-	// On Windows, also check under LOCALAPPDATA
-	if runtime.GOOS == env.OSWindows {
-		localAppData := os.Getenv(env.LocalAppData)
-		if localAppData != "" {
-			for _, sub := range candidates {
-				dir := filepath.Join(
-					localAppData,
-					cfgCopilot.CLIAppName, sub,
-				)
-				if info, statErr := io.SafeStat(dir); statErr == nil && info.IsDir() {
-					dirs = append(dirs, dir)
-				}
-			}
-		}
-	}
-
 	return dirs
 }
 
