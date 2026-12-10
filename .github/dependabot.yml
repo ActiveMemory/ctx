@@ -35,7 +35,11 @@ updates:
   # API versions the integrations are checked against, so they are
   # excluded from the group: each bump is its own PR, the signal to
   # recheck compatibility. Tauri minors are held here and in the cargo
-  # entry (specs/dependabot-coverage.md).
+  # entry. @types/vscode is held because its range must not pass
+  # engines.vscode or `vsce package` fails, and the typescript and
+  # @types/node majors are held because they are toolchain migrations.
+  # The limit fits the grouped PR, both pin PRs and the remaining
+  # majors (specs/dependabot-coverage.md).
   - package-ecosystem: "npm"
     directories:
       - "/editors/vscode"
@@ -45,7 +49,7 @@ updates:
       - "/tools/typecheck/pi"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     groups:
       npm-minor-patch:
         update-types:
@@ -58,6 +62,13 @@ updates:
       # Bumped by hand together with the cargo tauri* crates.
       - dependency-name: "@tauri-apps/*"
         update-types: ["version-update:semver-minor"]
+      # Bumped by hand together with engines.vscode.
+      - dependency-name: "@types/vscode"
+      # Toolchain majors are migrations, not bumps.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     labels:
       - "dependencies"
     commit-message:

@@ -38,15 +38,17 @@ Add every manifest directory to `.github/dependabot.yml`:
 - **gomod:** `directories: ["/", "/tools/ctxctl"]`, weekly.
 - **github-actions:** unchanged.
 - **npm:** one entry with `directories` listing the five npm
-  roots, weekly, `open-pull-requests-limit: 5`. A `groups` entry
+  roots, weekly, `open-pull-requests-limit: 10`. A `groups` entry
   batches minor and patch bumps. For a multi-directory entry,
   Dependabot opens one PR per group across every listed directory,
   so all five directories' minor and patch bumps arrive in a single
   PR. Ungrouped updates (majors) arrive one per dependency and
   directory, so a breaking change gets its own review. The two exact
   plugin-API pins are excluded from the group (`exclude-patterns`),
-  so each of their bumps gets its own PR. `@tauri-apps/*` minors are
-  ignored (see cargo).
+  so each of their bumps gets its own PR. Ignored: `@tauri-apps/*`
+  minors (see cargo), `@types/vscode` entirely, and the `typescript`
+  and `@types/node` majors (see Edge Cases). The limit leaves room
+  for the grouped PR, both pin PRs and the remaining majors.
 - **cargo:** `/ctx-desktop/src-tauri`, monthly,
   `open-pull-requests-limit: 3`, minor and patch grouped. The Tauri
   tree moves often and only affects the desktop build. `tauri*`
@@ -54,8 +56,8 @@ Add every manifest directory to `.github/dependabot.yml`:
   sides at once (see Edge Cases).
 
 All entries keep the existing `dependencies` label and `deps`
-commit prefix. Security updates are unaffected: they still open
-regardless of schedule.
+commit prefix. Security updates still open regardless of schedule;
+the holds above do not all apply to them (see Edge Cases).
 
 ## Behavior
 
@@ -66,7 +68,9 @@ minor/patch PR covering all five npm directories, a separate PR for
 each bump of the two pinned plugin APIs, and any major bumps. Cargo
 does the same monthly with one grouped PR. CI validates them through
 the existing jobs: the three typecheck harness jobs, the VS Code
-build and `vsce package` dry run, and the Go lint/test jobs.
+build and `vsce package` dry run, the `ctx Desktop` workflow
+(`ctx-desktop.yml`: frontend build, cargo clippy and test) for the
+ctx-desktop npm and cargo bumps, and the Go lint/test jobs.
 
 ### Edge Cases
 
@@ -76,9 +80,12 @@ build and `vsce package` dry run, and the Go lint/test jobs.
 | Same Go dependency in both modules | One PR per module. Merge them together and refresh `go.work.sum` once. |
 | Exact pins (`@opencode/plugin` 2.4.3 in `opencode-v2`, `@earendil-works/pi-coding-agent` 1.8.0 in `pi`) | Excluded from the npm group, so Dependabot proposes each newer version in its own PR. These pins are the plugin API the integration is typechecked against, so the PR is the signal to recheck compatibility; merge only when the typecheck job passes and the plugin still matches the new API. Not ignored on purpose. |
 | A bump in one npm directory breaks its CI job | The grouped PR fails as a whole and holds back minor/patch bumps for all five directories. Fix forward on the PR branch, or close it and add an `ignore` for the offending version. |
-| Tauri minor release | Held on both sides: `@tauri-apps/*` (npm) and `tauri*` (cargo) minors are ignored. The Tauri CLI fails `tauri build` with "Found version mismatched Tauri packages" when `tauri` / `@tauri-apps/api`, or a `tauri-plugin-*` / `@tauri-apps/plugin-*` pair, differ in major.minor, and CI never runs the Tauri CLI, so a weekly npm bump landing before the monthly cargo bump would break `npm run tauri build` on `main` unnoticed. Bump both sides together by hand; patch bumps keep flowing. |
+| Tauri minor release | Held on both sides: `@tauri-apps/*` (npm) and `tauri*` (cargo) minors are ignored. The Tauri CLI fails `tauri build` with "Found version mismatched Tauri packages" when `tauri` / `@tauri-apps/api`, or a `tauri-plugin-*` / `@tauri-apps/plugin-*` pair, differ in major.minor, and CI never runs the Tauri CLI, so a weekly npm bump landing before the monthly cargo bump would break `npm run tauri build` on `main` unnoticed. Bump both sides together by hand; patch bumps keep flowing. With minors held, nothing announces a new one: the first hand bump (2.11 → 2.13) is tracked in TASKS.md. |
+| `@types/vscode` release | Ignored. `vsce package` fails when the `@types/vscode` range is newer than `engines.vscode` ("greater than engines.vscode"), and Dependabot rewrites the range because the extension is an app, so any bump would fail the vsce dry-run and hold back the grouped PR. Bump it by hand together with `engines.vscode`. |
+| `typescript` or `@types/node` major | Ignored; their minor and patch bumps flow through the group. TypeScript 5 → 7 is a migration, not a bump, and `specs/vscode-vitest-5.md` keeps `@types/node` on 22 on purpose. Without the hold, an available major also keeps the group from offering that dependency's minor/patch updates. Migrate by hand. |
+| Security update | Opens regardless of schedule. Ignore conditions with `update-types` (the Tauri minor hold, the `typescript` and `@types/node` major holds) do not apply to security updates, and grouped security updates can still carry a pin bump inside a combined PR, as the last three Pi pin bumps did. Review pin bumps in security PRs the same way. |
 | Advisory with no upstream fix (e.g. minimatch via the latest `@vscode/vsce`, glib via Tauri's GTK3 stack) | No PR; the alert stays open until upstream ships a fix. |
-| PR limit reached | Dependabot waits until open PRs are merged or closed. |
+| PR limit reached | Dependabot handles the group first, then the directories in the order listed, and waits once the limit is reached until open PRs are merged or closed. The npm limit of 10 is sized so the first run's grouped PR, both pin PRs and the remaining majors fit. |
 
 ## Non-Goals
 
