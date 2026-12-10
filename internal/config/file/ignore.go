@@ -11,6 +11,8 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/config/dir"
 	cfgHandover "github.com/ActiveMemory/ctx/internal/config/handover"
+	cfgInit "github.com/ActiveMemory/ctx/internal/config/initialize"
+	"github.com/ActiveMemory/ctx/internal/config/token"
 )
 
 // FileGitignore is the .gitignore filename.
@@ -25,7 +27,10 @@ const GitignoreHeader = "# ctx managed entries"
 // grow unbounded and carry operator-specific identifiers) while
 // keeping `.gitkeep` tracked so the read-side missing-dir gate
 // (.context/handovers/ missing → ctx init --upgrade) passes for
-// fresh clones.
+// fresh clones. The ctx init backup directories
+// (.context/.backup-init-<UTC-ISO>/) hold copies of files init
+// rewrote; ignoring them keeps a `git add -A` after an upgrade
+// from committing them.
 var Gitignore = []string{
 	path.Join(dir.Context, dir.Journal, "/"),
 	path.Join(dir.Context, dir.JournalSite, "/"),
@@ -35,5 +40,6 @@ var Gitignore = []string{
 	".context/state/",
 	path.Join(dir.Context, cfgHandover.Subdir, "*"),
 	"!" + path.Join(dir.Context, cfgHandover.Subdir, ".gitkeep"),
+	path.Join(dir.Context, cfgInit.BackupDirPrefix+token.GlobStar),
 	".claude/settings.local.json",
 }

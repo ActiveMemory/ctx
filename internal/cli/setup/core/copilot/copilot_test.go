@@ -11,9 +11,13 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
+
+	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
+	"github.com/ActiveMemory/ctx/internal/config/marker"
 )
 
 // testCmd returns a cobra.Command that captures output.
@@ -142,5 +146,45 @@ func TestEnsureVSCodeMCP_CreatesVSCodeDir(t *testing.T) {
 	}
 	if !info.IsDir() {
 		t.Error(".vscode should be a directory")
+	}
+}
+
+// TestDeployInstructions_DeploysAgentsMd verifies that Copilot setup
+// also writes AGENTS.md, the file its ctx:copilot block points to,
+// whether copilot-instructions.md is new, merged or left alone.
+func TestDeployInstructions_DeploysAgentsMd(t *testing.T) {
+	for name, existing := range map[string]string{
+		"new instructions":      "",
+		"foreign instructions":  "# Team notes\n",
+		"instructions with ctx": marker.CopilotStart + "\nOld block\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			if existing != "" {
+				if err := os.MkdirAll(cfgHook.DirGitHub, 0o750); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(
+					cfgHook.DirGitHub, cfgHook.FileCopilotInstructions,
+				), []byte(existing), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			var buf bytes.Buffer
+			if err := DeployInstructions(testCmd(&buf)); err != nil {
+				t.Fatalf("DeployInstructions() error = %v", err)
+			}
+
+			agents, err := os.ReadFile(cfgHook.FileAgentsMd)
+			if err != nil {
+				t.Fatalf("AGENTS.md not written: %v\n%s", err, buf.String())
+			}
+			for _, m := range []string{marker.AgentsStart, marker.AgentsEnd} {
+				if !strings.Contains(string(agents), m) {
+					t.Errorf("AGENTS.md lacks %s:\n%s", m, agents)
+				}
+			}
+		})
 	}
 }

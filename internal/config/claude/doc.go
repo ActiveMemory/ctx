@@ -56,6 +56,7 @@
 //
 //   - [Binary]: the "claude" executable name
 //   - [Md]: the CLAUDE.md project config file
+//   - [ImportPrefix]: starts a CLAUDE.md import line
 //   - [Settings] / [SettingsGolden]: local settings
 //   - [PluginID]: the plugin identifier
 //   - [PluginScope] / [PluginScopeWildcard]: permission

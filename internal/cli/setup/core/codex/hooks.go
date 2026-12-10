@@ -18,6 +18,7 @@ import (
 	cfgSetup "github.com/ActiveMemory/ctx/internal/config/setup"
 	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/validate"
 	writeErr "github.com/ActiveMemory/ctx/internal/write/err"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
@@ -37,7 +38,7 @@ import (
 //     embedded asset is unreadable, or the write fails
 func deployHooks(cmd *cobra.Command) (bool, error) {
 	target := cfgSetup.HooksPathCodex
-	if _, validateErr := validateManagedTarget(target); validateErr != nil {
+	if _, validateErr := validate.ManagedTarget(target); validateErr != nil {
 		return false, validateErr
 	}
 

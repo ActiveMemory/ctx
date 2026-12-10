@@ -15,6 +15,7 @@ import (
 	cfgSetup "github.com/ActiveMemory/ctx/internal/config/setup"
 	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/validate"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
@@ -31,7 +32,7 @@ import (
 //     write fails
 func ensureMCPConfig(cmd *cobra.Command) error {
 	target := cfgSetup.MCPConfigPathCodex
-	if _, validateErr := validateManagedTarget(target); validateErr != nil {
+	if _, validateErr := validate.ManagedTarget(target); validateErr != nil {
 		return validateErr
 	}
 

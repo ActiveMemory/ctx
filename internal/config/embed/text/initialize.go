@@ -21,6 +21,24 @@ const (
 	// DescKeyWriteInitCtxContentExists is the text key for write init ctx content
 	// exists messages.
 	DescKeyWriteInitCtxContentExists = "write.init-ctx-content-exists"
+	// DescKeyWriteInitCtxContentOutdated is the text key for the notice
+	// that a file's ctx block is out of date and was left alone.
+	DescKeyWriteInitCtxContentOutdated = "write.init-ctx-content-outdated"
+	// DescKeyWriteInitCtxContentMissing is the text key for the notice
+	// that a file without ctx content was left alone, unasked.
+	DescKeyWriteInitCtxContentMissing = "write.init-ctx-content-missing"
+	// DescKeyWriteInitBridgeSkipped is the text key for the notice that
+	// CLAUDE.md was left alone because AGENTS.md has no current ctx
+	// block.
+	DescKeyWriteInitBridgeSkipped = "write.init-bridge-skipped"
+	// DescKeyWriteInitBridgeSkippedUnmanaged is the text key for the
+	// notice that CLAUDE.md was left alone because AGENTS.md was
+	// refused, could not be read, or could not be written under
+	// --merge.
+	DescKeyWriteInitBridgeSkippedUnmanaged = "write.init-bridge-skipped-unmanaged"
+	// DescKeyWriteInitAlreadyImports is the text key for the notice that
+	// CLAUDE.md already imports AGENTS.md and was left alone.
+	DescKeyWriteInitAlreadyImports = "write.init-already-imports"
 	// DescKeyWriteInitExistsSkipped is the text key for write init exists skipped
 	// messages.
 	DescKeyWriteInitExistsSkipped = "write.init-exists-skipped"
@@ -295,6 +313,10 @@ const (
 
 // Init confirmation prompts and mode labels.
 const (
-	// DescKeyInitConfirmClaude is the text key for init confirm claude messages.
+	// DescKeyInitConfirmAgents is the text key for the prompt before
+	// init inserts the ctx block into an existing AGENTS.md.
+	DescKeyInitConfirmAgents = "init.confirm-agents"
+	// DescKeyInitConfirmClaude is the text key for the prompt before
+	// init inserts the @AGENTS.md bridge into an existing CLAUDE.md.
 	DescKeyInitConfirmClaude = "init.confirm-claude"
 )

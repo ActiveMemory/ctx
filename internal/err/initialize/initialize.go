@@ -22,8 +22,9 @@ const (
 	// ErrContextPopulated is returned by ctx init when the
 	// target .context/ directory contains a populated context
 	// (essential files present) and the operator did not pass
-	// --reset. Wrap with [Populated] to attach the file list
-	// and the recovery hint pointing at --reset.
+	// --merge or --reset. Wrap with [Populated] to attach the
+	// file list and the recovery hint pointing at --merge and
+	// --reset.
 	ErrContextPopulated = entity.Sentinel(
 		text.DescKeyErrInitContextPopulatedMsg,
 	)
@@ -54,6 +55,7 @@ func Populated(dir string, files []string) error {
 		ErrContextPopulated,
 		dir,
 		listing,
+		cfgInit.MergeFlag,
 		cfgInit.ResetFlag,
 		filepath.Join(dir, cfgInit.BackupPlaceholder),
 	)
@@ -71,10 +73,11 @@ func ResetRequiresInteractive() error {
 	)
 }
 
-// BackupMkdir wraps a failure to create the backup directory.
+// BackupMkdir wraps a failure to create the backup directory or
+// one of its subdirectories.
 //
 // Parameters:
-//   - path:  absolute path of the backup directory that failed
+//   - path:  absolute path of the directory that failed
 //   - cause: the underlying mkdir error
 //
 // Returns:
@@ -85,8 +88,8 @@ func BackupMkdir(path string, cause error) error {
 	)
 }
 
-// BackupRead wraps a failure to read a populated source file
-// while preparing the snapshot.
+// BackupRead wraps a failure to read a source file while
+// preparing the snapshot.
 //
 // Parameters:
 //   - path:  absolute path of the source file

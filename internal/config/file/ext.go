@@ -22,6 +22,9 @@ const (
 	ExtSh = ".sh"
 	// ExtTmp is the temporary file suffix for atomic writes.
 	ExtTmp = ".tmp"
+	// ExtBak is the suffix of a backup copy's name, so no tool takes
+	// the copy for the file it backs up.
+	ExtBak = ".bak"
 	// ExtExample is the suffix for example/template files that are safe
 	// to have in the working directory (e.g., .env.example).
 	ExtExample = ".example"

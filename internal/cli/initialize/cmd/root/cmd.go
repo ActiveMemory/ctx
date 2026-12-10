@@ -25,19 +25,22 @@ import (
 //
 // When the target .context/ directory already contains a populated
 // context (any of the essential files exists), init refuses with a
-// helpful error pointing at --reset. The retired --force flag is
-// gone: it silently overwrote curated content on a quiet [y/N]
-// prompt, which destroyed thousands of lines of decisions and
-// learnings in the 2026-04-25 incident
-// (specs/ctx-init-overwrite-safety.md).
+// helpful error pointing at --merge (the in-place upgrade) and
+// --reset. The retired --force flag is gone: it silently overwrote
+// curated content on a quiet [y/N] prompt, which destroyed thousands
+// of lines of decisions and learnings in the 2026-04-25 incident
+// (specs/future-complete/ctx-init-overwrite-safety.md).
 //
 // Flags:
 //   - --reset: Reset an existing context. Interactive only; backs up
-//     populated files to .context/.backup-init-<UTC-ISO>/ before
-//     overwriting. Refuses when --caller is set.
+//     every file it overwrites to .context/.backup-init-<UTC-ISO>/
+//     first. Refuses when --caller is set.
 //   - --minimal, -m: Only create essential files
 //     (TASKS, DECISIONS, CONSTITUTION)
-//   - --merge: Auto-merge ctx content into existing CLAUDE.md
+//   - --merge: Auto-merge ctx content into existing AGENTS.md and
+//     CLAUDE.md and refresh their outdated ctx blocks (each rewritten
+//     file is backed up first). On a populated context, upgrades in
+//     place and keeps every knowledge file.
 //   - --no-plugin-enable: Skip auto-enabling the ctx plugin in
 //     ~/.claude/settings.json
 //   - --no-steering-init: Skip scaffolding foundation steering

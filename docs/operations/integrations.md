@@ -53,15 +53,18 @@ claude /plugin install ctx@activememory-ctx
     ```
 
     Without this, the plugin's hooks and skills won't appear in other
-    projects. Running `ctx init` auto-enables the plugin; use
-    `--no-plugin-enable` to skip this step.
+    projects. Running `ctx init` in a new project, or
+    `ctx init --merge` in one that already has `.context/`,
+    auto-enables the plugin; use `--no-plugin-enable` to skip this
+    step.
 
 This gives you:
 
 | Component                     | Purpose                |
 |-------------------------------|------------------------|
 | `.context/`                   | All context files      |
-| `CLAUDE.md`                   | Bootstrap instructions |
+| `AGENTS.md`                   | Bootstrap instructions |
+| `CLAUDE.md`                   | `@AGENTS.md` import    |
 | Plugin hooks                  | Lifecycle automation   |
 | Plugin skills                 | Agent Skills           |
 
@@ -69,17 +72,28 @@ This gives you:
 
 ```mermaid
 graph TD
-    A[Session Start] --> B[Claude reads CLAUDE.md]
+    A[Session Start] --> B[Claude reads CLAUDE.md, which imports AGENTS.md]
     B --> C[PreToolUse hook runs]
     C --> D[ctx agent loads context]
     D --> E[Work happens]
     E --> F[Session End]
 ```
 
-1. **Session start**: Claude reads `CLAUDE.md`, which tells it to check `.context/`
+1. **Session start**: Claude reads `CLAUDE.md`, which imports `AGENTS.md`; the
+   instructions there tell it to check `.context/`
 2. **First tool use**: `PreToolUse` hook runs `ctx agent` and emits the context
    packet (*subsequent invocations within the cooldown window are silent*)
 3. **Next session**: Claude reads context files and continues with context
+
+**Start Claude Code from the project root.** The plugin hooks run `ctx`
+in the directory the session started in, and `ctx` does not search
+parent directories. Started from a subdirectory, Claude Code still
+loads the root `CLAUDE.md`, but its `@AGENTS.md` import points outside
+the working directory, so Claude Code treats it as an
+[external import](https://code.claude.com/docs/en/memory#import-additional-files)
+and asks once whether to allow it. If you decline, Claude gets only the
+bridge and no `ctx` instructions. From the project root the import is
+inside the working directory and loads without a prompt.
 
 ### Plugin Hooks
 
@@ -635,14 +649,21 @@ ctx init
 ctx setup copilot --write
 ```
 
-The `--write` flag creates `.github/copilot-instructions.md`, which
-Copilot reads automatically at the start of every session. This file
-contains your project's constitution rules, current tasks, conventions,
-and architecture: giving Copilot persistent context without manual
-copy-paste.
+The `--write` flag writes a `ctx` block into
+`.github/copilot-instructions.md`, the repository instructions file
+Copilot reads. The block points Copilot to `AGENTS.md`, where the `ctx`
+instructions live, and adds only Copilot-specific guidance: session
+summaries and the `ctx` MCP tools. Copilot Chat on github.com and in
+Visual Studio, JetBrains IDEs, Eclipse and Xcode reads only this file,
+so the pointer is how it finds the `ctx` instructions. The command
+writes `AGENTS.md` first, the same way `ctx setup agents --write` does,
+so the file the pointer names exists even in a project an earlier `ctx`
+set up; an outdated block there is left alone with a notice that names
+`ctx init --merge`.
 
-Re-run `ctx setup copilot --write` after updating your `.context/` files
-to regenerate the instructions.
+When the file is new, the command also creates `.context/sessions/`
+and `.vscode/mcp.json`. An existing file without the block gets it
+appended, and a file that already has it is left alone.
 
 ### VS Code Chat Extension (`@ctx`)
 
@@ -893,6 +914,17 @@ ctx agent --budget 8000
 
 # Get specific file
 cat .context/TASKS.md
+```
+
+### Gemini CLI
+
+Gemini CLI loads `GEMINI.md` and reads `AGENTS.md` only when
+`context.fileName` lists it. To give it the instructions `ctx init`
+writes, add this to the project's `.gemini/settings.json` (`ctx` writes
+neither file):
+
+```json
+{ "context": { "fileName": ["AGENTS.md", "GEMINI.md"] } }
 ```
 
 ### System Prompt Template

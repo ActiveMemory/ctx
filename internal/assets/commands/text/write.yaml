@@ -117,17 +117,13 @@ write.format-si-mega-upper:
   short: "%.1fM"
 write.format-thousands:
   short: "%d,%03d"
-write.hook-agents-created:
-  short: '  ✓ %s'
-write.hook-agents-merged:
-  short: '  ✓ %s (merged ctx section)'
-write.hook-agents-skipped:
-  short: '  ○ %s (ctx markers exist, skipped)'
 write.hook-agents-summary:
   short: |-
     AGENTS.md is now available for all AI coding tools.
-    Tools that read AGENTS.md natively: Codex, Gemini CLI, OpenCode,
-    Claude Code, GitHub Copilot CLI.
+    Tools that read AGENTS.md natively: Codex, OpenCode,
+    GitHub Copilot CLI. Claude Code reads it when no CLAUDE.md
+    exists, or through an @AGENTS.md line in CLAUDE.md
+    (ctx init --merge adds one).
 write.hook-codex-created:
   short: '  ✓ %s'
 write.hook-codex-merged:
@@ -265,7 +261,7 @@ write.hook-copilot-skipped:
 write.hook-copilot-summary:
   short: |-
     Copilot Chat (agent mode) will now:
-      1. Read .context/ files at session start
+      1. Follow the ctx instructions in AGENTS.md
       2. Save session summaries to .context/sessions/
       3. Proactively update context during work
 write.hook-unknown-tool:
@@ -307,6 +303,16 @@ write.init-creating-root-files:
   short: Creating project root files...
 write.init-ctx-content-exists:
   short: '  ○ %s (ctx content exists, skipped)'
+write.init-ctx-content-outdated:
+  short: '  ○ %s (ctx content is out of date, skipped; run ctx init --merge to refresh it)'
+write.init-ctx-content-missing:
+  short: '  ○ %s (no ctx content, skipped; run ctx init --merge to add it)'
+write.init-bridge-skipped:
+  short: '  ○ %s (skipped: %s has no current ctx block; run ctx init --merge to write it)'
+write.init-bridge-skipped-unmanaged:
+  short: '  ○ %s (skipped: %s was not updated)'
+write.init-already-imports:
+  short: '  ○ %s (already imports %s, skipped)'
 write.init-exists-skipped:
   short: '  ○ %s (exists, skipped)'
 write.init-file-created:
@@ -350,7 +356,7 @@ write.init-next-steps-block:
         /plugin install ctx@activememory-ctx
 
       Note: local plugin installs are not auto-enabled globally.
-      Run 'ctx init' again after installing the plugin to enable it,
+      Run 'ctx init --merge' after installing the plugin to enable it,
       or manually add to ~/.claude/settings.json:
         {"enabledPlugins": {"ctx@activememory-ctx": true}}
 
@@ -405,7 +411,7 @@ write.init-statusline-restored:
 write.init-statusline-removed:
   short: '  ○ %s (statusLine removed; statusline.enabled: false)'
 write.init-reset-prompt-header:
-  short: 'ctx init --reset will OVERWRITE the following populated context files:'
+  short: 'ctx init --reset will OVERWRITE the following context files:'
 write.init-reset-prompt-dir:
   short: '  directory: %s'
 write.init-reset-prompt-file:
@@ -458,8 +464,8 @@ write.init-claude-absent:
          across all your projects without per-project
          enablement.
 
-      4. Re-run `ctx init` in this project to auto-enable
-         the plugin for use here.
+      4. Re-run `ctx init --merge` in this project to
+         auto-enable the plugin for use here.
 
     If you don't use Claude Code, ignore this. ctx works
     with Cursor, Kiro, Cline, Aider, Copilot, and Windsurf
@@ -495,8 +501,8 @@ write.init-claude-plugin-missing:
          NOT auto-enabled globally by Claude Code; user
          scope avoids the per-project enablement gotcha.
 
-      6. Re-run `ctx init` in this project to wire up the
-         local enablement (it's a no-op if already enabled).
+      6. Re-run `ctx init --merge` in this project to wire
+         up the local enablement.
 
     This points Claude Code at the plugin source on disk, so
     changes you make to hooks or skills take effect

@@ -74,6 +74,7 @@
 //     available so re-running produces byte-identical
 //     output.
 //  4. **No destructive operations without an explicit
-//     `--force`**: `init` does not delete or move user
-//     files.
+//     `--reset`**: `init` does not delete or move user
+//     files, and `--reset` backs up every context file
+//     it overwrites first.
 package initialize

@@ -23,8 +23,9 @@ const (
 	// DoubleNewline is two consecutive Unix newlines,
 	// used as a paragraph separator.
 	DoubleNewline = "\n\n"
-	// TrimCR is the character set trimmed from the start
-	// of raw frontmatter to normalize line endings.
+	// TrimCR is the line-ending character set (LF and CR),
+	// trimmed to normalize line endings: at the start of raw
+	// frontmatter, and at the seams of a merged file.
 	TrimCR = "\n\r"
 	// Indent2 is a two-space indent.
 	Indent2 = "  "

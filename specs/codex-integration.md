@@ -185,7 +185,7 @@ setup hint print this; the docs repeat it.
   (strip `allowed-tools:`; exclude the Claude-only list);
   `make check-codex-skills` fails when stale.
 - Deploy targets are validated to stay inside the project root
-  (reuse the OpenCode `validateManagedTarget` shape).
+  (`validate.ManagedTarget` in `internal/validate`).
 
 ### Error Handling
 
@@ -234,7 +234,7 @@ Codex invokes them as `$ctx-remember` etc.; skill bodies that say
 | `internal/assets/codex/**` | plugin root (manifest, hooks, mcp, generated skills) |
 | `.agents/plugins/marketplace.json` | repo marketplace |
 | `internal/assets/read/agent/agent.go` | `CodexHooksJSON()`, `CodexPluginJSON()`, `CodexMCPJSON()`, `CodexSkills()` |
-| `internal/cli/setup/core/codex/{codex,hooks,mcp,skill,validate,detect,types,doc}.go` + tests | deployer + detection |
+| `internal/cli/setup/core/codex/{codex,hooks,mcp,skill,detect,types,doc}.go` + tests | deployer + detection |
 | `internal/cli/setup/cmd/root/run.go` | `case cfgHook.ToolCodex` |
 | `internal/cli/initialize/cmd/root/run.go` (+ core) | Codex post-init hint |
 | `internal/write/setup/hook.go` | `InfoCodex*` writers |
@@ -267,7 +267,7 @@ func CodexSessionDirs() []string                // $CODEX_HOME/sessions or ~/.co
 ### Helpers to Reuse
 
 - `internal/cli/setup/core/agents.Deploy` — `AGENTS.md`
-- `internal/cli/setup/core/opencode/{skill,validate}.go` shape — skill deploy + managed-target gate
+- `internal/cli/setup/core/opencode/skill.go` shape and `validate.ManagedTarget` — skill deploy + managed-target gate
 - `internal/cli/initialize/core/merge/settings.go` raw-JSON round-trip pattern — hooks.json merge
 - `internal/cli/initialize/core/claudecheck` shape — detection state machine
 - `internal/journal/parser/claude.go`, `parse.go`, `envelope.go` — session assembly

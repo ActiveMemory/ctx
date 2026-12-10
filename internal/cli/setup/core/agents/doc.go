@@ -14,28 +14,27 @@
 //
 // # Deploy Algorithm
 //
-// [Deploy] generates or merges AGENTS.md in the project
-// root using a three-way decision:
+// [Deploy] rejects a symlinked or non-regular AGENTS.md,
+// then hands the file to the ctx init writer
+// (initialize/core/agents.HandleMd) without a prompt
+// and without a refresh, so setup and init produce the
+// same file:
 //
-//  1. If the file exists and contains ctx marker
-//     comments (ctx:agents), the file is skipped to
-//     avoid duplicating content.
-//  2. If the file exists without ctx markers, the
-//     template content is appended to preserve any
-//     existing non-ctx instructions.
+//  1. If the file exists and contains the ctx:agents
+//     marker, it is left alone; an outdated ctx block
+//     gets a notice to run ctx init --merge.
+//  2. If the file exists without the marker, it is
+//     backed up and the marked ctx block is inserted
+//     after its H1. The backup goes to ctx init's
+//     gitignored .context/.backup-init-*/ when
+//     .context/ exists, next to the file otherwise.
 //  3. If the file does not exist, it is created from
 //     the embedded template.
 //
-// The template content is loaded from embedded assets
-// via the agent asset reader. Marker detection uses
-// string matching against the configured marker
-// constant.
-//
 // # Data Flow
 //
-// The setup core orchestrator calls [Deploy] during
-// ctx init. Deploy reads the embedded AGENTS.md
-// template, checks for existing content, and writes
-// the result. Status messages are emitted through
-// the write/setup package.
+// ctx setup agents, codex, copilot, opencode and pi with
+// --write call [Deploy]; ctx init calls the same writer
+// directly. Deploy adds the AGENTS.md summary after
+// creating the file.
 package agents

@@ -18,7 +18,7 @@ bootstrap.next-steps:
 bootstrap.none:
   short: (none)
 bootstrap.plugin-warning:
-  short: 'ctx plugin is installed but not enabled. Run ''ctx init'' to auto-enable, or add {"enabledPlugins": {"ctx@activememory-ctx": true}} to ~/.claude/settings.json'
+  short: 'ctx plugin is installed but not enabled. Run ''ctx init --merge'' to auto-enable, or add {"enabledPlugins": {"ctx@activememory-ctx": true}} to ~/.claude/settings.json'
 bootstrap.rules:
   short: |-
     1. Use context_dir above for ALL file reads/writes
@@ -354,8 +354,11 @@ hook.agents:
     Generate AGENTS.md in the project root with universal
     agent instructions that work across all AI coding tools.
 
-    AGENTS.md is read natively by: Codex, Gemini CLI, OpenCode,
-    Claude Code, and GitHub Copilot CLI.
+    AGENTS.md is read natively by: Codex, OpenCode, and
+    GitHub Copilot CLI. Claude Code reads it when no CLAUDE.md
+    exists, or through the @AGENTS.md line that ctx init
+    writes into CLAUDE.md. Gemini CLI reads it once
+    context.fileName in .gemini/settings.json lists AGENTS.md.
 
     Run with --write to generate:
 
@@ -420,6 +423,11 @@ hook.copilot:
     or run with --write to generate the file directly:
 
       ctx setup copilot --write
+
+    The block points to AGENTS.md, which --write also
+    writes. Without --write, create AGENTS.md with:
+
+      ctx setup agents --write
 hook.copilot-cli:
   short: |
     GitHub Copilot CLI Integration

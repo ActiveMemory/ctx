@@ -2262,8 +2262,10 @@ to hooks or skills take effect immediately: No reinstall is needed.</p>
 <p class="admonition-title">Local Installs Need Manual Enablement</p>
 <p>Unlike marketplace installs, local plugin installs are <strong>not</strong>
 auto-enabled globally. The plugin will only work in projects that
-explicitly enable it. Run <code>ctx init</code> in each project (it auto-enables
-the plugin), or add the entry to <code>~/.claude/settings.json</code> manually:</p>
+explicitly enable it. Run <code>ctx init</code> in a new project, or
+<code>ctx init --merge</code> in one that already has <code>.context/</code> (both
+auto-enable the plugin), or add the entry to
+<code>~/.claude/settings.json</code> manually:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">"enabledPlugins"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"ctx@activememory-ctx"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 </div>
@@ -2327,8 +2329,9 @@ tool-specific setup (Cursor, Copilot, Aider, Windsurf, etc.).</p>
 <p class="admonition-title">Verify the Plugin Is Enabled</p>
 <p>After installing, confirm the plugin is enabled globally. Check
 <code>~/.claude/settings.json</code> for an <code>enabledPlugins</code> entry. If missing,
-run <code>ctx init</code> in your project (it auto-enables the plugin), or add
-it manually:</p>
+run <code>ctx init</code> in a new project, or <code>ctx init --merge</code> in one that
+already has <code>.context/</code> (both auto-enable the plugin), or add it
+manually:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="p">{</span><span class="w"> </span><span class="nt">"enabledPlugins"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"ctx@activememory-ctx"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
 </div>

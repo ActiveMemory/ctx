@@ -1889,7 +1889,7 @@ inject content into any of these sources can redirect the agent's behavior.</p>
 </tr>
 <tr>
 <td><strong>Poisoned project files</strong></td>
-<td>A contributor adds adversarial instructions to <code>CLAUDE.md</code>, <code>.cursorrules</code>, or <code>.context/</code> files. The agent loads these at session start.</td>
+<td>A contributor adds adversarial instructions to <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>.cursorrules</code>, or <code>.context/</code> files. The agent loads these at session start.</td>
 </tr>
 <tr>
 <td><strong>Self-modification between iterations</strong></td>
@@ -2022,7 +2022,7 @@ boundaries.</p>
 </tr>
 <tr>
 <td><strong>Immutable config files</strong></td>
-<td><code>CLAUDE.md</code>, <code>.claude/settings.local.json</code>, and <code>.context/CONSTITUTION.md</code> owned by a different user or marked immutable (<code>chattr +i</code> on Linux). The agent cannot modify its own guardrails.</td>
+<td><code>AGENTS.md</code>, <code>CLAUDE.md</code> (which imports it), <code>.claude/settings.local.json</code>, and <code>.context/CONSTITUTION.md</code> owned by a different user or marked immutable (<code>chattr +i</code> on Linux). The agent cannot modify its own guardrails.</td>
 </tr>
 </tbody>
 </table>
@@ -2118,7 +2118,7 @@ resource constraints.</p>
 </tr>
 <tr>
 <td>Immutable config</td>
-<td><code>chattr +i</code> on <code>CLAUDE.md</code>, <code>.claude/</code>, <code>CONSTITUTION.md</code></td>
+<td><code>chattr +i</code> on <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>.claude/</code>, <code>CONSTITUTION.md</code></td>
 <td>Self-modification between iterations</td>
 </tr>
 <tr>
@@ -2149,9 +2149,9 @@ access is not sandboxed. It is a root shell with extra steps.</p>
 <p><strong>"<code>CONSTITUTION.md</code> says not to do that"</strong>: Markdown is a suggestion. It
 works most of the time. It is not a security boundary. Do not use it as
 one.</p>
-<p><strong>"I reviewed the <code>CLAUDE.md</code>, it's fine"</strong>: The agent can modify <code>CLAUDE.md</code>
-during iteration N. Iteration N+1 loads the modified version. Unless the
-file is immutable, your review is stale.</p>
+<p><strong>"I reviewed the <code>AGENTS.md</code>, it's fine"</strong>: The agent can modify <code>AGENTS.md</code>
+(or <code>CLAUDE.md</code>, which imports it) during iteration N. Iteration N+1 loads
+the modified version. Unless both files are immutable, your review is stale.</p>
 <p><strong>"The agent only has access to this one project"</strong>: Does the project
 directory contain <code>.env</code> files, SSH keys, API tokens, or credentials? Does
 it have a <code>.git/config</code> with push access to a remote? Filesystem isolation

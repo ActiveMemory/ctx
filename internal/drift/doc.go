@@ -58,8 +58,8 @@
 //     package paths via [normalizeInternalPkg].
 //   - **Template headers** ([checkTemplateHeaders]): checks
 //     each context file's comment-header banner against the
-//     ctx-managed template; mismatch suggests `ctx init
-//     --force`.
+//     ctx-managed template; mismatch suggests copying the
+//     header from a fresh `ctx init` in an empty directory.
 //   - **Steering tools** ([checkSteeringTools]): every
 //     steering file's `tools:` field must reference a
 //     supported tool ID ([supportedTools]).
@@ -71,6 +71,11 @@
 //     a tool-native steering file is older than its source
 //     `.context/steering/*.md` (the user needs to run
 //     `ctx steering sync`).
+//   - **AGENTS.md bridge** ([checkAgentsBridge]): warns when
+//     CLAUDE.md imports an AGENTS.md that is missing or has
+//     no ctx block, so Claude Code loads no ctx
+//     instructions (the user needs to run `ctx init
+//     --merge`).
 //   - **Tool field** ([checkRCTool]): `.ctxrc`'s `tool:`
 //     field must be one of the supported AI tool IDs.
 //

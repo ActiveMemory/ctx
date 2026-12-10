@@ -40,6 +40,8 @@
 //     executable permission bit
 //   - IssueStaleSyncFile: a synced tool-native file
 //     that is out of date versus its source
+//   - IssueBridgeTarget: a CLAUDE.md that imports an
+//     AGENTS.md which is missing or has no ctx block
 //
 // # Status Types
 //
@@ -56,7 +58,8 @@
 // CheckConstitution, CheckRequiredFiles, CheckFileAge,
 // CheckEntryCount, CheckMissingPackages,
 // CheckTemplateHeaders, CheckSteeringTools,
-// CheckHookPerms, CheckSyncStaleness, and CheckRCTool.
+// CheckHookPerms, CheckSyncStaleness, CheckAgentsBridge,
+// and CheckRCTool.
 //
 // # Constitution Rules
 //

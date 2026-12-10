@@ -69,9 +69,10 @@
   actual). Add `<!-- drift-check: <shell command> -->` markers; run
   /ctx-architecture after adding packages/commands (/ctx-drift catches stale
   paths but not missing entries).
-- Template changes are invisible to existing projects until `ctx init --force`;
-  non-destructive init never re-syncs. checkTemplateHeaders was added to `ctx
-  drift`.
+- Template changes do not reach an existing project's .context/ knowledge
+  files or entry templates: `ctx init --merge` refreshes the ctx blocks in
+  AGENTS.md and CLAUDE.md but keeps those files; only `ctx init --reset`
+  rewrites them, after a backup. checkTemplateHeaders was added to `ctx drift`.
 - Any content duplicated in two locations without a sync mechanism drifts
   silently (Copilot CLI skills as condensed ctx skills; assets/why/ vs docs/).
   Wire freshness checks as build PREREQUISITES, not optional audit steps (make

@@ -13,9 +13,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	"github.com/ActiveMemory/ctx/internal/cli/initialize"
 	"github.com/ActiveMemory/ctx/internal/config/ctx"
 	"github.com/ActiveMemory/ctx/internal/config/dir"
+	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/io"
 	"github.com/ActiveMemory/ctx/internal/rc"
 	"github.com/ActiveMemory/ctx/internal/testutil/testctx"
@@ -44,12 +46,19 @@ func TestDriftCommand(t *testing.T) {
 		t.Fatalf("init failed: %v", err)
 	}
 
-	// Run drift - just verify it runs without error
+	// Run drift; init wrote a marked AGENTS.md and the CLAUDE.md
+	// bridge, so the bridge check passes.
+	var out bytes.Buffer
 	driftCmd := Cmd()
+	driftCmd.SetOut(&out)
 	driftCmd.SetArgs([]string{})
 
 	if err := driftCmd.Execute(); err != nil {
 		t.Fatalf("drift command failed: %v", err)
+	}
+	label := desc.Text(text.DescKeyDriftCheckAgentsBridge)
+	if !strings.Contains(out.String(), label) {
+		t.Errorf("drift output lacks the %q check:\n%s", label, out.String())
 	}
 }
 

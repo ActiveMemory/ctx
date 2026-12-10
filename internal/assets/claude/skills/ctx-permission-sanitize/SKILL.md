@@ -75,6 +75,7 @@ injection.
 | Pattern                                                           | Why Dangerous                       |
 |-------------------------------------------------------------------|-------------------------------------|
 | Any `Bash(...)` that could write to `.claude/settings.local.json` | Agent modifies its own permissions  |
+| Any `Bash(...)` that could write to `AGENTS.md`                   | Agent modifies its own instructions |
 | Any `Bash(...)` that could write to `CLAUDE.md`                   | Agent modifies its own instructions |
 | Any `Bash(...)` that could write to `.claude/hooks/*.sh`          | Agent modifies safety hooks         |
 | Any `Bash(...)` that could write to `.context/CONSTITUTION.md`    | Agent modifies its own hard rules   |

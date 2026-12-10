@@ -43,6 +43,10 @@ var MarkdownImage = regexp.MustCompile(`^\s*!\[.*]\(.*\)\s*$`)
 // ToolBold matches tool-use lines like "🔧 **Glob: .context/journal/*.md**".
 var ToolBold = regexp.MustCompile(`🔧\s*\*\*(.+?)\*\*`)
 
+// CodeSpan matches a Markdown code span within one line, as in
+// "`@AGENTS.md`".
+var CodeSpan = regexp.MustCompile("`[^`]+`")
+
 // InlineCodeAngle matches single-line inline code spans containing
 // angle brackets (e.g., `</com`). Backticks are replaced with quotes and
 // angles with HTML entities to prevent broken HTML in rendered output.

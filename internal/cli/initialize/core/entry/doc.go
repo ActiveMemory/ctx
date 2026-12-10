@@ -16,8 +16,10 @@
 //
 // # Behavior
 //
-// [CreateTemplates] deploys entry template files (TASKS.md,
-// DECISIONS.md, LEARNINGS.md, etc.) into .context/templates/.
+// [CreateTemplates] deploys the entry template files
+// (decision.md, learning.md) into .context/templates/.
+// [TemplatePaths] lists their paths relative to .context/,
+// so ctx init --reset can back them up before overwriting.
 // [FindInsertionPoint] parses existing markdown to locate
 // the position where ctx content should be inserted, placing
 // it after a level-1 heading or at the top of the file.

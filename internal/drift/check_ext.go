@@ -11,13 +11,18 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
+	"github.com/ActiveMemory/ctx/internal/claude"
+	cfgClaude "github.com/ActiveMemory/ctx/internal/config/claude"
 	cfgDrift "github.com/ActiveMemory/ctx/internal/config/drift"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/file"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
+	"github.com/ActiveMemory/ctx/internal/config/marker"
+	ctxIo "github.com/ActiveMemory/ctx/internal/io"
 	"github.com/ActiveMemory/ctx/internal/rc"
 	"github.com/ActiveMemory/ctx/internal/steering"
 	"github.com/ActiveMemory/ctx/internal/trigger"
@@ -136,24 +141,20 @@ func checkSyncStaleness(report *Report) {
 	// declared context directory. Using CWD here broke checks when
 	// `ctx drift` was invoked from a subdirectory (spec:
 	// specs/explicit-context-dir.md).
-	ctxDir, ctxErr := rc.ContextDir()
-	if ctxErr != nil {
-		report.Warnings = append(report.Warnings, Issue{
-			Message: ctxErr.Error(),
-		})
+	root, ok := projectRoot(report)
+	if !ok {
 		return
 	}
-	projectRoot := filepath.Dir(ctxDir)
 
 	found := false
 	// Check only tools "in play": those with an existing synced
 	// output. A project that never synced a tool (e.g. Claude-only)
 	// is not nagged to generate outputs for editors it does not use.
 	for _, tool := range steering.SyncableTools() {
-		if !steering.Synced(steeringDir, projectRoot, tool) {
+		if !steering.Synced(steeringDir, root, tool) {
 			continue
 		}
-		stale := steering.StaleFiles(steeringDir, projectRoot, tool)
+		stale := steering.StaleFiles(steeringDir, root, tool)
 		for _, name := range stale {
 			report.Warnings = append(report.Warnings, Issue{
 				File:    name,
@@ -198,4 +199,67 @@ func checkRCTool(report *Report) {
 	}
 
 	report.Passed = append(report.Passed, cfgDrift.CheckRCTool)
+}
+
+// checkAgentsBridge warns when CLAUDE.md imports an AGENTS.md that is
+// missing or has no ctx block: Claude Code then loads no ctx
+// instructions through the bridge.
+//
+// The import is looked up in CLAUDE.md's ctx block when it has one
+// (the bridge ctx init writes), otherwise in the whole file (an
+// import of the user's own, which init leaves as the only route).
+//
+// Parameters:
+//   - report: Report to append warnings to (modified in place)
+func checkAgentsBridge(report *Report) {
+	root, ok := projectRoot(report)
+	if !ok {
+		return
+	}
+	content, readErr := ctxIo.SafeReadFile(root, cfgClaude.Md)
+	if readErr != nil {
+		// No readable CLAUDE.md: no bridge to check.
+		report.Passed = append(report.Passed, cfgDrift.CheckAgentsBridge)
+		return
+	}
+	scope := string(content)
+	if _, block, found := strings.Cut(scope, marker.CtxStart); found {
+		scope, _, _ = strings.Cut(block, marker.CtxEnd)
+	}
+	// A missing or unreadable AGENTS.md has no ctx block either.
+	agents, agentsErr := ctxIo.SafeReadFile(root, cfgHook.FileAgentsMd)
+	if !claude.Imports(scope, cfgHook.FileAgentsMd) ||
+		(agentsErr == nil && claude.AgentsMarked(string(agents))) {
+		report.Passed = append(report.Passed, cfgDrift.CheckAgentsBridge)
+		return
+	}
+	report.Warnings = append(report.Warnings, Issue{
+		File: cfgClaude.Md,
+		Type: cfgDrift.IssueBridgeTarget,
+		Message: fmt.Sprintf(
+			desc.Text(text.DescKeyDriftBridgeTarget), cfgHook.FileAgentsMd,
+		),
+	})
+}
+
+// projectRoot returns the project root, the parent of the declared
+// context directory, so a check run from a subdirectory still sees
+// the right tree.
+//
+// Parameters:
+//   - report: Report to append the resolution warning to
+//
+// Returns:
+//   - string: The project root
+//   - bool: False if the context directory could not be resolved
+//     (the warning is already in report)
+func projectRoot(report *Report) (string, bool) {
+	ctxDir, ctxErr := rc.ContextDir()
+	if ctxErr != nil {
+		report.Warnings = append(report.Warnings, Issue{
+			Message: ctxErr.Error(),
+		})
+		return "", false
+	}
+	return filepath.Dir(ctxDir), true
 }

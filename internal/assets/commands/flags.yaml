@@ -51,7 +51,7 @@ changes.since:
 compact.archive:
   short: Create .context/archive/ for old content
 initialize.caller:
-  short: Identify the calling tool (e.g. vscode) to tailor output
+  short: Identify the calling tool (e.g. vscode) to tailor output; init then never prompts (--reset is refused, and an AGENTS.md or CLAUDE.md without ctx content is skipped unless --merge is given)
 
 doctor.json:
   short: Machine-readable JSON output
@@ -86,9 +86,9 @@ trigger.test.tool:
 setup.write:
   short: Write the configuration file instead of printing
 initialize.reset:
-  short: Reset an existing context (interactive only; backs up existing files to .context/.backup-init-<ISO>/ before overwriting)
+  short: Reset an existing context to fresh templates (interactive only; first backs up every context file and entry template it overwrites to .context/.backup-init-<ISO>/)
 initialize.merge:
-  short: Auto-merge ctx content into existing CLAUDE.md
+  short: Merge ctx content into existing AGENTS.md and CLAUDE.md without prompting; on an initialized project, refresh their ctx blocks and keep every knowledge file
 initialize.minimal:
   short: Only create essential files (TASKS.md, DECISIONS.md, CONSTITUTION.md)
 initialize.no-plugin-enable:

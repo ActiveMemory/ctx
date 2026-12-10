@@ -9,32 +9,28 @@
 //
 // # Overview
 //
-// Before overwriting an existing context file, the
-// init command creates a timestamped backup so the
-// user can recover their previous content. This
-// package provides the [File] function that performs
-// that backup.
+// Before overwriting or rewriting an existing file, the
+// init command copies it to a backup so the user can
+// recover their previous content. Each run has one
+// backup directory, [Dir]:
+// .context/.backup-init-<UTC-ISO>/, created only when
+// something is backed up. ctx init lists the pattern in
+// .gitignore, so the backups are never committed by
+// accident.
 //
 // # Behavior
 //
-// [File] writes a timestamped .bak copy of an existing
-// context file so the user can recover previous content
-// after an overwrite.
+// [WriteSnapshot] copies every context file and entry
+// template ctx init --reset overwrites into the run's
+// directory, keeping templates/.
 //
-// # Data Flow
-//
-// When [File] is called it:
-//
-//  1. Generates a backup filename using the pattern
-//     name.timestamp.bak, where the timestamp is the
-//     current Unix epoch.
-//  2. Writes the original content to the backup path
-//     using safe file I/O with standard permissions.
-//  3. Reports the backup path to the user via the
-//     initialize write layer.
-//  4. Returns an error if the write fails, wrapping
-//     it with the backup error constructor.
-//
-// The backup file is placed alongside the original,
-// making it easy to find and restore if needed.
+// [File] copies one root file (AGENTS.md, CLAUDE.md,
+// GETTING_STARTED.md) into the same directory as
+// name.bak before init rewrites it, and reports the
+// copy's path. The suffix keeps an agent that opens a
+// file in that directory from loading an old CLAUDE.md
+// or AGENTS.md as its instructions. ctx setup passes
+// the directory when .context/ exists and none before
+// ctx init has created it: the copy is then a
+// timestamped name.<unix>.bak next to the file.
 package backup

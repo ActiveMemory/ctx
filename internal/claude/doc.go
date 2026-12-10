@@ -40,6 +40,19 @@
 // description) and autonomy-focused instructions.
 // They are installed to .claude/skills/ via ctx init.
 //
+// # AGENTS.md Bridge
+//
+// ctx init writes the full instructions to AGENTS.md and
+// a CLAUDE.md that imports it. Two predicates decide
+// whether that import is sound:
+//
+//   - [AgentsMarked] reports whether AGENTS.md holds the
+//     ctx block.
+//   - [Imports] reports whether CLAUDE.md imports a file
+//     the way Claude Code reads an import: an @path word
+//     anywhere outside fenced code blocks, code spans and
+//     HTML comments.
+//
 // # Hook Migration
 //
 // Hook logic has been moved to internal/cli/system as

@@ -17,9 +17,8 @@
 // [InfoCopilotMerged], [InfoCopilotSkipped], and
 // [InfoCopilotSummary]. Copilot-CLI uses
 // [InfoCopilotCLICreated], [InfoCopilotCLISkipped],
-// and [InfoCopilotCLISummary]. AGENTS.md uses
-// [InfoAgentsCreated], [InfoAgentsMerged],
-// [InfoAgentsSkipped], and [InfoAgentsSummary]. Codex
+// and [InfoCopilotCLISummary]. AGENTS.md shares the
+// ctx init writer and adds [InfoAgentsSummary]. Codex
 // uses [InfoCodexCreated], [InfoCodexMerged],
 // [InfoCodexSkipped], [InfoCodexRejected],
 // [InfoCodexPluginActive], [InfoCodexSummary], and

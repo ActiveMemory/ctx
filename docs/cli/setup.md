@@ -29,7 +29,7 @@ ctx setup <tool> [flags]
 
 | Tool          | Description                                                        |
 |---------------|--------------------------------------------------------------------|
-| `agents`      | Generic `AGENTS.md` (read natively by Codex, OpenCode, and others) |
+| `agents`      | Generic `AGENTS.md`, the file `ctx init` also writes (read natively by Codex, OpenCode, and others; Claude Code reads it when no `CLAUDE.md` exists, or through the `@AGENTS.md` line `ctx init` writes into `CLAUDE.md`) |
 | `claude-code` | Redirects to plugin install instructions                           |
 | `codex`       | OpenAI Codex CLI (hooks, MCP, skills, `AGENTS.md`)                 |
 | `cursor`      | Cursor IDE                                                         |
@@ -54,7 +54,7 @@ enabled). With `--write` it deploys the project-local integration:
 |------|----------|
 | `.codex/hooks.json` | Create, or merge: foreign hook groups preserved, `ctx`-managed groups replaced; an unparseable file is left untouched with a warning |
 | `.codex/config.toml` | Append a `[mcp_servers.ctx]` table when the header is absent; skip when present |
-| `AGENTS.md` | Marker-merged (same deployer as `ctx setup agents --write`) |
+| `AGENTS.md` | Same writer as `ctx init`: create, or back up and insert the `ctx:agents` block after the H1. An existing block is kept, and an outdated one gets a notice to run `ctx init --merge` |
 | `.agents/skills/ctx-*/SKILL.md` | Create, refresh when stale, skip with a warning when not `ctx`-managed |
 
 When the `ctx` plugin is enabled in `~/.codex/config.toml`, the
@@ -93,7 +93,12 @@ See [`ctx` for OpenCode](../home/opencode.md#opencode-1-and-opencode-2).
 ctx setup cursor
 ctx setup aider
 
-# Generate and write .github/copilot-instructions.md
+# Print the .github/copilot-instructions.md block; it points to
+# AGENTS.md, so create that with ctx setup agents --write
+ctx setup copilot
+
+# Write AGENTS.md (the same file ctx init writes) and
+# .github/copilot-instructions.md, whose ctx block points to it
 ctx setup copilot --write
 
 # Generate MCP config and sync steering files

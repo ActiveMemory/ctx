@@ -226,8 +226,11 @@ Loop-based complex functions stay imperative. Don't bulk-refactor.
 - ~~Orchestrator (IMPLEMENTATION_PLAN.md) and agent (.context/TASKS.md) task
   lists must be separate.~~ (Superseded 2026-03-25: IMPLEMENTATION_PLAN.md
   removed. TASKS.md is the single task source.)
-- Only CLAUDE.md is auto-loaded by Claude Code. Projects using ctx should rely
-  on the CLAUDE.md -> AGENT_PLAYBOOK.md chain, not AGENTS.md.
+- ~~Only CLAUDE.md is auto-loaded by Claude Code. Projects using ctx should rely
+  on the CLAUDE.md -> AGENT_PLAYBOOK.md chain, not AGENTS.md.~~ (Superseded
+  2026-10-22: ctx init writes the instructions to AGENTS.md and CLAUDE.md
+  imports them with @AGENTS.md, so the chain is CLAUDE.md -> AGENTS.md ->
+  AGENT_PLAYBOOK.md.)
 
 ---
 

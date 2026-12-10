@@ -180,8 +180,12 @@ drift.check-required:
   short: All required files present
 drift.check-file-age:
   short: No stale files by age
+drift.bridge-target:
+  short: 'imports %s, which is missing or has no ctx block: run ctx init --merge'
+drift.check-agents-bridge:
+  short: No broken AGENTS.md bridge in CLAUDE.md
 drift.stale-header:
-  short: 'comment header in %s does not match template: run ctx init --reset to sync'
+  short: 'comment header in %s does not match template: copy the header from a fresh ctx init in an empty directory'
 drift.check-template-header:
   short: All context file headers match templates
 drift.invalid-tool:
@@ -256,8 +260,14 @@ init.label-steering:
   short: Steering foundation files
 init.label-kb:
   short: kb editorial pipeline
+init.confirm-agents:
+  short: |-
+    Would you like to insert the ctx agent instructions below its opening
+    H1 title (or at the top if it has none)?
 init.confirm-claude:
-  short: Would you like to append ctx context management instructions?
+  short: |-
+    Would you like to insert an @AGENTS.md import below its opening H1
+    title (or at the top if it has none), so Claude Code loads AGENTS.md?
 events.empty:
   short: No events logged.
 events.human-format:

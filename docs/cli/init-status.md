@@ -19,7 +19,7 @@ Initialize a new `.context/` directory with template files.
 ctx init [flags]
 ```
 
-!!! warning "Git is required"
+!!! warning "Git Is Required"
     `ctx init` (and every non-administrative `ctx` subcommand)
     refuses to operate without a `.git/` working tree at the
     project root. `ctx` already needed git to work properly;
@@ -37,11 +37,14 @@ ctx init [flags]
 
 **Flags**:
 
-| Flag        | Short | Description                                                                 |
-|-------------|-------|-----------------------------------------------------------------------------|
-| `--force`   | `-f`  | Overwrite existing context files                                            |
-| `--minimal` | `-m`  | Only create essential files (`TASKS.md`, `DECISIONS.md`, `CONSTITUTION.md`) |
-| `--merge`   |       | Auto-merge `ctx` content into existing `CLAUDE.md`                          |
+| Flag                 | Short | Description                                                                                                                                                  |
+|----------------------|-------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `--reset`            |       | Reset an existing context to fresh templates (interactive only; first backs up every context file and entry template it overwrites to `.context/.backup-init-<ISO>/`) |
+| `--minimal`          | `-m`  | Only create essential files (`TASKS.md`, `DECISIONS.md`, `CONSTITUTION.md`)                                                                                  |
+| `--merge`            |       | Merge `ctx` content into existing `AGENTS.md` and `CLAUDE.md` without prompting; on an initialized project, refresh their `ctx` blocks and keep every knowledge file |
+| `--no-plugin-enable` |       | Skip auto-enabling the `ctx` plugin in global Claude Code settings                                                                                           |
+| `--no-steering-init` |       | Skip scaffolding foundation steering files in `.context/steering/`                                                                                           |
+| `--caller`           |       | Identify the calling tool (e.g. `vscode`) to tailor output; `ctx init` then never prompts (`--reset` is refused, and an `AGENTS.md` or `CLAUDE.md` without `ctx` content is skipped unless `--merge` is given) |
 
 **Creates**:
 
@@ -53,7 +56,13 @@ ctx init [flags]
   ([Phase KB](../recipes/build-a-knowledge-base.md)). Embedded
   templates are copied; existing files are preserved.
 - `.claude/settings.local.json` with pre-approved `ctx` permissions
-- `CLAUDE.md` with bootstrap instructions (or merges into existing)
+- `AGENTS.md` with the agent bootstrap instructions (or merges them into an
+  existing one): the open standard read by Claude Code, Codex, Copilot,
+  Cursor and others
+- `CLAUDE.md` as a bridge whose `ctx` block is an `@AGENTS.md` import, so
+  Claude Code loads the same text (or merges the bridge into an existing
+  one); the bridge is written only once `AGENTS.md` holds the current `ctx`
+  block
 
 Claude Code hooks and skills are provided by the **`ctx` plugin**
 (see [Integrations](../operations/integrations.md#claude-code-full-integration)).
@@ -67,10 +76,10 @@ ctx init
 # Minimal setup (just core files)
 ctx init --minimal
 
-# Force overwrite existing
+# Reset a populated context (interactive; backs up first)
 ctx init --reset
 
-# Merge into existing files
+# Merge into existing files, or upgrade an initialized project
 ctx init --merge
 ```
 
@@ -78,6 +87,10 @@ After `ctx init` succeeds, `.context/` and the canonical files
 are created in `$PWD`. Run subsequent `ctx` commands from the
 same directory (the project root); `ctx` always reads
 `$PWD/.context/`.
+
+On a project whose `.context/` is already populated, plain `ctx init`
+refuses and writes nothing. Run `ctx init --merge` to upgrade it in place
+(see [Upgrade](../operations/upgrading.md)).
 
 ---
 

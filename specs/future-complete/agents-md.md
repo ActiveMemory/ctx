@@ -1,5 +1,11 @@
 # AGENTS.md: Universal Agent Instructions
 
+> **Status: SUPERSEDED by `specs/init-agents-md.md`** for the
+> `ctx init` and `CLAUDE.md` parts: `ctx init` writes `AGENTS.md`,
+> and `CLAUDE.md` imports it with `@AGENTS.md` instead of the prose
+> pointer and Claude-only sections below. Of the rest, only
+> `ctx setup agents` shipped. Retained as historical record.
+
 ## Problem
 
 ctx's project instructions live in CLAUDE.md — a Claude Code-specific

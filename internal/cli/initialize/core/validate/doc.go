@@ -20,7 +20,9 @@
 // binary is reachable via PATH, warning if it is missing.
 // [PopulatedFiles] checks for TASKS.md,
 // CONSTITUTION.md, or DECISIONS.md, treating a directory
-// without them as uninitialised.
+// without them as uninitialised. [ExistingFiles] reports
+// which of the given paths exist, so ctx init --reset can
+// list and back up every file it overwrites.
 //
 // # Behavior
 //

@@ -54,7 +54,7 @@ doctor.plugin-enabled-global.ok:
 doctor.plugin-enabled-local.ok:
   short: Plugin enabled locally (.claude/settings.local.json)
 doctor.plugin-enabled.warning:
-  short: 'Plugin installed but not enabled - run ''ctx init'' to auto-enable, or add {"enabledPlugins": {"%s": true}} to ~/.claude/settings.json'
+  short: 'Plugin installed but not enabled - run ''ctx init --merge'' to auto-enable, or add {"enabledPlugins": {"%s": true}} to ~/.claude/settings.json'
 doctor.plugin-installed.info:
   short: ctx plugin not installed
 doctor.plugin-installed.ok:

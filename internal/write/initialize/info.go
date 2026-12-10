@@ -17,17 +17,17 @@ import (
 )
 
 // InfoResetPrompt prints the reset confirmation prompt with an
-// enumeration of the populated essential files that will be
-// overwritten. The prompt is intentionally explicit about the
-// blast radius. The silent "Overwrite existing context? [y/N]"
-// prompt destroyed thousands of lines of curated content in
-// the 2026-04-25 incident.
+// enumeration of every existing file that will be overwritten.
+// The prompt is intentionally explicit about the blast radius.
+// The silent "Overwrite existing context? [y/N]" prompt
+// destroyed thousands of lines of curated content in the
+// 2026-04-25 incident.
 //
 // Parameters:
 //   - cmd: Cobra command for output
 //   - contextDir: path to the existing .context/ directory
-//   - files: basenames of populated essential files that will be
-//     backed up and overwritten
+//   - files: paths relative to contextDir of the files that will
+//     be backed up and overwritten
 func InfoResetPrompt(cmd *cobra.Command, contextDir string, files []string) {
 	cmd.Println(desc.Text(text.DescKeyWriteInitResetPromptHeader))
 	cmd.Println()
@@ -45,7 +45,8 @@ func InfoResetPrompt(cmd *cobra.Command, contextDir string, files []string) {
 }
 
 // InfoBackupWritten reports the path of the timestamped backup
-// directory that holds the pre-reset snapshot of populated files.
+// directory that holds the pre-reset snapshot of the overwritten
+// files.
 //
 // Parameters:
 //   - cmd: Cobra command for output

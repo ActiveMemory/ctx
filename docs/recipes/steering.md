@@ -93,10 +93,10 @@ pick up the new rules automatically via the plugin's
 into their native format.
 
 !!! note "Prefer a Bare `.context/steering/` Directory?"
-    Re-run `ctx init --no-steering-init` and delete the
-    scaffolded files. `ctx init` leaves existing files
-    alone, so the flag is only needed if you want to opt
-    out of the initial scaffold.
+    Delete the scaffolded files. Each `ctx init --merge`
+    run scaffolds any missing starter file again, so pass
+    `--no-steering-init` with it (and with `ctx init` in
+    new projects) to keep the directory bare.
 
 The rest of this recipe walks through creating an
 **additional**, scenario-specific steering file beyond the
