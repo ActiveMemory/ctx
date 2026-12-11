@@ -122,9 +122,17 @@ the task is inserted before the first unchecked task", "If no
    `ctx-hooks.json` (each file is skipped on its own, through
    `deployGithubAsset`), and `deploySkills` refreshes a `SKILL.md`
    that differs from the shipped copy, as the Codex, OpenCode and Pi
-   deployers do. The write is atomic (temp file and rename), so a
-   symlinked `SKILL.md` is replaced, never written through. Rerunning
-   setup after the upgrade replaces the old skills.
+   deployers do, and with their checks. `validate.ManagedTarget` runs
+   first, so a `SKILL.md` that is a symlink or another non-regular
+   file is an error: setup neither writes through the link nor
+   replaces it. A file that exists and cannot be read is an error too
+   (`errFs.FileRead`), not a stale skill to write over. A refresh
+   replaces local edits as well, so it prints `✓ <file> (refreshed)`
+   where a new file prints `✓ <file>`, and the `setup.md` table says
+   that edits are replaced. Skills are deployed in name order, so a
+   run that stops at an error leaves the same files every time. The
+   write is atomic (temp file and rename). Rerunning setup after the
+   upgrade replaces the old skills.
 3. **C**: the behavior is the contract, from a maintainer commit and a
    recorded decision, so the text changes: the flag description says
    "required for tasks and conventions", the help examples pass
@@ -164,9 +172,13 @@ Each fails before its fix:
   `--session-id unknown` route (OpenCode 1 started from another
   tool's shell).
 - `internal/cli/setup/core/copilotcli`:
-  `TestDeploySkills_RefreshesStaleSkill`,
+  `TestDeploySkills_RefreshesStaleSkill` (the stale skill is reported
+  as refreshed, a new one as created),
   `TestDeploy_ExistingHooksStillDeploysSkills` (the hooks file stays
-  as it was) and `TestDeploySkills_DoesNotWriteThroughSymlink`.
+  as it was), `TestDeploySkills_RejectsSymlink` (an error; the link
+  and the file it points at stay as they were) and
+  `TestDeploySkills_UnreadableSkillKept` (an error; the file stays as
+  it was).
 - `internal/cli/add/core/build`: `TestSectionRequiredInHelp`, every
   full `ctx task add` / `ctx convention add` example in the long help
   and examples passes `--section`, and the flag says it is required.
@@ -193,14 +205,19 @@ Each fails before its fix:
 
 ## Non-Goals
 
-- The tool fields of camelCase payloads (`toolName`, and `toolArgs`,
-  which GitHub types `unknown`): `HookInput.ToolInput` reads
-  `tool_input` only, so `block-non-path-ctx`, `qa-reminder` and
-  `post-commit` see no command in Copilot CLI, and
-  `block-non-path-ctx` writes `{"decision":"block"}` where Copilot
-  CLI's `preToolUse` reads `permissionDecision`. This change covers
-  the session ID; the open TASKS.md item "Copilot CLI tool hooks see
-  no tool input" (Phase CLI-FIX) tracks both.
+- The tool fields and the output shapes of camelCase payloads. This
+  change covers the session ID. #232
+  (`specs/fix-copilot-cli-hook-tool-args.md`) reads the command out
+  of `toolArgs` and gives `block-non-path-ctx` the
+  `permissionDecision` output that Copilot CLI's `preToolUse` reads.
+  What `context-load-gate` prints still does not reach the agent
+  (Problem A): the open TASKS.md item "Copilot CLI
+  `context-load-gate` records a context load the agent never
+  receives" (Phase CLI-FIX) tracks it.
+- Telling a customized `ctx-*` skill from a stale one. A check of the
+  frontmatter `name:`, as the Codex deployer's `codex.SkillManaged`,
+  would not: an edited skill keeps its name. The refresh replaces
+  both and says so.
 - Detecting nested tools: a variable inherited from an outer tool
   (an agent started from another agent's shell) can shadow the inner
   one, and no order fixes both directions (Codex inside Claude Code

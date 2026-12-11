@@ -8,13 +8,19 @@ package copilotcli
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/agent"
+	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
+	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 )
 
@@ -47,6 +53,12 @@ func seed(t *testing.T, target string, content []byte) {
 	}
 }
 
+// printed reports whether cmd printed line as a whole output line.
+func printed(cmd *cobra.Command, line string) bool {
+	out := cmd.OutOrStdout().(*bytes.Buffer).String()
+	return slices.Contains(strings.Split(out, "\n"), line)
+}
+
 func shipped(t *testing.T, name string) []byte {
 	t.Helper()
 	skills, err := agent.CopilotCLISkills()
@@ -73,6 +85,25 @@ func TestDeploySkills_RefreshesStaleSkill(t *testing.T) {
 	}
 	if !bytes.Equal(got, shipped(t, "ctx-pause")) {
 		t.Fatal("stale skill not refreshed")
+	}
+	// A refresh replaces what was there, local edits included, so it
+	// is reported as a refresh and not as a new file.
+	refreshed := fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookCopilotCLIRefreshed), target,
+	)
+	created := fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookCopilotCLICreated), target,
+	)
+	if !printed(cmd, refreshed) || printed(cmd, created) {
+		t.Errorf("output %q: want the line %q and not %q",
+			cmd.OutOrStdout(), refreshed, created)
+	}
+	other := skillPath("ctx-resume")
+	if !printed(cmd, fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookCopilotCLICreated), other,
+	)) {
+		t.Errorf("output %q: a new skill is not reported as created",
+			cmd.OutOrStdout())
 	}
 }
 
@@ -102,9 +133,9 @@ func TestDeploy_ExistingHooksStillDeploysSkills(t *testing.T) {
 	}
 }
 
-// A refresh replaces a symlinked SKILL.md with a regular file; it
-// never writes through the link to the file it points at.
-func TestDeploySkills_DoesNotWriteThroughSymlink(t *testing.T) {
+// A symlinked SKILL.md is an error, as for the Codex, OpenCode and Pi
+// skills: setup neither writes through the link nor replaces it.
+func TestDeploySkills_RejectsSymlink(t *testing.T) {
 	cmd := inTempProject(t)
 	outside := filepath.Join(t.TempDir(), "outside.md")
 	seed(t, outside, []byte("outside"))
@@ -116,14 +147,43 @@ func TestDeploySkills_DoesNotWriteThroughSymlink(t *testing.T) {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
 
-	if err := deploySkills(cmd); err != nil {
-		t.Fatalf("deploySkills: %v", err)
+	if err := deploySkills(cmd); err == nil {
+		t.Fatal("deploySkills: nil error for a symlinked SKILL.md")
 	}
 	if got, _ := os.ReadFile(outside); string(got) != "outside" {
 		t.Fatalf("wrote through the symlink: %q", got)
 	}
 	fi, err := os.Lstat(target)
-	if err != nil || !fi.Mode().IsRegular() {
-		t.Fatalf("target not replaced by a regular file: %v", err)
+	if err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("the symlink was replaced: %v", err)
+	}
+}
+
+// A SKILL.md that cannot be read is an error and stays as it is: the
+// refresh must not take it for a stale skill and write over it.
+func TestDeploySkills_UnreadableSkillKept(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("permission semantics differ on windows")
+	}
+	if os.Geteuid() == 0 {
+		t.Skip("root bypasses permission checks")
+	}
+	cmd := inTempProject(t)
+	target := skillPath("ctx-pause")
+	seed(t, target, []byte("team skill"))
+	// Write-only: the read fails, a write would succeed.
+	if err := os.Chmod(target, 0o200); err != nil {
+		t.Fatalf("chmod skill: %v", err)
+	}
+
+	deployErr := deploySkills(cmd)
+	if chmodErr := os.Chmod(target, 0o600); chmodErr != nil {
+		t.Fatalf("restore skill mode: %v", chmodErr)
+	}
+	if deployErr == nil {
+		t.Fatal("expected a read error, got nil")
+	}
+	if got, _ := os.ReadFile(target); string(got) != "team skill" {
+		t.Fatalf("unreadable skill rewritten: %q", got)
 	}
 }

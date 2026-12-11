@@ -415,6 +415,18 @@ func InfoCopilotCLISkipped(cmd *cobra.Command, targetFile string) {
 		targetFile))
 }
 
+// InfoCopilotCLIRefreshed reports that a copilot-cli skill that
+// differed from the shipped copy was replaced by it.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - targetFile: Path to the refreshed file
+func InfoCopilotCLIRefreshed(cmd *cobra.Command, targetFile string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookCopilotCLIRefreshed),
+		targetFile))
+}
+
 // InfoCopilotCLISummary prints the post-write summary for copilot-cli.
 //
 // Parameters:

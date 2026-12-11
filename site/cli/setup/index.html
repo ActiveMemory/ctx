@@ -2291,13 +2291,15 @@ error comes first:</p>
 </tr>
 <tr>
 <td><code>.github/skills/ctx-*/SKILL.md</code></td>
-<td>Create, refresh when stale</td>
+<td>Create; refresh when it differs from the shipped copy, local edits included; stop with an error on a symlink or an unreadable file</td>
 </tr>
 </tbody>
 </table>
 <p>Rerun it after upgrading <code>ctx</code> to refresh the skills: the <code>/ctx-pause</code>
 an older <code>ctx</code> deployed runs a bare <code>ctx hook pause</code>, which pauses no
-Copilot CLI session.</p>
+Copilot CLI session. A refreshed skill is listed as <code>(refreshed)</code>. The
+refresh replaces any edit made to a <code>ctx-*</code> skill, so keep a customized
+skill under a name of its own.</p>
 <p><strong>Examples</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Print hook instructions to stdout</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ctx<span class="w"> </span>setup<span class="w"> </span>cursor

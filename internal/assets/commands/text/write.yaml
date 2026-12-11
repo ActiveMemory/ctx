@@ -191,6 +191,8 @@ write.hook-codex-state-ready:
   short: codex detected; ctx plugin installed and enabled
 write.hook-copilot-cli-created:
   short: '  ✓ %s'
+write.hook-copilot-cli-refreshed:
+  short: '  ✓ %s (refreshed)'
 write.hook-copilot-cli-skipped:
   short: '  ○ %s (ctx hooks exist, skipped)'
 write.hook-copilot-cli-summary:
