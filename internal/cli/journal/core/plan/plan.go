@@ -90,10 +90,13 @@ func Import(
 		// Sessions with the same date, slug and short ID (parallel
 		// `codex exec` runs: Codex IDs are time-ordered) would share
 		// one entry, each write replacing the last. A session whose
-		// short name another session holds takes its full ID.
-		if claimed[baseFilename] && baseFilename !=
-			index.LookupSessionFile(sessionIndex, s.ID) {
-			baseFilename = srcFmt.JournalFilenameWithID(s, slg, s.ID)
+		// short name another session holds takes its full ID, and
+		// keeps it once the short name is free again (its holder was
+		// renamed): moving back would rename an entry for no gain.
+		own := index.LookupSessionFile(sessionIndex, s.ID)
+		full := srcFmt.JournalFilenameWithID(s, slg, s.ID)
+		if own == full || (claimed[baseFilename] && baseFilename != own) {
+			baseFilename = full
 		}
 		claimed[baseFilename] = true
 		baseName := strings.TrimSuffix(baseFilename, file.ExtMarkdown)

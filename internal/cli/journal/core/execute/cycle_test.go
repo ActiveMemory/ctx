@@ -369,36 +369,51 @@ func TestImportCycle_SourceSwitchKeepsPartsWhenEntryWriteFails(
 
 // TestImportCycle_FailedRemoveIsRetried: a stale part that cannot be
 // deleted keeps the session's source stat where it was, so the next
-// sweep plans the removal again.
+// sweep plans the removal again. With three parts, part 2 is deleted
+// and part 3 is not: the next sweep still finds part 3 past the gap.
 func TestImportCycle_FailedRemoveIsRetried(t *testing.T) {
-	jdir := t.TempDir()
-	s, st, old, long := switchedEntry(t, jdir, 2)
-	part2 := old[1]
-	body := readAll(t, part2.Path)
+	for _, parts := range []int{2, 3} {
+		t.Run(fmt.Sprintf("%d parts", parts), func(t *testing.T) {
+			jdir := t.TempDir()
+			s, st, old, long := switchedEntry(t, jdir, parts)
+			last := old[parts-1]
+			body := readAll(t, last.Path)
 
-	p := planSwitch(s, jdir, st)
-	wantRemoves(t, p, part2.Filename)
+			p := planSwitch(s, jdir, st)
+			var stale []string
+			for _, fa := range old[1:] {
+				stale = append(stale, fa.Filename)
+			}
+			wantRemoves(t, p, stale...)
 
-	// A non-empty directory in place of part 2: os.Remove fails on
-	// every OS.
-	if rmErr := os.Remove(part2.Path); rmErr != nil {
-		t.Fatalf("remove part 2: %v", rmErr)
-	}
-	if mkErr := os.Mkdir(part2.Path, fs.PermExec); mkErr != nil {
-		t.Fatalf("mkdir part 2: %v", mkErr)
-	}
-	writeAll(t, filepath.Join(part2.Path, "keep"), "x")
-	execute.Import(discardCmd(), p, st, switchOpts)
+			// A non-empty directory in place of the last part:
+			// os.Remove fails on every OS.
+			if rmErr := os.Remove(last.Path); rmErr != nil {
+				t.Fatalf("remove last part: %v", rmErr)
+			}
+			if mkErr := os.Mkdir(last.Path, fs.PermExec); mkErr != nil {
+				t.Fatalf("mkdir last part: %v", mkErr)
+			}
+			writeAll(t, filepath.Join(last.Path, "keep"), "x")
+			execute.Import(discardCmd(), p, st, switchOpts)
 
-	if rec, _ := st.SessionSource(s.ID); rec.SourceFile != long {
-		t.Errorf("failed remove advanced the source to %q", rec.SourceFile)
-	}
+			if rec, _ := st.SessionSource(s.ID); rec.SourceFile != long {
+				t.Errorf("failed remove advanced the source to %q",
+					rec.SourceFile)
+			}
+			for _, fa := range old[1 : parts-1] {
+				if fileExists(fa.Path) {
+					t.Errorf("%s should be removed", fa.Filename)
+				}
+			}
 
-	if rmErr := os.RemoveAll(part2.Path); rmErr != nil {
-		t.Fatalf("clear part 2: %v", rmErr)
+			if rmErr := os.RemoveAll(last.Path); rmErr != nil {
+				t.Fatalf("clear last part: %v", rmErr)
+			}
+			writeAll(t, last.Path, body)
+			wantRemoves(t, planSwitch(s, jdir, st), last.Filename)
+		})
 	}
-	writeAll(t, part2.Path, body)
-	wantRemoves(t, planSwitch(s, jdir, st), part2.Filename)
 }
 
 // TestImportCycle_CodexSubagentsSkipped drives a Codex store holding a

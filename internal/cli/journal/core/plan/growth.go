@@ -7,13 +7,16 @@
 package plan
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
 
-	"github.com/ActiveMemory/ctx/internal/assets/tpl"
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/extract"
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/lock"
+	"github.com/ActiveMemory/ctx/internal/config/file"
+	"github.com/ActiveMemory/ctx/internal/config/journal"
 	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/io"
 	"github.com/ActiveMemory/ctx/internal/journal/state"
@@ -88,6 +91,11 @@ func bodyEdited(path, recordedHash string) bool {
 // part count, which a re-render from a shorter source no longer
 // writes or links. A locked or hand-edited part is left alone.
 //
+// The parts are found by listing the journal directory, not by
+// counting up from the new part count: a removal that deleted part N
+// and failed on part N+1 leaves a gap, and the retry on the next sweep
+// has to find the part behind it.
+//
 // Parameters:
 //   - s: session the entry belongs to
 //   - journalDir: absolute path to the journal directory
@@ -96,18 +104,33 @@ func bodyEdited(path, recordedHash string) bool {
 //   - jstate: journal state for lock and render-hash checks
 //
 // Returns:
-//   - []entity.FileAction: one ActionRemove per stale ctx-owned part
+//   - []entity.FileAction: one ActionRemove per stale ctx-owned part,
+//     in part order
 func staleParts(
 	s *entity.Session, journalDir, baseName string, numParts int,
 	jstate *state.State,
 ) []entity.FileAction {
+	entries, readErr := os.ReadDir(journalDir)
+	if readErr != nil {
+		return nil
+	}
+	prefix := baseName + journal.MultipartSuffix
 	var stale []entity.FileAction
-	for part := numParts + 1; ; part++ {
-		filename := fmt.Sprintf(tpl.RecallPartFilename, baseName, part)
-		path := filepath.Join(journalDir, filename)
-		if _, statErr := io.SafeStat(path); statErr != nil {
-			return stale
+	for _, e := range entries {
+		filename := e.Name()
+		num, isPart := strings.CutPrefix(filename, prefix)
+		if !isPart {
+			continue
 		}
+		num, isPart = strings.CutSuffix(num, file.ExtMarkdown)
+		if !isPart {
+			continue
+		}
+		part, convErr := strconv.Atoi(num)
+		if convErr != nil || part <= numParts {
+			continue
+		}
+		path := filepath.Join(journalDir, filename)
 		if jstate.Locked(filename) || lock.HasLocked(path) ||
 			bodyEdited(path, jstate.RenderHash(filename)) {
 			continue
@@ -120,4 +143,8 @@ func staleParts(
 			Action:   entity.ActionRemove,
 		})
 	}
+	sort.Slice(stale, func(i, j int) bool {
+		return stale[i].Part < stale[j].Part
+	})
+	return stale
 }

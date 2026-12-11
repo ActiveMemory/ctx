@@ -159,7 +159,8 @@ parent's history. An entry is named `<date>-<slug>-<ID[:8]>.md`;
 Codex IDs are time-ordered, so parallel runs with the same first
 prompt (`codex exec` jobs started together, for example) share that
 name; one of them keeps it, and each of the others is named with its
-full session ID instead. The Codex `SessionEnd`
+full session ID instead, and keeps that name even after the short one
+is free again. The Codex `SessionEnd`
 hook runs `ctx journal import --all -y` with a 3-second cap (Codex's
 limit); because the sweep is incremental, a timeout only defers the
 import to the next sweep.

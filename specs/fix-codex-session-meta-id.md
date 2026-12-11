@@ -131,18 +131,30 @@ reasons.
    (not locked, body unedited) are planned as `ActionRemove`;
    `execute.Import` deletes them, drops their journal state, and
    prints `removed orphan: <file>`. A failed delete keeps the
-   session's source stat unadvanced, so the next sweep retries. If the
-   re-render of the session's part 1 fails, its parts are not deleted
-   (part 1 still links to them); the next sweep plans both again. The
-   plan counts the removals (`RemoveCount`), so `--dry-run` and the
-   confirmation prompt report them (`remove N stale part(s)`).
+   session's source stat unadvanced, so the next sweep retries.
+   `staleParts` finds the parts by listing the `<base>-pN.md` files in
+   the journal directory, not by counting up from the new part count
+   until a file is missing: a removal that deleted part 2 and failed
+   on part 3 leaves a gap, and the retry has to find part 3 behind it.
+   If the re-render of the session's part 1 fails, its parts are not
+   deleted (part 1 still links to them); the next sweep plans both
+   again. The plan counts the removals (`RemoveCount`), so `--dry-run`
+   and the confirmation prompt report them (`remove N stale part(s)`).
 4. `plan.Import` keeps track of the entry names taken, by an indexed
    entry (the session index maps each session ID to its entry) or by
    a session planned earlier in the same batch. A session whose
    `<date>-<slug>-<ID[:8]>.md` is taken by another session is named
    `<date>-<slug>-<full ID>.md` (`JournalFilenameWithID`). The index
    keeps the choice stable: on later sweeps each session finds its own
-   entry under the name it got, whatever the order of the batch.
+   entry under the name it got, whatever the order of the batch. The
+   choice is also sticky: a session whose entry already has its
+   full-ID name keeps it when the short name is free again, because
+   its holder was renamed (enrichment gave it a title) or deleted.
+   Moving back would rename an entry for no gain, and on main a
+   renamed entry is re-rendered as new, which drops its lock, its
+   frontmatter and its hand edits. When the session's own slug
+   changes, its name is chosen afresh: the short name with the new
+   slug, or the full-ID name if another session holds that one.
 
 Unchanged:
 
@@ -225,13 +237,15 @@ rollout.
 - `internal/cli/journal/core/execute`:
   `TestImportCycle_FailedRemoveIsRetried`: a stale part that cannot
   be deleted keeps the source stat unadvanced, and the next plan
-  removes it again.
+  removes it again. In the three-part case part 2 is deleted and part
+  3 is not; the next plan still removes part 3.
 - `internal/cli/journal/core/plan`:
   `TestImport_SameNameSessionsGetDistinctEntries`: two sessions with
   the same date, first prompt, and `ID[:8]` get two names, the second
   with its full ID; a later sweep keeps both names whatever the batch
   order; a session whose short name an entry of another session holds
-  gets its full-ID name.
+  gets its full-ID name; once the holder of the short name is renamed,
+  the other session keeps its full-ID name, and no rename is planned.
 - `internal/write/journal`: `TestImportSummary_StaleParts`: the
   dry-run summary reports the stale parts.
 - `internal/cli/journal/core/plan`:

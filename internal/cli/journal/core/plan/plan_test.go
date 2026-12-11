@@ -8,6 +8,7 @@ package plan
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -302,7 +303,7 @@ func TestImport_UnreadableSourceDegradesToSkip(t *testing.T) {
 
 func TestImport_SwitchKeepsStalePartsOfEditedEntry(t *testing.T) {
 	dir := t.TempDir()
-	src := dir + "/own.jsonl"
+	src := filepath.Join(dir, "own.jsonl")
 	mtime, size := writeSource(t, src, "line one\n")
 	s := buildSession(t, "sess-s", src)
 
@@ -325,13 +326,14 @@ func TestImport_SwitchKeepsStalePartsOfEditedEntry(t *testing.T) {
 	}
 	part2 := fa.BaseName + "-p2.md"
 	if err := os.WriteFile(
-		dir+"/"+part2, []byte("part two"), fs.PermFile,
+		filepath.Join(dir, part2), []byte("part two"), fs.PermFile,
 	); err != nil {
 		t.Fatal(err)
 	}
 	st.Entries[part2] = state.File{RenderHash: state.HashRender("part two")}
 	st.Sessions["sess-s"] = state.Source{
-		SourceFile: dir + "/sub.jsonl", SourceMtime: mtime, SourceSize: size,
+		SourceFile:  filepath.Join(dir, "sub.jsonl"),
+		SourceMtime: mtime, SourceSize: size,
 	}
 
 	// The edited entry is left as it is, so its part 2 stays too.
@@ -350,7 +352,7 @@ func TestImport_SwitchKeepsStalePartsOfEditedEntry(t *testing.T) {
 // entry of another session, is named with its full ID instead.
 func TestImport_SameNameSessionsGetDistinctEntries(t *testing.T) {
 	dir := t.TempDir()
-	src := dir + "/rollout.jsonl"
+	src := filepath.Join(dir, "rollout.jsonl")
 	writeSource(t, src, "line one\n")
 	a := buildSession(t, "019a0000-1111-7000-8000-000000000001", src)
 	b := buildSession(t, "019a0000-4444-7000-8000-000000000004", src)
@@ -392,5 +394,32 @@ func TestImport_SameNameSessionsGetDistinctEntries(t *testing.T) {
 	p = Import([]*entity.Session{a}, dir, idx, st, keepOpts(), false)
 	if got = names(p); !strings.HasSuffix(got[0], "-"+a.ID+".md") {
 		t.Errorf("names = %v, want a's full-ID name", got)
+	}
+
+	// The holder of the short name is renamed (enrichment gave it a
+	// title), which frees the short name: b keeps its full-ID name and
+	// is not renamed back, whatever the order of the batch.
+	retitled := strings.Replace(short, "hello-there", "fix-login", 1)
+	if retitled == short {
+		t.Fatalf("short name %q does not hold the first-prompt slug", short)
+	}
+	if err := os.WriteFile(
+		filepath.Join(dir, retitled),
+		[]byte("---\ntitle: \"Fix login\"\n---\n\nbody\n"), fs.PermFile,
+	); err != nil {
+		t.Fatal(err)
+	}
+	idx = map[string]string{a.ID: retitled, b.ID: long}
+	for _, batch := range [][]*entity.Session{{a, b}, {b, a}} {
+		p = Import(batch, dir, idx, st, keepOpts(), false)
+		byID := map[string]string{}
+		for _, fa := range p.Actions {
+			byID[fa.Session.ID] = fa.Filename
+		}
+		if byID[a.ID] != retitled || byID[b.ID] != long ||
+			len(p.RenameOps) != 0 {
+			t.Errorf("names = %v, renames = %v, want a at %s, b at %s, none",
+				byID, p.RenameOps, retitled, long)
+		}
 	}
 }
