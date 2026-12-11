@@ -67,3 +67,40 @@ func TestWrite_AppendsWithoutIndexBlock(t *testing.T) {
 		t.Errorf("Write() wrote an INDEX block; none should be created\nGot:\n%s", body)
 	}
 }
+
+// TestFormat_MatchesWrittenEntry checks that Format renders the block
+// Write appends, so a preview shows the text that lands in the file.
+// The timestamped heading line is compared by title only.
+func TestFormat_MatchesWrittenEntry(t *testing.T) {
+	dir, path := seedLearnings(t, "# Learnings\n")
+	params := learningParams(dir)
+
+	formatted, formatErr := Format(params)
+	if formatErr != nil {
+		t.Fatalf("Format(): %v", formatErr)
+	}
+	if writeErr := Write(params); writeErr != nil {
+		t.Fatalf("Write(): %v", writeErr)
+	}
+	got, readErr := os.ReadFile(path) //nolint:gosec // path is test-controlled
+	if readErr != nil {
+		t.Fatalf("read back: %v", readErr)
+	}
+	heading, body, found := strings.Cut(formatted, "\n")
+	if !found || !strings.HasSuffix(heading, "] "+params.Content) {
+		t.Fatalf("Format() heading = %q, want the entry title", heading)
+	}
+	if !strings.Contains(string(got), body) {
+		t.Errorf("written file lacks the formatted body\nWant:\n%s\nGot:\n%s",
+			body, got)
+	}
+}
+
+// TestFormat_UnknownType rejects a type with no context file.
+func TestFormat_UnknownType(t *testing.T) {
+	params := learningParams(t.TempDir())
+	params.Type = "bogus"
+	if _, err := Format(params); err == nil {
+		t.Fatal("Format() accepted an unknown type")
+	}
+}

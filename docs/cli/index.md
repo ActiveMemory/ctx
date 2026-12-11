@@ -199,12 +199,15 @@ hooks:                       # Hook system configuration
 dream:                       # ctx-dream config (opt-in; off by default)
   enabled: false             # Master switch — nothing runs until true
   mode: discipline           # Pass mode (v1: discipline)
-  max: 50                    # Max ideas/ files processed per pass
+  source: ideas              # Pass scope; sessions/all opt in to transcripts
+  lookback: 50               # Max historical episode digests for clustering
+  max: 50                    # Max new or changed sources per pass (ideas/ first)
   cadence: "30 2 * * *"      # Cron schedule for the nightly pass
   quiet_minutes: 60          # Skip a pass if active within this window
-  budget: 40                 # Step/token ceiling per pass
+  budget: 30                 # Step/token ceiling per pass
   model: ""                  # Executor model ("" = session default)
   executor: ""               # Executor command ("" = claude -p reference)
+  retention_days: 30         # Days a run, digest, or draft is kept
 ```
 
 | Field                   | Type       | Default        | Description                                                                                                    |

@@ -13,40 +13,43 @@
 //
 // # Public Surface
 //
-//   - **[Validate](params)**: applies all the rules
-//     a new entry must satisfy before it can be
-//     written: required fields present, body
-//     non-empty, identifier-like fields well-formed,
-//     provenance flags satisfy the per-project
-//     [internal/rc.ProvenanceConfig]. Returns a typed
-//     error per failure for actionable messages.
-//   - **[Write](params)**: writes the entry; builds
-//     the timestamped header, formats the body with
-//     the canonical attribute order, appends to the
-//     target file, and updates the file's index
-//     table via [internal/index].
+//   - **[Validate](params)**: applies the rules a
+//     new entry must satisfy before it can be
+//     written (see Validation Rules). Returns a
+//     typed error per failure for actionable
+//     messages.
+//   - **[Format](params)**: renders the entry block
+//     [Write] appends: the timestamped header and
+//     the body with the canonical attribute order,
+//     so a preview shows the exact text.
+//   - **[Write](params)**: reads the target file,
+//     appends the formatted entry (or applies a
+//     theme declaration for the Themes section),
+//     and writes it back. No index is maintained;
+//     `ctx index <file>` projects one on demand.
 //   - **[ValidateAndWrite](params)**: convenience
 //     wrapper that runs [Validate] and then [Write]
-//     when validation passes; this is the function
-//     the CLI commands and the MCP handler actually
-//     call.
+//     when validation passes.
 //
 // # Validation Rules
 //
-// Beyond presence checks, validation enforces:
+// Validation is presence checks only:
 //
-//   - **Title length**: fits the index-table
-//     column width without truncation.
-//   - **Body has at least one substantive line**:
-//     not just whitespace or template placeholders.
+//   - **Content**: non-empty.
 //   - **Provenance**: `--session-id`, `--branch`,
-//     `--commit` are required when
-//     `provenance_required` enables them in
+//     and `--commit` are required for tasks,
+//     decisions, and learnings unless
+//     `provenance_required` relaxes them in
 //     `.ctxrc`.
-//   - **No secrets**: body is scanned against
-//     [internal/config/token.SecretPatterns]; a
-//     match aborts with a typed error so the user
-//     can scrub before retry.
+//   - **Per-type fields**: a task names a section;
+//     a decision carries context, rationale, and
+//     consequence; a learning carries context,
+//     lesson, and application.
+//
+// A theme declaration skips the per-type checks.
+// Nothing here scans for secrets: a caller that
+// writes text taken from untrusted sources redacts
+// it first.
 //
 // # On-Disk Format
 //

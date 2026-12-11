@@ -88,6 +88,9 @@ type MarkdownSession struct{}
 //   - ToolUseResult: CC-level tool error string
 //   - Entrypoint: How CC was launched (cli, ide, sdk)
 //   - Origin: Message injection source
+//   - IsMeta: True for harness-injected user records (skill and
+//     command bodies, local-command caveats)
+//   - IsCompactSummary: True for compaction summary user records
 //   - Error: Error object on failed API responses
 //   - ApiError: API-level error object
 type claudeRawMessage struct {
@@ -112,9 +115,11 @@ type claudeRawMessage struct {
 
 	SourceToolAssistantUUID string `json:"sourceToolAssistantUUID,omitempty"`
 
-	Origin   json.RawMessage `json:"origin,omitempty"`
-	Error    json.RawMessage `json:"error,omitempty"`
-	ApiError json.RawMessage `json:"apiError,omitempty"`
+	Origin           json.RawMessage `json:"origin,omitempty"`
+	IsMeta           bool            `json:"isMeta,omitempty"`
+	IsCompactSummary bool            `json:"isCompactSummary,omitempty"`
+	Error            json.RawMessage `json:"error,omitempty"`
+	ApiError         json.RawMessage `json:"apiError,omitempty"`
 }
 
 // claudeRawContent is the nested content envelope inside a claudeRawMessage.
@@ -304,12 +309,13 @@ type codexRawPart struct {
 
 // codexRawEvent is the payload of an event_msg line.
 //
-// Only token_count events are consumed; the Info block is nil for
-// every other event type.
+// Only token_count and item_completed events are consumed; Info and
+// Item are nil for other event types.
 //
 // Fields:
 //   - Type: event discriminator
 //   - Info: token usage block (token_count only)
+//   - Item: completed item summary (item_completed only)
 type codexRawEvent struct {
 	Type string             `json:"type"`
 	Info *codexRawTokenInfo `json:"info,omitempty"`
@@ -317,13 +323,15 @@ type codexRawEvent struct {
 }
 
 // codexRawEventItem is the completed item inside an item_completed
-// event; only the error-signal fields are decoded.
+// event; only the error-signal and correlation fields are decoded.
 //
 // Fields:
 //   - Type: item discriminator (e.g. CommandExecution)
+//   - CallID: optional tool call correlation identifier
 //   - ExitCode: command exit status, when the item is a command
 type codexRawEventItem struct {
 	Type     string `json:"type"`
+	CallID   string `json:"call_id,omitempty"`
 	ExitCode *int   `json:"exit_code,omitempty"`
 }
 
@@ -345,4 +353,69 @@ type codexRawTokenUsage struct {
 	InputTokens       int `json:"input_tokens"`
 	CachedInputTokens int `json:"cached_input_tokens"`
 	OutputTokens      int `json:"output_tokens"`
+}
+
+// codexOutputEnvelope decodes exit-status fields from a JSON-encoded
+// Codex tool output string.
+//
+// Fields:
+//   - Output: inner plain-text output payload, when present
+//   - ExitCode: top-level command exit status, when present
+//   - Metadata: nested execution metadata carrying exit_code
+type codexOutputEnvelope struct {
+	Output   string               `json:"output,omitempty"`
+	ExitCode *int                 `json:"exit_code,omitempty"`
+	Metadata *codexOutputMetadata `json:"metadata,omitempty"`
+}
+
+// codexOutputMetadata is the metadata block inside a JSON-encoded
+// Codex shell tool output.
+//
+// Fields:
+//   - ExitCode: command exit status
+type codexOutputMetadata struct {
+	ExitCode *int `json:"exit_code,omitempty"`
+}
+
+// codexParseState holds per-file correlation state while folding a
+// Codex rollout into a Session, keeping Codex itself stateless.
+//
+// Fields:
+//   - openCalls: tool calls awaiting their output item
+//   - unboundResults: recent tool results awaiting a trailing event
+//   - pendingExitSeen: true when an exit event arrived before its call
+//   - pendingExitFailed: whether the pre-call exit event was non-zero
+type codexParseState struct {
+	openCalls         []codexOpenCall
+	unboundResults    []codexResultRef
+	pendingExitSeen   bool
+	pendingExitFailed bool
+}
+
+// codexOpenCall tracks an in-flight tool invocation that has not yet
+// produced its output item.
+//
+// Fields:
+//   - callID: CallID from the tool-call response_item
+//   - command: true when the tool can emit a CommandExecution event
+//   - exitSeen: true once a CommandExecution event bound to this call
+//   - exitFailed: true when the bound exit code was non-zero
+type codexOpenCall struct {
+	callID     string
+	command    bool
+	exitSeen   bool
+	exitFailed bool
+}
+
+// codexResultRef locates a ToolResult already appended to Session
+// messages so a trailing item_completed event can update IsError.
+//
+// Fields:
+//   - msgIdx: index into Session.Messages
+//   - resultIdx: index into Message.ToolResults
+//   - callID: CallID of the tool result
+type codexResultRef struct {
+	msgIdx    int
+	resultIdx int
+	callID    string
 }

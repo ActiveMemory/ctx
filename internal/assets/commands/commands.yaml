@@ -253,14 +253,23 @@ decision.add:
   short: Add a new decision entry to DECISIONS.md
 dream:
   long: |-
-    Run a gated, proposing memory-consolidation pass over ideas/.
+    Run a gated, proposing memory-consolidation pass over ideas/ and,
+    when you opt in, project session traces.
 
     The dream is an executor-agnostic, opt-in process that only ever
-    proposes. It scans ideas/**.md by the discipline clock (content
-    hash change), invokes the configured executor to classify and
-    ground each idea, and writes provenance-bearing proposals into the
-    gitignored dreams/ notebook. It never autonomously mutates
-    canonical memory.
+    proposes. By default (--source ideas) it scans ideas/**.md by
+    content hash. With --source sessions or all (or dream.source in
+    .ctxrc) it also reads the local AI session transcripts matched to
+    this project (Claude Code, Codex, Copilot Chat, Copilot CLI, and
+    .context/sessions/) and pre-distills them into redacted JSON
+    episode digests under dreams/episodes/, clustered against up to
+    --lookback historical digests. The executor reads those digests, so
+    their excerpts reach the executor's model provider (Anthropic for
+    the default claude -p). A pass takes at most --max new or changed
+    sources, ideas/ first; the rest waits for the next pass. It invokes
+    the configured executor to ground recurring patterns and writes
+    provenance-bearing proposals into the gitignored dreams/ notebook.
+    It never autonomously mutates canonical memory.
 
     Subcommands:
       review  List pending proposals for a serendipity round
@@ -269,23 +278,38 @@ dream:
       amend   Accept a proposal with a different action
 
     Mechanical dispositions (archive, mark-blog, keep, reject) apply
-    instantly; generative ones (promote, merge) are recorded as intent
-    and completed by /ctx-serendipity from the full source.
+    instantly. Generative ones write a tracked file, so accept and
+    amend complete them in the same step and record the decision only
+    after it succeeds: promote-learning, promote-decision,
+    promote-convention, and promote-task take a --json-file draft in
+    the ctx <noun> add shape (--dry-run previews the entry); promote,
+    promote-skill, and merge take the finished artifact with --file.
+    /ctx-serendipity drafts each completion from the full source.
+    accept, reject, and amend refuse an id the ledger already records:
+    each proposal is decided once.
 
     Examples:
-      ctx dream                     # Run one pass
-      ctx dream --max 20            # Bound the pass to 20 files
-      ctx dream review              # Walk the pending proposals
-      ctx dream accept d-001        # Accept a proposal
-  short: Run a gated memory-consolidation pass over ideas
+      ctx dream                                    # Run one pass (ideas/ only by default)
+      ctx dream --source all                       # Opt in: ideas plus session traces
+      ctx dream --source sessions --lookback 30    # Opt in: session traces only
+      ctx dream --source ideas --max 20            # Scan ideas/ only, max 20 files
+      ctx dream review                             # Walk the pending proposals
+      ctx dream accept d-001                       # Accept a proposal
+  short: Run a gated memory-consolidation pass over ideas (sessions opt-in)
 dream.review:
   long: |-
-    List pending proposals from the latest dream run.
+    List pending proposals across dream runs.
 
-    Renders each proposal substance-forward (id, targets, status,
-    action, evidence, confidence, rationale) for a ~15-minute
-    serendipity review. Only proposals not yet recorded in the ledger
-    are shown.
+    Renders each proposal substance-forward (id, targets, the frozen
+    copies of the episode digests it cites, status, action, evidence,
+    confidence, rationale, and optional draft hint) for a ~15-minute
+    serendipity review, merging undecided proposals across the
+    retained runs: the newest run wins per id and per idea or session
+    pattern, an unreadable run or invalid proposal is skipped with a
+    warning, and a proposal whose target is gone is hidden. Only
+    proposals not yet recorded in the ledger are shown. Each pass
+    prunes runs older than dream.retention_days (default 30), so an
+    undecided proposal expires with its run.
   short: List pending dream proposals for review
 dream.accept:
   long: |-
@@ -293,22 +317,44 @@ dream.accept:
 
     Mechanical actions (archive, mark-blog, keep) apply immediately
     and pass both structural guards before any write. Generative
-    actions (promote, merge) are recorded as accepted intent and
-    completed by /ctx-serendipity from the full source.
+    actions write a tracked file, so the accept completes them and
+    records the decision only after that succeeds; without a
+    completion flag it fails and records nothing:
+
+      --json-file <draft>  promote-learning, promote-decision,
+                           promote-convention, promote-task: a draft
+                           in the ctx <noun> add --json-file shape.
+                           Every field is redacted (project and home
+                           paths, secrets), checked as ctx <noun> add
+                           checks it, and added to the context file.
+      --dry-run            With --json-file: print the entry that
+                           would be added; write and record nothing.
+      --file <artifact>    promote (a spec under specs/),
+                           promote-skill (a SKILL.md), or merge (the
+                           merged file under ideas/ or dreams/). A spec
+                           or skill must already be free of project
+                           and home paths and secrets.
+
+    /ctx-serendipity drafts each completion from the full source.
   short: Accept a dream proposal by id
 dream.reject:
   long: |-
     Reject a proposal by id.
 
     Records a rejection in the ledger with no mutation. A rejected
-    proposal is not re-surfaced unless its source content changes.
+    ideas proposal is not re-surfaced unless its source idea file
+    changes; a rejected session pattern stays suppressed whatever
+    action a later run recommends.
   short: Reject a dream proposal by id
 dream.amend:
   long: |-
     Accept a proposal by id with a different action.
 
-    Records the decision as amended and applies the chosen action,
-    passing both structural guards before any write.
+    Applies the chosen action in place of the recommendation and
+    records the decision as amended, passing both structural guards
+    before any write. A generative action takes the same completion
+    flags as accept (--json-file with optional --dry-run, or --file)
+    and is recorded only after the completion succeeds.
   short: Accept a dream proposal with a different action
 
 doctor:

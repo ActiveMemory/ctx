@@ -19,6 +19,9 @@
 //     noun as args[0] (followed by any positional content
 //     tokens) and an entity.AddConfig with the resolved
 //     flag values.
+//   - [AfterWrite] runs the steps that follow a written
+//     entry (the spec nudge and the first-entry trace ref),
+//     for Run and for ctx dream accept/amend --json-file.
 //
 // # Validation Boundaries
 //

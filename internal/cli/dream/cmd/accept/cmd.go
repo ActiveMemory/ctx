@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
+	"github.com/ActiveMemory/ctx/internal/cli/dream/core/dispose"
 	"github.com/ActiveMemory/ctx/internal/config/embed/cmd"
 	"github.com/ActiveMemory/ctx/internal/config/embed/flag"
 	cFlag "github.com/ActiveMemory/ctx/internal/config/flag"
@@ -21,7 +22,12 @@ import (
 // Returns:
 //   - *cobra.Command: configured accept subcommand
 func Cmd() *cobra.Command {
-	var note string
+	var (
+		note     string
+		jsonFile string
+		file     string
+		dryRun   bool
+	)
 
 	short, long := desc.Command(cmd.DescKeyDreamAccept)
 	c := &cobra.Command{
@@ -31,10 +37,17 @@ func Cmd() *cobra.Command {
 		Example: desc.Example(cmd.DescKeyDreamAccept),
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cobraCmd *cobra.Command, args []string) error {
-			return Run(cobraCmd, args[0], note)
+			return Run(cobraCmd, args[0], dispose.Options{
+				Note: note, JSONFile: jsonFile, File: file, DryRun: dryRun,
+			})
 		},
 	}
 
 	flagbind.StringFlag(c, &note, cFlag.Note, flag.DescKeyDreamNote)
+	flagbind.StringFlag(
+		c, &jsonFile, cFlag.JSONFile, flag.DescKeyDreamJSONFile,
+	)
+	flagbind.StringFlag(c, &file, cFlag.File, flag.DescKeyDreamFile)
+	flagbind.BoolFlag(c, &dryRun, cFlag.DryRun, flag.DescKeyDreamDryRun)
 	return c
 }

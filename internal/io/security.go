@@ -132,55 +132,41 @@ func SafeCreateFile(path string, perm os.FileMode) (*os.File, error) {
 	return os.OpenFile(clean, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, perm)
 }
 
-// SafeTryLock attempts to acquire an exclusive lock by atomically
-// creating the lock file with O_CREATE|O_EXCL. It returns acquired=true
-// when this process created the file (now holds the lock), and
-// acquired=false with a nil error when the file already exists (another
-// holder). The handle is closed before returning; the lock is held by
-// the file's existence until SafeUnlock removes it.
+// SafeLockFile takes an exclusive, non-blocking OS lock on path,
+// creating the file if needed: flock on Unix, an open with no
+// sharing on Windows. The OS drops the lock when the holder closes
+// the file or exits, so a killed process never leaves a stale lock.
+// The file itself stays on disk.
 //
 // Parameters:
 //   - path: lock file path
-//   - perm: file permission bits
+//   - perm: file permission bits used when the file is created
 //
 // Returns:
-//   - bool: true when this call acquired the lock
-//   - error: non-nil on validation or a non-exist open failure
-func SafeTryLock(path string, perm os.FileMode) (bool, error) {
+//   - *os.File: the held lock, released by SafeReleaseLock; nil unless
+//     acquired
+//   - bool: true when this call acquired the lock, false when
+//     another holder has it
+//   - error: non-nil on validation, open, or lock failure
+func SafeLockFile(path string, perm os.FileMode) (*os.File, bool, error) {
 	clean, validateErr := cleanAndValidate(path)
 	if validateErr != nil {
-		return false, validateErr
+		return nil, false, validateErr
 	}
-	//nolint:gosec // validated by cleanAndValidate
-	f, openErr := os.OpenFile(
-		clean, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm,
-	)
-	if openErr != nil {
-		if os.IsExist(openErr) {
-			return false, nil
-		}
-		return false, openErr
-	}
-	return true, f.Close()
+	return tryLock(clean, perm)
 }
 
-// SafeUnlock releases a lock acquired by SafeTryLock by removing the
-// lock file. A missing lock file is not an error.
+// SafeReleaseLock releases a lock taken by SafeLockFile. It closes the
+// file and keeps it on disk: removing it would let two processes
+// lock different files at the same path.
 //
 // Parameters:
-//   - path: lock file path
+//   - lock: the file SafeLockFile returned
 //
 // Returns:
-//   - error: non-nil on validation or a non-exist remove failure
-func SafeUnlock(path string) error {
-	clean, validateErr := cleanAndValidate(path)
-	if validateErr != nil {
-		return validateErr
-	}
-	if rmErr := os.Remove(clean); rmErr != nil && !os.IsNotExist(rmErr) {
-		return rmErr
-	}
-	return nil
+//   - error: non-nil when closing the file fails
+func SafeReleaseLock(lock *os.File) error {
+	return lock.Close()
 }
 
 // SafeMkdirAll creates a directory tree after cleaning the path and

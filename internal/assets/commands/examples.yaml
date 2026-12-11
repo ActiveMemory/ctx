@@ -151,7 +151,8 @@ initialize:
 dream:
   short: |2-
       ctx dream
-      ctx dream --max 20 --force
+      ctx dream --source sessions --lookback 30
+      ctx dream --source ideas --max 20 --force
 
 dream.review:
   short: |2-
@@ -161,6 +162,9 @@ dream.accept:
   short: |2-
       ctx dream accept a1b2c3
       ctx dream accept a1b2c3 --note "good catch"
+      ctx dream accept a1b2c3 --json-file dreams/drafts/a1b2c3.json --dry-run
+      ctx dream accept a1b2c3 --json-file dreams/drafts/a1b2c3.json
+      ctx dream accept a1b2c3 --file specs/tls-backend.md
 
 dream.reject:
   short: |2-
@@ -170,6 +174,7 @@ dream.amend:
   short: |2-
       ctx dream amend a1b2c3 --action keep
       ctx dream amend a1b2c3 --action archive --note "superseded"
+      ctx dream amend a1b2c3 --action promote-decision --json-file dreams/drafts/a1b2c3.json
 
 journal:
   short: |2-

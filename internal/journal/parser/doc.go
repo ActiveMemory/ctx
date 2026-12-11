@@ -44,11 +44,13 @@
 //
 //   - [ParseFile](path):                parse one file; returns all
 //     sessions it contains (a JSONL file may interleave many).
-//   - [ScanDirectory](dir):             recursively walk a tree,
+//   - [ScanDirectory](dir, keep):       recursively walk a tree,
 //     parse every parseable file, return sessions sorted
 //     newest-first; per-file errors are swallowed so one bad file
-//     does not abort the scan.
-//   - [ScanDirectoryWithErrors](dir):   same walk, but also
+//     does not abort the scan; an optional keep hook sees each
+//     file's path and info first and can skip it before it is
+//     opened.
+//   - [ScanDirectoryWithErrors](dir, keep): same walk, but also
 //     returns a slice of (path, err) pairs for every parse failure
 //     so callers can surface them to the user.
 //

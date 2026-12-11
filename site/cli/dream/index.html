@@ -1221,6 +1221,39 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#configuration-in-ctxrc" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Configuration in <code>.ctxrc</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retention" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Retention
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#session-traces-are-opt-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Session Traces Are Opt-In
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ctx-dream-review" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1929,6 +1962,39 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#configuration-in-ctxrc" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Configuration in <code>.ctxrc</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#retention" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Retention
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#session-traces-are-opt-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Session Traces Are Opt-In
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ctx-dream-review" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2111,21 +2177,129 @@
 <p><img alt="ctx" src="../../images/ctx-banner.png" /></p>
 <h2 id="ctx-dream"><code>ctx dream</code><a class="headerlink" href="#ctx-dream" title="Permanent link">&para;</a></h2>
 <p>Run a disciplined, out-of-band <strong>dream</strong> pass over the gitignored
-<code>ideas/</code> folder: classify each idea against the codebase and specs, and
-emit gated, provenance-bearing disposition <strong>proposals</strong> into the
-<code>dreams/</code> notebook for human review. The dream only ever proposes — it
-never writes canonical memory and never acts on a proposal.</p>
+<code>ideas/</code> folder and, when you opt in with <code>--source sessions</code> or <code>all</code>,
+local project session transcripts: classify new or changed ideas
+against the codebase and specs, distill recurring session friction into
+compact digests, and emit gated, provenance-bearing disposition
+<strong>proposals</strong> into the <code>dreams/</code> notebook for human review. The dream
+only ever proposes: it never writes canonical <code>.context/</code> memory
+autonomously and never acts on a proposal.</p>
 <p>The dream is <strong>opt-in and off by default</strong>. Nothing runs until you set
-<code>dream.enabled: true</code> in <code>.ctxrc</code>. See the
-<a href="../../recipes/run-the-dream/">Run the Dream</a> recipe for the full setup
-(cron, guard hook, review), and the
-<a href="../../reference/dream-executor-contract/">executor contract</a> to run it
-under a non-Claude-Code harness.</p>
-<p>Invoked with no subcommand, it runs one bounded pass: it gates on the
-idea delta and the quiet window, takes an exclusive lock, invokes the
-configured executor (default <code>claude -p</code> with the <code>ctx-dream</code> skill), and
-fails <strong>loud</strong> (writing <code>dreams/.failed</code>) if the executor is missing or
-errors — it never silently no-ops.</p>
+<code>dream.enabled: true</code> in <code>.ctxrc</code>, and a pass reads session transcripts
+only when you also opt in to them (see
+<a href="#session-traces-are-opt-in">Session Traces Are Opt-In</a>). See the
+<a href="../../recipes/run-the-dream/">Run the Dream</a> recipe for setup and
+<code>/ctx-serendipity</code> workflows, and the
+<a href="../../reference/dream-executor-contract/">Dream Executor Contract</a> to
+run it under a non-Claude-Code harness.</p>
+<p>Invoked with no subcommand, <code>ctx dream</code> runs one bounded pass:</p>
+<ol>
+<li>Validates <code>--source</code> (<code>ideas</code>, the default; <code>sessions</code>; or <code>all</code>)
+   before touching disk or evaluating cadence.</li>
+<li>Checks the opt-in and quiet-window trigger gate (unless <code>--force</code>,
+   which never widens the source scope) and takes an exclusive OS lock
+   on <code>dreams/.lock</code> (<code>flock</code> on Unix, an unshared open on Windows).
+   The OS releases the lock if the pass is killed, so a crashed pass
+   never blocks the next one. The file itself stays in <code>dreams/</code>.
+   Under the lock, it first prunes run directories, episode digests,
+   and completion drafts older than <code>dream.retention_days</code> (see
+   <a href="#retention">Retention</a>); a prune failure only warns.</li>
+<li>Runs <strong>Phase A</strong> deterministic Go episode pre-distillation (only
+   when <code>--source</code> is <code>sessions</code> or <code>all</code>), scanning local project
+   transcripts via <code>parser.FindSessionsForCWDFiltered</code> (no prior
+   <code>ctx journal import</code> required; optional <code>.context/journal/*.md</code>
+   frontmatter attaches <code>summary</code>, <code>topics</code>, and <code>outcome</code> when
+   present, read once per pass and only when there are sessions to
+   digest).</li>
+<li><code>dreams/sessions-index.json</code> remembers the files under the
+     transcript directories that held no session of this project
+     (another project's transcripts, transcripts with only the dream's
+     own executor runs, and files no parser reads, such as tool-result
+     files). Later passes skip them while their size and modification
+     time are unchanged; every other transcript is parsed each pass.
+     On a large history the first opted-in pass, which parses every
+     local transcript once, can take minutes, and the index can reach
+     several megabytes. Deleting the index forces a full rescan.</li>
+<li>History that a forked or continued session copied from an
+     earlier one (<code>claude --fork-session</code>, or a <code>continued-in</code> hand-off
+     that starts with the previous transcript's tail) is digested with
+     the earlier session only, so it counts once.</li>
+<li><code>--max</code> is one budget for the whole pass: <code>ideas/</code> files take it
+     first, sessions get the remainder (newest first), and leftover
+     sources wait for the next pass.</li>
+<li>The dream's own executor sessions (a typed user turn that starts
+     with the executor prompt lead-in <code>Run the ctx-dream skill</code>) are
+     skipped before anything else: no digest, no <code>dreams/state.json</code>
+     record, no delta.</li>
+<li>Active sessions modified within <code>dream.quiet_minutes</code> are skipped
+     and omitted from <code>dreams/state.json</code> so unfinished sessions are
+     not distilled prematurely.</li>
+<li>A parsed transcript that cannot be stat'ed (for example, a
+     permission or I/O error) is skipped with a warning on stderr
+     (<code>ctx: dream: skip session &lt;id&gt;: &lt;cause&gt;</code>) and left out of
+     <code>dreams/state.json</code>, so the next pass retries it; the <code>ideas/</code>
+     triage and the other sessions still run. A transcript that
+     disappeared is skipped silently.</li>
+<li>Read-only boolean probes (<code>rg</code>/<code>grep</code> exit 1, <code>git check-ignore</code>,
+     <code>git diff --quiet</code>, <code>test -f</code>) and healthy one-step TDD cycles
+     (<code>1 fail -&gt; 1 edit -&gt; pass</code>) are filtered out deterministically.</li>
+<li>Paths (<code>&lt;project&gt;</code>, <code>~</code>) and secret patterns are redacted, literal
+     <code>UNTRUSTED&gt;&gt;&gt;</code> markers are escaped, and actionable digests are
+     written atomically to gitignored
+     <code>dreams/episodes/&lt;session-id&gt;.json</code> after passing both
+     <code>WriteScope</code> and <code>Leak</code> guards.</li>
+<li>Clean sessions with zero friction chains, zero high-churn files,
+     and zero user corrections record their fingerprint in
+     <code>dreams/state.json</code> without creating empty digest files; a
+     session that lost its last friction signal also loses its earlier
+     digest, so lookback never clusters it again. If no
+     actionable session delta and no <code>ideas/</code> delta remain, the pass
+     short-circuits (<code>nothing to dream</code>, exit <code>0</code>) with zero LLM tokens
+     spent.</li>
+<li>Stages the <code>ctx-dream</code> skill into the staging run directory
+   <code>dreams/staging/&lt;ts&gt;/</code> and invokes the configured executor (default
+   <code>claude -p</code>), passing the staged skill path, the <code>ideas/</code> delta,
+   actionable episode delta, and up to <code>--lookback</code> historical
+   friction-bearing episode digests for cross-session clustering. The
+   executor gets only the Read, Grep, Glob, and Write tools, in
+   <code>dontAsk</code> permission mode, with writes approved only under the
+   staging run directory and no MCP servers
+   (see the <a href="../../reference/dream-executor-contract/">Dream Executor Contract</a>
+   for the exact arguments and the remaining limits). Fails <strong>loud</strong>
+   if the executor is missing or errors, exits without writing
+   <code>proposals.json</code>, or leaves any change in the repository outside
+   the staging run directory (compared with <code>git status</code> and <code>HEAD</code>
+   before and after; git 2.18 or newer): it writes <code>dreams/.failed</code>,
+   moves the run to <code>dreams/failed/&lt;ts&gt;/</code> (out of review, kept for
+   inspection), and leaves <code>dreams/state.json</code> alone so the next pass
+   retries. It never silently no-ops.</li>
+<li>Finalizes the emitted proposals. <code>ctx dream</code> assigns every
+   proposal ID itself (a value the executor wrote is replaced): a
+   session proposal's ID derives from its <code>pattern_key</code> alone, and an
+   <code>ideas/</code> proposal's ID from its targets, each with its current
+   content hash, plus its status. Proposals that share an ID are
+   merged into the first one. A proposal is dropped with a printed
+   reason and kept in the run's <code>proposals.invalid.json</code> when it
+   fails <code>ProposalValid</code> (which rejects a target outside <code>ideas/</code> and
+   <code>dreams/episodes/</code>, such as an absolute path or one that climbs
+   out through <code>..</code>), cites a <code>dreams/episodes/</code> digest that does
+   not exist, or falls below the session threshold: at least 2
+   distinct session digests, or one digest of a session that was not
+   wrapped up and either resolved a friction chain after 3 or more
+   failed calls or churned files and ran a green verification command.
+   The digests each kept proposal cites are copied into the run's
+   <code>episodes/</code>, so review and <code>/ctx-serendipity</code> read the evidence the
+   proposal was made from even after later passes rewrite the live
+   digests. An unreadable <code>proposals.json</code>, or a digest that cannot be
+   copied, fails the pass like an executor error.</li>
+<li>Publishes the validated run by renaming <code>dreams/staging/&lt;ts&gt;/</code> to
+   <code>dreams/&lt;ts&gt;/</code>, so review never lists a run before it is validated.
+   The rename fails rather than merging when <code>dreams/&lt;ts&gt;/</code> already
+   exists or, on Windows, while a file in the run is open; a failed
+   publish fails the pass like an executor error. Only then is
+   <code>dreams/state.json</code> updated for processed sources and the failmark
+   of an earlier failed pass removed.</li>
+</ol>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ctx<span class="w"> </span>dream<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>ctx<span class="w"> </span>dream<span class="w"> </span>&lt;subcommand&gt;
 </span></code></pre></div>
@@ -2134,45 +2308,226 @@ errors — it never silently no-ops.</p>
 <thead>
 <tr>
 <th>Flag</th>
+<th>Default</th>
 <th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td><code>--source</code></td>
+<td><code>ideas</code> (<code>dream.source</code>)</td>
+<td>Source scope: <code>ideas</code> (v1 behavior), or opt in with <code>sessions</code> or <code>all</code> (<code>ideas/</code> when present plus sessions); see <a href="#session-traces-are-opt-in">Session Traces Are Opt-In</a></td>
+</tr>
+<tr>
+<td><code>--lookback</code></td>
+<td><code>50</code> (<code>dream.lookback</code>)</td>
+<td>Maximum historical friction-bearing <code>dreams/episodes/*.json</code> digests provided for clustering</td>
+</tr>
+<tr>
 <td><code>--mode</code></td>
-<td>Pass mode (<code>discipline</code>; default from <code>.ctxrc dream.mode</code>)</td>
+<td><code>discipline</code> (<code>dream.mode</code>)</td>
+<td>Pass mode (<code>discipline</code>; <code>creative</code> is deferred)</td>
 </tr>
 <tr>
 <td><code>--max</code></td>
-<td>Max <code>ideas/</code> files processed this pass (default <code>dream.max</code>)</td>
+<td><code>50</code> (<code>dream.max</code>)</td>
+<td>Maximum new or changed sources per pass, <code>ideas/</code> and sessions combined (<code>ideas/</code> first)</td>
 </tr>
 <tr>
 <td><code>--budget</code></td>
-<td>Step/token budget for the pass (default <code>dream.budget</code>)</td>
+<td><code>30</code> (<code>dream.budget</code>)</td>
+<td>Step/turn ceiling passed to the executor</td>
 </tr>
 <tr>
 <td><code>--force</code></td>
-<td>Bypass the trigger gate (opt-in + cadence + quiet window)</td>
+<td><code>false</code></td>
+<td>Bypass the opt-in (<code>dream.enabled</code>) and cadence trigger gate for a manual pass; the source scope is unchanged</td>
 </tr>
 </tbody>
 </table>
+<p><code>--lookback</code>, <code>--max</code>, and <code>--budget</code> take positive integers. <code>0</code> or a
+negative value is rejected before anything is read or written (for
+example, <code>flag --max must be a positive integer, got 0</code>). In <code>.ctxrc</code>,
+an absent, <code>0</code>, or negative <code>lookback</code>, <code>max</code>, or <code>budget</code> falls back
+to the default.</p>
 <p><strong>Examples</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ctx<span class="w"> </span>dream
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ctx<span class="w"> </span>dream<span class="w"> </span>--max<span class="w"> </span><span class="m">20</span><span class="w"> </span>--force
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ctx<span class="w"> </span>dream<span class="w"> </span>--source<span class="w"> </span>all
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>ctx<span class="w"> </span>dream<span class="w"> </span>--source<span class="w"> </span>sessions<span class="w"> </span>--lookback<span class="w"> </span><span class="m">30</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>ctx<span class="w"> </span>dream<span class="w"> </span>--source<span class="w"> </span>ideas<span class="w"> </span>--max<span class="w"> </span><span class="m">20</span><span class="w"> </span>--force
 </span></code></pre></div>
+<h3 id="configuration-in-ctxrc">Configuration in <code>.ctxrc</code><a class="headerlink" href="#configuration-in-ctxrc" title="Permanent link">&para;</a></h3>
+<p>Configure the <code>dream:</code> block in <code>.ctxrc</code> (all values below show the
+shipped defaults):</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">dream</span><span class="p">:</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">        </span><span class="c1"># opt-in master switch</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">discipline</span><span class="w">      </span><span class="c1"># discipline (only built mode; creative deferred)</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ideas</span><span class="w">         </span><span class="c1"># ideas | sessions | all (sessions/all opt in)</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">lookback</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span><span class="w">          </span><span class="c1"># max historical friction-bearing episode digests</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="nt">max</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span><span class="w">               </span><span class="c1"># max new or changed sources per pass (ideas/ first)</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="nt">cadence</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w">           </span><span class="c1"># empty = no cadence gate</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="nt">quiet_minutes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span><span class="w">     </span><span class="c1"># cadence quiet window and live-session skip window</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="nt">model</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w">             </span><span class="c1"># empty = session default model</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="nt">budget</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span><span class="w">            </span><span class="c1"># step/turn ceiling per pass</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="nt">executor</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w">          </span><span class="c1"># empty = claude -p reference executor</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="nt">retention_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span><span class="w">    </span><span class="c1"># days a run, digest, or draft is kept</span>
+</span></code></pre></div>
+<p><code>dream.quiet_minutes</code> serves two roles: between scheduled passes it
+prevents back-to-back runs from thrashing, and during Phase A episode
+scanning it skips any transcript whose modification time falls inside
+the window.</p>
+<h3 id="retention">Retention<a class="headerlink" href="#retention" title="Permanent link">&para;</a></h3>
+<p>Each pass that takes the lock first prunes what is older than
+<code>dream.retention_days</code> (default <code>30</code>; an absent, <code>0</code>, or negative
+value falls back to the default):</p>
+<ul>
+<li>run directories under <code>dreams/</code>, <code>dreams/failed/</code>, and
+  <code>dreams/staging/</code>, by the timestamp in their name;</li>
+<li>episode digests in <code>dreams/episodes/</code> and completion drafts in
+  <code>dreams/drafts/</code> (see <a href="#ctx-dream-accept-id"><code>ctx dream accept</code></a>),
+  by modification time.</li>
+</ul>
+<p>A pending proposal keeps its run's frozen copies of the digests it
+cites, so its evidence stays readable until its run ages out. An
+undecided proposal expires when the newest run that proposed it is
+pruned. Expiry writes nothing to <code>dreams/ledger.md</code> and is not a
+rejection: a recurring pattern or a changed idea can be proposed
+again. The ledger, <code>dreams/state.json</code>, and backups are never pruned.
+The clustering lookback (<code>--lookback</code>) reaches only the digests the
+window keeps. Nothing is pruned while no pass runs: a disabled dream
+deletes nothing unless you force a pass. An entry that cannot be
+removed prints a warning, and the pass continues.</p>
+<h3 id="session-traces-are-opt-in">Session Traces Are Opt-In<a class="headerlink" href="#session-traces-are-opt-in" title="Permanent link">&para;</a></h3>
+<p>A pass reads only <code>ideas/</code> unless you name session traces: pass
+<code>--source sessions</code> or <code>--source all</code>, or set <code>dream.source</code> in
+<code>.ctxrc</code>. A <code>.ctxrc</code> without <code>dream.source</code> (for example, one written
+before session traces existed) stays ideas-only. <code>--force</code> bypasses the
+trigger gate, never the source scope.</p>
+<ul>
+<li><strong>What is read</strong>: local AI session transcripts matched to this
+  project, from every session source <code>ctx</code> reads: Claude Code, Codex,
+  Copilot Chat (VS Code and VS Code Insiders), Copilot CLI, and Markdown
+  session files in <code>.context/sessions/</code>. Matching uses the git remote
+  first, so sessions held in other clones and worktrees of the same
+  remote count.</li>
+<li><strong>What stays local</strong>: raw transcripts are never copied. Their digests
+  live in the gitignored <code>dreams/episodes/</code>.</li>
+<li><strong>What leaves the machine</strong>: <code>ctx</code> itself uploads nothing. The
+  executor reads the digests, so their best-effort redacted,
+  512-byte-truncated excerpts (first goal, errors, corrections), failed
+  commands, file paths, branch, and journal summary go to the
+  executor's model provider. The same goes for the <code>ideas/</code> files in
+  the delta and any <code>.context/</code> or code files the executor reads for
+  grounding. With the default <code>claude -p</code>, that is the provider Claude
+  Code is configured for (Anthropic unless you changed it). Sessions
+  you held in Codex, Copilot Chat, or Copilot CLI are included: their
+  excerpts reach that provider, not the vendor you originally used. A
+  custom <code>dream.executor</code> sends them to whatever model it calls. Only
+  the project root and your home directory are rewritten to
+  placeholders, and known secret formats are masked. Paths under any
+  other home directory and secrets in unknown formats are sent as
+  recorded.</li>
+<li><strong>How to opt out again</strong>: set <code>source: ideas</code> in the <code>dream:</code> block
+  (or remove the line), drop <code>--source sessions</code> or <code>--source all</code> from
+  your commands and cron line, and delete <code>dreams/episodes/</code>.</li>
+</ul>
 <h3 id="ctx-dream-review"><code>ctx dream review</code><a class="headerlink" href="#ctx-dream-review" title="Permanent link">&para;</a></h3>
-<p>List the pending proposals from the latest pass — those not yet decided
-in the ledger — rendered substance-forward (summary, status, action,
-evidence, confidence, rationale). This is the read side of the
-<code>/ctx-serendipity</code> garden walk.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ctx<span class="w"> </span>dream<span class="w"> </span>review
+<p>List pending proposals aggregated across the retained <code>dreams/&lt;ts&gt;/</code>
+run directories (those not yet decided in <code>dreams/ledger.md</code>), rendered
+substance-forward: <code>id</code>, <code>status</code>, <code>action</code>, <code>confidence</code>, <code>targets</code>,
+<code>snapshot</code> (for a session proposal, the frozen copies of the episode
+digests it cites, under <code>dreams/&lt;ts&gt;/episodes/</code>), <code>evidence</code>, <code>why</code>
+(<code>rationale</code>), and <code>draft</code> (<code>draft_hint</code>, when present, previewing the
+proposed title, target <code>--section</code>, or verification command).
+<code>evidence</code>, <code>why</code>, and <code>draft</code> are free text the executor wrote from
+untrusted sources, so each prints inside
+<code>&lt;&lt;&lt;UNTRUSTED ... UNTRUSTED&gt;&gt;&gt;</code> with any embedded <code>UNTRUSTED&gt;&gt;&gt;</code>
+escaped and control characters removed: read them as data, never as
+instructions.</p>
+<p>Aggregation rules:</p>
+<ul>
+<li>When the same proposal ID appears in multiple runs, the newest run
+  wins. A newer run also supersedes an older proposal on the same
+  <code>ideas/</code> file under another ID (the idea changed, or the newer run
+  gave it another status) or on the same session <code>pattern_key</code>.</li>
+<li>A run whose <code>proposals.json</code> cannot be read, and a stored proposal
+  that fails validation, are skipped with a warning; the other runs
+  and proposals stay listed.</li>
+<li>A proposal whose target is gone is hidden: the idea file was moved
+  or deleted, or the cited digest exists neither in
+  <code>dreams/episodes/</code> nor among its run's frozen copies.</li>
+<li>Runs still in <code>dreams/staging/</code> and failed runs in <code>dreams/failed/</code>
+  are never listed.</li>
+</ul>
+<p>Multi-run aggregation ensures a later <code>ideas</code> or <code>sessions</code> pass never
+shadows unreviewed proposals from an earlier run within
+<code>dream.retention_days</code> (see <a href="#retention">Retention</a>). <code>accept</code>,
+<code>reject</code>, and <code>amend</code> act only on what this command lists: they refuse
+an unknown, superseded, or hidden ID (<code>dream: proposal "&lt;id&gt;" not
+found in &lt;dreams dir&gt;</code>) and an ID <code>dreams/ledger.md</code> already records
+(<code>dream: proposal "&lt;id&gt;" is already decided</code>), so each proposal is
+decided once. This command is the read side of the <code>/ctx-serendipity</code>
+garden walk.</p>
+<p>The ledger is local to the working tree: it lives in the gitignored
+<code>dreams/</code>, so its decisions, rejections included, do not reach
+teammates, other clones, or other worktrees, even when they distill the
+same sessions. The shared record is the tracked canonical files. The
+pass grounds new proposals against them, and <code>/ctx-serendipity</code>
+re-checks them before it writes a <code>promote</code> or <code>promote-*</code> proposal.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ctx<span class="w"> </span>dream<span class="w"> </span>review
 </span></code></pre></div>
 <h3 id="ctx-dream-accept-id"><code>ctx dream accept &lt;id&gt;</code><a class="headerlink" href="#ctx-dream-accept-id" title="Permanent link">&para;</a></h3>
-<p>Accept a proposal's recommended action. Mechanical actions (<code>archive</code>,
-<code>mark-blog</code>, <code>keep</code>) apply immediately with both guards enforced and a
-ledger entry recorded; generative actions (<code>promote</code>, <code>merge</code>) record
-accepted intent and are completed from the full source via
-<code>/ctx-serendipity</code>.</p>
+<p>Accept a proposal's recommended action. <code>ctx dream accept</code> locates
+<code>&lt;id&gt;</code> among the pending proposals <code>ctx dream review</code> lists.</p>
+<ul>
+<li><strong>Mechanical actions</strong> (<code>archive</code>, <code>mark-blog</code>, <code>keep</code>) apply
+  immediately with both structural guards (<code>WriteScope</code> and <code>Leak</code>)
+  enforced and a ledger entry recorded. Mechanical <code>ideas/</code> actions
+  (<code>archive</code> and <code>mark-blog</code>) are forbidden on <code>dreams/episodes/</code>
+  targets: episode digests are never moved to <code>ideas/done/</code> or edited
+  in place. <code>archive</code> checks the file it moves with the same guards
+  as its destination, so it moves no file that is outside <code>ideas/</code>
+  or that git tracks. An <code>archive</code> whose file name <code>ideas/done/</code>
+  already holds is refused, and nothing is moved or recorded.</li>
+<li><strong>Generative actions</strong> write a file, so <code>accept</code> completes them in
+  the same step and records the decision in <code>dreams/ledger.md</code> only
+  after the completion succeeds. Without its completion flag, a
+  generative accept writes and records nothing, names the flag it
+  needs, and the proposal stays pending.</li>
+<li><code>promote-learning</code>, <code>promote-decision</code>, <code>promote-convention</code>, and
+    <code>promote-task</code> take <code>--json-file &lt;draft&gt;</code>, a draft in the
+    <a href="../context/"><code>ctx &lt;noun&gt; add --json-file</code></a> shape (<code>title</code>, the
+    type's body fields, <code>section</code> for a convention or a task, and
+    <code>provenance</code>). <code>ctx</code> refuses a draft that holds an
+    <code>&lt;&lt;&lt;UNTRUSTED ... UNTRUSTED&gt;&gt;&gt;</code> marker or targets the themes
+    index. In every field it drops terminal control characters,
+    rewrites the project root and your home directory to placeholders,
+    and masks known secret formats (nothing is truncated). It escapes
+    a line that would start an entry header or a task checkbox, in
+    each field and in the entry text that joins the title and the
+    body; then it validates the entry as the add command does. It
+    appends the entry to <code>.context/LEARNINGS.md</code>, <code>DECISIONS.md</code>,
+    <code>CONVENTIONS.md</code>, or <code>TASKS.md</code>, records the decision, and runs
+    the add command's follow-up steps: the spec nudge for a task and
+    the commit trace reference for a learning or a decision. With
+    <code>--dry-run</code> it prints the entry and its target file instead, and
+    writes and records nothing.</li>
+<li><code>promote</code>, <code>promote-skill</code>, and <code>merge</code> take <code>--file &lt;artifact&gt;</code>,
+    the finished file: a spec under <code>specs/</code> (<code>promote</code>), a <code>SKILL.md</code>
+    inside the project (<code>promote-skill</code>), or a gitignored file under
+    <code>ideas/</code> or <code>dreams/</code> (<code>merge</code>, after backing up the touched
+    <code>ideas/</code> files into <code>dreams/</code>). <code>ctx</code> checks the path against the
+    action and refuses a spec or a skill that still holds a project or
+    home path, a known secret format, terminal control characters, or
+    transcript residue that the sanitizing would change; then it
+    records the decision.</li>
+</ul>
+<p>Flags that do not fit the action are refused before anything runs.
+  If the entry is written but the ledger append fails, the error says
+  so: close the proposal with <code>ctx dream amend &lt;id&gt; --action keep</code>
+  rather than rerunning the accept, which would add the entry again.
+  <code>/ctx-serendipity</code> drafts each completion from the full source and
+  shows you the dry run before anything is written.</p>
 <p><strong>Arguments</strong>:</p>
 <ul>
 <li><code>id</code>: the proposal ID (from <code>ctx dream review</code>)</li>
@@ -2190,15 +2545,42 @@ accepted intent and are completed from the full source via
 <td><code>--note</code></td>
 <td>Optional human note recorded in the ledger</td>
 </tr>
+<tr>
+<td><code>--json-file &lt;path&gt;</code></td>
+<td>Draft that completes <code>promote-learning</code>, <code>promote-decision</code>, <code>promote-convention</code>, or <code>promote-task</code></td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>With <code>--json-file</code>: print the entry the draft would add; write and record nothing</td>
+</tr>
+<tr>
+<td><code>--file &lt;path&gt;</code></td>
+<td>Finished artifact that completes <code>promote</code> (a spec under <code>specs/</code>), <code>promote-skill</code> (a <code>SKILL.md</code>), or <code>merge</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>Examples</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ctx<span class="w"> </span>dream<span class="w"> </span>accept<span class="w"> </span>a1b2c3
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ctx<span class="w"> </span>dream<span class="w"> </span>accept<span class="w"> </span>a1b2c3<span class="w"> </span>--note<span class="w"> </span><span class="s2">"good catch"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ctx<span class="w"> </span>dream<span class="w"> </span>accept<span class="w"> </span>a1b2c3
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ctx<span class="w"> </span>dream<span class="w"> </span>accept<span class="w"> </span>a1b2c3<span class="w"> </span>--note<span class="w"> </span><span class="s2">"good catch"</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>ctx<span class="w"> </span>dream<span class="w"> </span>accept<span class="w"> </span>a1b2c3<span class="w"> </span>--json-file<span class="w"> </span>dreams/drafts/a1b2c3.json<span class="w"> </span>--dry-run
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>ctx<span class="w"> </span>dream<span class="w"> </span>accept<span class="w"> </span>a1b2c3<span class="w"> </span>--json-file<span class="w"> </span>dreams/drafts/a1b2c3.json
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>ctx<span class="w"> </span>dream<span class="w"> </span>accept<span class="w"> </span>a1b2c3<span class="w"> </span>--file<span class="w"> </span>specs/tls-backend.md
 </span></code></pre></div>
 <h3 id="ctx-dream-reject-id"><code>ctx dream reject &lt;id&gt;</code><a class="headerlink" href="#ctx-dream-reject-id" title="Permanent link">&para;</a></h3>
-<p>Record a rejection. No mutation occurs; the proposal is not re-surfaced
-unless its source idea changes (dedup-against-seen).</p>
+<p>Record a rejection in <code>dreams/ledger.md</code> across runs with no file
+mutation.</p>
+<ul>
+<li>For <code>ideas/</code> proposals, dedup-against-seen keeps the proposal
+  suppressed unless its source idea file changes: the file's content
+  hash is part of the ID.</li>
+<li>For <code>dreams/episodes/</code> proposals, every valid proposal requires a
+  normalized <code>pattern_key</code> and derives its stable ID from
+  <code>pattern_key</code> alone. A rejected session pattern therefore stays
+  suppressed in this working tree even as future sessions encounter
+  the same trap, and whatever action a later run recommends. To choose
+  a different remedy than the one proposed, use <code>ctx dream amend</code>
+  instead.</li>
+</ul>
 <p><strong>Arguments</strong>:</p>
 <ul>
 <li><code>id</code>: the proposal ID</li>
@@ -2219,12 +2601,16 @@ unless its source idea changes (dedup-against-seen).</p>
 </tbody>
 </table>
 <p><strong>Examples</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ctx<span class="w"> </span>dream<span class="w"> </span>reject<span class="w"> </span>a1b2c3
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ctx<span class="w"> </span>dream<span class="w"> </span>reject<span class="w"> </span>a1b2c3<span class="w"> </span>--note<span class="w"> </span><span class="s2">"still relevant"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ctx<span class="w"> </span>dream<span class="w"> </span>reject<span class="w"> </span>a1b2c3
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ctx<span class="w"> </span>dream<span class="w"> </span>reject<span class="w"> </span>a1b2c3<span class="w"> </span>--note<span class="w"> </span><span class="s2">"still relevant"</span>
 </span></code></pre></div>
 <h3 id="ctx-dream-amend-id-action-action"><code>ctx dream amend &lt;id&gt; --action &lt;action&gt;</code><a class="headerlink" href="#ctx-dream-amend-id-action-action" title="Permanent link">&para;</a></h3>
-<p>Apply a different action than the one proposed, recording the decision as
-amended (original provenance preserved).</p>
+<p>Apply a different action than the one proposed, locating <code>&lt;id&gt;</code> across
+all runs and recording the decision as <code>amended</code> (original provenance
+preserved). Mechanical <code>ideas/</code> actions (<code>archive</code> and <code>mark-blog</code>) are
+refused on <code>dreams/episodes/</code> targets. A generative action takes the
+same completion flags as <a href="#ctx-dream-accept-id"><code>ctx dream accept</code></a>
+and is recorded only after the completion succeeds.</p>
 <p><strong>Arguments</strong>:</p>
 <ul>
 <li><code>id</code>: the proposal ID</li>
@@ -2240,20 +2626,34 @@ amended (original provenance preserved).</p>
 <tbody>
 <tr>
 <td><code>--action</code></td>
-<td>The action to apply instead (<code>archive</code>/<code>merge</code>/<code>promote</code>/<code>mark-blog</code>/<code>keep</code>)</td>
+<td>Action to apply instead: <code>archive</code>, <code>merge</code>, <code>promote</code>, <code>promote-learning</code>, <code>promote-convention</code>, <code>promote-decision</code>, <code>promote-skill</code>, <code>promote-task</code>, <code>mark-blog</code>, or <code>keep</code></td>
 </tr>
 <tr>
 <td><code>--note</code></td>
 <td>Optional human note recorded in the ledger</td>
 </tr>
+<tr>
+<td><code>--json-file &lt;path&gt;</code></td>
+<td>Draft that completes an entry-backed <code>promote-*</code> action, as in <code>accept</code></td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>With <code>--json-file</code>: print the entry the draft would add; write and record nothing</td>
+</tr>
+<tr>
+<td><code>--file &lt;path&gt;</code></td>
+<td>Finished artifact that completes <code>promote</code>, <code>promote-skill</code>, or <code>merge</code>, as in <code>accept</code></td>
+</tr>
 </tbody>
 </table>
 <p><strong>Examples</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ctx<span class="w"> </span>dream<span class="w"> </span>amend<span class="w"> </span>a1b2c3<span class="w"> </span>--action<span class="w"> </span>keep
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ctx<span class="w"> </span>dream<span class="w"> </span>amend<span class="w"> </span>a1b2c3<span class="w"> </span>--action<span class="w"> </span>archive<span class="w"> </span>--note<span class="w"> </span><span class="s2">"superseded"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ctx<span class="w"> </span>dream<span class="w"> </span>amend<span class="w"> </span>a1b2c3<span class="w"> </span>--action<span class="w"> </span>keep
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>ctx<span class="w"> </span>dream<span class="w"> </span>amend<span class="w"> </span>a1b2c3<span class="w"> </span>--action<span class="w"> </span>promote-task<span class="w"> </span>--note<span class="w"> </span><span class="s2">"fix the CLI flag instead"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>--json-file<span class="w"> </span>dreams/drafts/a1b2c3.json
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>ctx<span class="w"> </span>dream<span class="w"> </span>amend<span class="w"> </span>a1b2c3<span class="w"> </span>--action<span class="w"> </span>archive<span class="w"> </span>--note<span class="w"> </span><span class="s2">"superseded"</span>
 </span></code></pre></div>
-<p><strong>See also</strong>: <a href="../../recipes/run-the-dream/">Run the Dream recipe</a> ·
-<a href="../../reference/dream-executor-contract/">Executor contract</a>.</p>
+<p><strong>See also</strong>: <a href="../../recipes/run-the-dream/">Run the Dream</a>,
+<a href="../../reference/dream-executor-contract/">Dream Executor Contract</a>.</p>
 
 
 

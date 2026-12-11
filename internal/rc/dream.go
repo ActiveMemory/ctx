@@ -34,11 +34,40 @@ func DreamMode() string {
 	return d.Mode
 }
 
-// DreamMax returns the per-pass ceiling on ideas/ files, defaulting to
-// cfgDream.DefaultMax when unset or non-positive.
+// DreamSource returns the configured source scope for a pass,
+// defaulting to cfgDream.DefaultSource ("ideas") when unset.
 //
 // Returns:
-//   - int: the file ceiling for a pass
+//   - string: the dream source scope ("ideas" by default; "sessions"
+//     and "all" are opt-in)
+func DreamSource() string {
+	d := RC().Dream
+	if d == nil || d.Source == "" {
+		return cfgDream.DefaultSource
+	}
+	return d.Source
+}
+
+// DreamLookback returns the historical episode digest ceiling for
+// cross-session clustering, defaulting to cfgDream.DefaultLookback
+// when unset or non-positive.
+//
+// Returns:
+//   - int: the historical episode lookback ceiling
+func DreamLookback() int {
+	d := RC().Dream
+	if d == nil || d.Lookback <= 0 {
+		return cfgDream.DefaultLookback
+	}
+	return d.Lookback
+}
+
+// DreamMax returns the per-pass ceiling on new or changed sources
+// (ideas/ files plus sessions), defaulting to cfgDream.DefaultMax when
+// unset or non-positive.
+//
+// Returns:
+//   - int: the source ceiling for a pass
 func DreamMax() int {
 	d := RC().Dream
 	if d == nil || d.Max <= 0 {
@@ -74,6 +103,21 @@ func DreamQuietMinutes() int {
 	return d.QuietMinutes
 }
 
+// DreamRetentionDays returns how many days a pass keeps run
+// directories, episode digests, and completion drafts before pruning
+// them, defaulting to cfgDream.DefaultRetentionDays when unset or
+// non-positive.
+//
+// Returns:
+//   - int: the retention window in days
+func DreamRetentionDays() int {
+	d := RC().Dream
+	if d == nil || d.RetentionDays <= 0 {
+		return cfgDream.DefaultRetentionDays
+	}
+	return d.RetentionDays
+}
+
 // DreamModel returns the executor model override, or empty when the
 // session default model should be used.
 //
@@ -100,11 +144,12 @@ func DreamBudget() int {
 	return d.Budget
 }
 
-// DreamExecutor returns the configured executor command template, or
-// empty when the reference claude -p invocation should be used.
+// DreamExecutor returns the configured executor binary, or empty when
+// the reference claude -p invocation should be used. A custom binary
+// receives the same arguments as claude.
 //
 // Returns:
-//   - string: the executor command template, or "" for the default
+//   - string: the executor binary, or "" for the default
 func DreamExecutor() string {
 	d := RC().Dream
 	if d == nil {
