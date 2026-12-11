@@ -42,6 +42,7 @@ agent:
       ctx agent
       ctx agent --budget 4000
       ctx agent --format json
+      ctx agent --include-handover
 
 change:
   short: |2-
@@ -209,6 +210,8 @@ journal.source:
       ctx journal source
       ctx journal source --limit 5
       ctx journal source --show abc123
+      ctx journal source --show abc123 --turns 1:15 --max-chars 8000
+      ctx journal source --latest --grep panic
 
 journal.sync:
   short: '  ctx journal sync'
@@ -235,6 +238,9 @@ loop:
       ctx loop
       ctx loop --tool aider
       ctx loop --max-iterations 10
+      ctx loop --regime eocc --max-iterations 10
+      ctx loop --regime sac --max-iterations 25
+      ctx loop --max-turns 10
 
 mcp:
   short: '  ctx mcp serve'

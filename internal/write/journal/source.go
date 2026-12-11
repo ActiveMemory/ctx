@@ -620,3 +620,117 @@ func SyncSummary(cmd *cobra.Command, locked, unlocked int) {
 			unlocked))
 	}
 }
+
+// TurnRangeBanner prints the selective-reading turn range banner and
+// optional next-window continuation command.
+//
+// Parameters:
+//   - cmd: Cobra command for output. Nil is a no-op.
+//   - sessionID: full session ID.
+//   - start: 1-based start turn shown.
+//   - end: 1-based end turn shown.
+//   - total: total turns in the session.
+//   - chars: characters emitted in this slice.
+//   - nextStart: 1-based next window start (0 when at end of session).
+//   - nextEnd: 1-based next window end.
+//   - flags: extra flags the next command repeats (may be empty).
+func TurnRangeBanner(
+	cmd *cobra.Command,
+	sessionID string,
+	start, end, total, chars, nextStart, nextEnd int,
+	flags string,
+) {
+	if cmd == nil {
+		return
+	}
+	if nextStart > 0 && nextStart <= total {
+		cmd.Println(fmt.Sprintf(
+			desc.Text(text.DescKeyWriteJournalSourceTurnRangeHeader),
+			sessionID, start, end, total, chars,
+			sessionID, nextStart, nextEnd, flags,
+		))
+		return
+	}
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteJournalSourceTurnRangeEnd),
+		sessionID, start, end, total, chars,
+	))
+}
+
+// TurnRangePastEnd prints a notice when the requested start turn exceeds
+// the session's total turn count.
+//
+// Parameters:
+//   - cmd: Cobra command for output. Nil is a no-op.
+//   - sessionID: full session ID.
+//   - total: total turns in the session.
+//   - start: requested 1-based start turn.
+func TurnRangePastEnd(
+	cmd *cobra.Command, sessionID string, total, start int,
+) {
+	if cmd == nil {
+		return
+	}
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteJournalSourceTurnRangePastEnd),
+		sessionID, total, start,
+	))
+}
+
+// GrepMatchesHeader prints the header line for session --grep results.
+//
+// Parameters:
+//   - cmd: Cobra command for output. Nil is a no-op.
+//   - sessionID: full session ID.
+//   - matched: number of matching turns.
+//   - total: total turns searched.
+func GrepMatchesHeader(
+	cmd *cobra.Command, sessionID string, matched, total int,
+) {
+	if cmd == nil {
+		return
+	}
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteJournalSourceGrepHeader),
+		sessionID, matched, total,
+	))
+}
+
+// GrepMatchesHint prints the follow-up --turns command hint after grep matches.
+//
+// Parameters:
+//   - cmd: Cobra command for output. Nil is a no-op.
+//   - sessionID: full session ID.
+//   - start: suggested 1-based start turn.
+//   - end: suggested 1-based end turn.
+//   - flags: extra flags the command repeats (may be empty).
+func GrepMatchesHint(
+	cmd *cobra.Command, sessionID string, start, end int, flags string,
+) {
+	if cmd == nil {
+		return
+	}
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteJournalSourceGrepHint),
+		sessionID, start, end, flags,
+	))
+}
+
+// GrepMatchesEmpty prints a notice when --grep matches zero turns.
+//
+// Parameters:
+//   - cmd: Cobra command for output. Nil is a no-op.
+//   - query: --grep text searched.
+//   - sessionID: full session ID.
+//   - searched: number of turns searched.
+func GrepMatchesEmpty(
+	cmd *cobra.Command, query, sessionID string, searched int,
+) {
+	if cmd == nil {
+		return
+	}
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteJournalSourceGrepEmpty),
+		query, sessionID, searched,
+	))
+}

@@ -2511,7 +2511,7 @@ might skip committing</em>), but the full arc looks like this:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Do you remember what we were working on?
 </span></code></pre></div>
 <p>This triggers the <code>/ctx-remember</code> skill. Behind the scenes, the assistant
-runs <code>ctx agent --budget 4000</code>, reads the files listed in the context packet
+runs <code>ctx agent</code>, reads the files listed in the context packet
 (<code>TASKS.md</code>, <code>DECISIONS.md</code>, <code>LEARNINGS.md</code>, <code>CONVENTIONS.md</code>), checks
 <code>ctx journal source --limit 3</code> for recent sessions, and then presents a
 structured <strong>readback</strong>.</p>
@@ -2664,10 +2664,11 @@ former-agent-to-next-agent note with a past-tense summary and
 a future-tense "first action for the next session". The
 filename is timestamped so concurrent agent runs never
 overwrite each other. The next <code>/ctx-remember</code> reads this
-file as the authoritative recall surface; skipping
-<code>/ctx-wrap-up</code> means the next session has no handover to
-read and recall degrades to probabilistic reconstruction
-from canonical files plus journal.</p>
+file (through <code>ctx agent --include-handover</code>, which leaves it
+out when another branch wrote it) as the authoritative recall
+surface; skipping <code>/ctx-wrap-up</code> means the next session has
+no handover to read and recall degrades to probabilistic
+reconstruction from canonical files plus journal.</p>
 <p>Session transcripts are automatically captured by Claude Code and can be
 browsed later with <code>ctx journal source</code> and <code>ctx journal source --show</code>.</p>
 <hr />

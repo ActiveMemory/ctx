@@ -219,6 +219,39 @@ func SafeWriteFile(path string, data []byte, perm os.FileMode) error {
 	return os.WriteFile(clean, data, perm)
 }
 
+// SafeWriteNewFile writes data to a file that must not exist yet,
+// after cleaning the path and rejecting system directory prefixes.
+// It never truncates an existing file: when path exists it returns
+// an error matching fs.ErrExist and leaves that file untouched.
+//
+// Parameters:
+//   - path: file path to create
+//   - data: content to write
+//   - perm: file permission bits
+//
+// Returns:
+//   - error: non-nil on validation, create (including an existing
+//     file) or write failure
+func SafeWriteNewFile(path string, data []byte, perm os.FileMode) error {
+	clean, validateErr := cleanAndValidate(path)
+	if validateErr != nil {
+		return validateErr
+	}
+	//nolint:gosec // validated by cleanAndValidate
+	f, openErr := os.OpenFile(
+		clean, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm,
+	)
+	if openErr != nil {
+		return openErr
+	}
+	_, writeErr := f.Write(data)
+	closeErr := f.Close()
+	if writeErr != nil {
+		return writeErr
+	}
+	return closeErr
+}
+
 // SafeWriteFileAtomic writes data to a file via a same-directory
 // temp file plus fsync plus rename, so readers and concurrent
 // writers see either the previous content or the full new content,

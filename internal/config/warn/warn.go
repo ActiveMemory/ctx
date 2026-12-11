@@ -84,6 +84,11 @@ const (
 	// the staleness check silently stop firing.
 	ReadMapTracking = "read map tracking: %v"
 
+	// ReadStartTokens is the stderr format for failures reading a
+	// session's first-request size in the check-context-size hook.
+	// The EoCC nudge then treats the start as unknown and still fires.
+	ReadStartTokens = "read session start tokens: %v"
+
 	// CheckKnowledge is the stderr format for check-knowledge hook
 	// failures downstream of rc.ContextDir resolution. Same shape
 	// as ReadMapTracking: hook surfaces the error rather than
@@ -194,6 +199,23 @@ const (
 	// warning catches a future regression loudly instead of letting
 	// [tpl.RenderOr]'s fallback silently blank a section.
 	TemplateRender = "render template: %v"
+
+	// HandoverSkipped is the stderr format for a newest handover
+	// that ctx agent cannot read or parse. The packet leaves the
+	// handover out rather than fall back to an older one.
+	HandoverSkipped = "handover left out of the packet: %v"
+
+	// HandoverHeadUnresolved is the stderr format for a git HEAD
+	// that ctx agent cannot resolve while checking the latest
+	// handover. The handover is kept, without the branch check.
+	HandoverHeadUnresolved = "cannot resolve HEAD to check " +
+		"the latest handover's branch: %v"
+
+	// HandoverOtherBranch is the stderr format for a latest
+	// handover written on another branch, which ctx agent leaves
+	// out of the packet. Takes (path, its branch, current branch).
+	HandoverOtherBranch = "skipping latest handover %s: written " +
+		"on branch %s, current branch is %s"
 )
 
 // Pad history warning formats.

@@ -7,6 +7,8 @@
 package closeout
 
 import (
+	"errors"
+	"os"
 	"path/filepath"
 
 	cfgFs "github.com/ActiveMemory/ctx/internal/config/fs"
@@ -22,6 +24,10 @@ import (
 // Files are append-never-rewrite; archival physically relocates
 // the bytes without modifying them. Archived closeouts are
 // immutable.
+//
+// A file whose source is gone but whose archive copy exists is
+// skipped: a concurrent handover writer that folded the same
+// closeout has already moved it, so the archive is complete.
 //
 // Parameters:
 //   - archiveDir: absolute path to .context/archive/closeouts/
@@ -42,9 +48,16 @@ func Archive(archiveDir string, files []File) error {
 	}
 	for _, f := range files {
 		dst := filepath.Join(archiveDir, filepath.Base(f.Path))
-		if renameErr := io.SafeRename(f.Path, dst); renameErr != nil {
-			return errCloseout.ArchiveMove(filepath.Base(f.Path), renameErr)
+		renameErr := io.SafeRename(f.Path, dst)
+		if renameErr == nil {
+			continue
 		}
+		if errors.Is(renameErr, os.ErrNotExist) {
+			if _, statErr := io.SafeStat(dst); statErr == nil {
+				continue
+			}
+		}
+		return errCloseout.ArchiveMove(filepath.Base(f.Path), renameErr)
 	}
 	return nil
 }

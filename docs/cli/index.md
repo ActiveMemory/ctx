@@ -166,9 +166,11 @@ convention_line_count: 200   # Line count warning for CONVENTIONS.md (0 = disabl
 injection_token_warn: 15000  # Oversize injection warning (0 = disable)
 context_window: 200000       # Auto-detected for Claude Code; override for other tools
 billing_token_warn: 0        # One-shot billing warning at this token count (0 = disabled)
+eocc_threshold_tokens: 0     # End-of-Conversation Compaction (EoCC) nudge threshold in tokens (0 = disabled)
 key_rotation_days: 90        # Days before key rotation nudge
 auto_prune_days: 7           # Days before stale session-state files are pruned on load (0/neg = default)
 agent_cooldown_minutes: 10   # Minutes between repeated `ctx agent` emissions (0 = disable)
+agent_include_handover: false # Include the newest handover in `ctx agent` packets
 task_budget_pct: 0.40        # Fraction of the agent token budget for tasks (0-1; 0 = none)
 convention_budget_pct: 0.20  # Fraction of the agent token budget for conventions (0-1; 0 = none)
 title_slug_max_len: 50       # Max characters in journal filename slugs (0/neg = default)
@@ -222,6 +224,7 @@ dream:                       # ctx-dream config (opt-in; off by default)
 | `injection_token_warn`  | `int`      | `15000`        | Warn when auto-injected context exceeds this token count (0 = disable)                                         |
 | `context_window`        | `int`      | `200000`       | Context window size in tokens. Auto-detected for Claude Code (200k/1M); override for other AI tools            |
 | `billing_token_warn`    | `int`      | `0` *(off)*    | One-shot warning when session tokens exceed this threshold (0 = disabled)                                      |
+| `eocc_threshold_tokens` | `int`      | `0` *(off)*    | Token threshold for the End-of-Conversation Compaction (EoCC) nudge, Claude Code only (reads the session transcript). The nudge asks for an execution brief, and the next session resumes from it with `/ctx-remember` (or `agent_include_handover`). 0 = disabled; skipped, and logged, if the session starts at or above it; re-arms after usage drops back under it (for example after `/compact`) |
 | `key_rotation_days`     | `int`      | `90`           | Days before encryption key rotation nudge                                                                      |
 | `session_prefixes`      | `[]string` | `["Session:"]` | Recognized Markdown session header prefixes. Extend to parse sessions written in other languages               |
 | `freshness_files`       | `[]object` | *(none)*       | Files to track for staleness (path, desc, optional review_url). Hook warns after 6 months without modification |
@@ -235,6 +238,7 @@ dream:                       # ctx-dream config (opt-in; off by default)
 | `hooks.enabled`         | `bool`     | `true`         | Whether hook execution is enabled                                                                              |
 | `auto_prune_days`       | `int`      | `7`            | Days before stale session-state files are auto-pruned on load (non-positive falls back to the default)         |
 | `agent_cooldown_minutes`| `int`      | `10`           | Minutes between repeated `ctx agent` emissions; an explicit `0` disables the cooldown                          |
+| `agent_include_handover`| `bool`     | `false`        | Include the newest handover in `ctx agent` packets when `--include-handover` is not given                     |
 | `task_budget_pct`       | `number`   | `0.40`         | Fraction of the `ctx agent` token budget for tasks (clamped `0`–`1`; explicit `0` = none)                     |
 | `convention_budget_pct` | `number`   | `0.20`         | Fraction of the `ctx agent` token budget for conventions (clamped `0`–`1`; explicit `0` = none)               |
 | `title_slug_max_len`    | `int`      | `50`           | Maximum characters in title-derived journal filename slugs (non-positive falls back to the default)            |

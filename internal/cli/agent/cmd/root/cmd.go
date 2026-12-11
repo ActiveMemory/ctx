@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
+	coreHandover "github.com/ActiveMemory/ctx/internal/cli/agent/core/handover"
 	coreHub "github.com/ActiveMemory/ctx/internal/cli/agent/core/hub"
 	coreSteering "github.com/ActiveMemory/ctx/internal/cli/agent/core/steering"
 	"github.com/ActiveMemory/ctx/internal/config/embed/cmd"
@@ -34,17 +35,20 @@ import (
 //   - --cooldown: Suppress repeated output within this duration (default 10m)
 //   - --session: Session identifier for cooldown tombstone isolation
 //   - --skill: Include named skill content in context packet
+//   - --include-handover: Include the newest handover (default from
+//     .ctxrc agent_include_handover)
 //
 // Returns:
 //   - *cobra.Command: Configured agent command with flags registered
 func Cmd() *cobra.Command {
 	var (
-		budget       int
-		format       string
-		cooldown     time.Duration
-		session      string
-		skillName    string
-		includeShare bool
+		budget          int
+		format          string
+		cooldown        time.Duration
+		session         string
+		skillName       string
+		includeShare    bool
+		includeHandover bool
 	)
 
 	short, long := desc.Command(cmd.DescKeyAgent)
@@ -88,9 +92,18 @@ func Cmd() *cobra.Command {
 				}
 			}
 
+			// Latest handover, only when asked for.
+			if !cmd.Flags().Changed(cFlag.IncludeHandover) {
+				includeHandover = rc.AgentIncludeHandover()
+			}
+			var handoverBody string
+			if includeHandover {
+				handoverBody = coreHandover.Load(ctxDir)
+			}
+
 			return Run(
 				cmd, budget, format, cooldown, session,
-				steeringBodies, skillBody, sharedBodies,
+				steeringBodies, skillBody, sharedBodies, handoverBody,
 			)
 		},
 	}
@@ -122,6 +135,11 @@ func Cmd() *cobra.Command {
 		c, &includeShare,
 		cFlag.IncludeHub,
 		flag.DescKeyAgentIncludeHub,
+	)
+	flagbind.BoolFlag(
+		c, &includeHandover,
+		cFlag.IncludeHandover,
+		flag.DescKeyAgentIncludeHandover,
 	)
 
 	return c

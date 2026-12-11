@@ -203,6 +203,17 @@ is running long:
 - **Summarize**: leave a breadcrumb for the next window: the current
   task, open questions, and next step
 
+If `.ctxrc` sets `eocc_threshold_tokens`, the hook also fires an EoCC
+(End-of-Conversation Compaction) notice once the session reaches that
+many tokens. It asks for a handoff, not a stop: write the execution
+brief with `ctx handover write --no-fold` (the pending request goes in
+`--next`), then continue in a fresh session: `/ctx-remember` there
+reads the brief in full and resumes the task (the eocc/sac loop's next
+iteration loads it through `ctx agent --include-handover`). This is
+not the "running out of context window" excuse the CONSTITUTION
+forbids: nothing is dropped, the task is not reported as done, and the
+fresh session finishes it.
+
 Context compaction happens automatically, but the next window loses
 nuance. Explicit persistence is cheaper than re-discovery.
 

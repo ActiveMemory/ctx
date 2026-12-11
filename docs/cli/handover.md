@@ -10,24 +10,47 @@ icon: lucide/scroll-text
 Writes the per-session handover under
 `.context/handovers/<TS>-<slug>.md`: a former-agent-to-next-agent
 note created at session end by `/ctx-wrap-up` and read at
-session start by `/ctx-remember`. When `.context/kb/` exists,
-the writer additionally folds postdated closeouts into the
-handover's `## Folded Closeouts` section and archives them.
+session start by `/ctx-remember` (through
+`ctx agent --include-handover`, which leaves out a handover
+written on another branch). When `.context/kb/` exists,
+the writer additionally folds every closeout still queued under
+`.context/ingest/closeouts/` into the handover's
+`## Folded closeouts` section and archives them.
 
 ### `ctx handover write <title>`
 
 ```bash
 ctx handover write "Cursor Hooks deep dive" \
   --summary "Drafted topic-page; minted EV-018..EV-024; cold-reader passed." \
+  --facts "Hook events fire synchronously; verified in v1.0 schema." \
+  --verified "Updated topics/cursor-hooks/index.md; site-review clean." \
+  --dead-ends "No failed approaches in this stretch." \
   --next "Re-ingest the v1.1 release notes URL once you have it."
 ```
 
 **Required flags**:
 
-| Flag        | Description                                                                                              |
-|-------------|----------------------------------------------------------------------------------------------------------|
-| `--summary` | What happened this session (past tense). Placeholder values (`TBD`, `see chat`, `n/a`) are rejected.     |
-| `--next`    | What the next agent should do FIRST (future tense, specific). Same placeholder rejection.                |
+| Flag        | Description                                                                                                                        |
+|-------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `--summary` | What happened this session (past tense, retaining core goal). Placeholder values (`TBD`, `see chat`, `n/a`, `none`) are rejected. |
+| `--next`    | What the next agent should do FIRST (future tense, specific, with completion criteria). Same placeholder rejection.               |
+
+**Recommended flags** (written verbatim, except that a code fence
+a field leaves open is closed at its end; the section of a flag
+left empty is omitted):
+
+| Flag          | Description                                                                                      |
+|---------------|--------------------------------------------------------------------------------------------------|
+| `--facts`     | Established facts (exact paths, symbols, observed values) separated from unverified assumptions. |
+| `--verified`  | Applied file changes and exact verification checks run with outcomes.                            |
+| `--dead-ends` | Failed approaches and obstacles that must not be repeated.                                       |
+
+When any of the three is missing, the handover is still
+written and one warning on stderr names the missing flags:
+
+```text
+warning: handover written without --facts, --verified, --dead-ends; if a skill made this call it predates the execution brief: update the ctx plugin or rerun ctx setup <tool> --write
+```
 
 **Optional flags**:
 
@@ -40,14 +63,18 @@ ctx handover write "Cursor Hooks deep dive" \
 
 **Writes**: `.context/handovers/<TS>-<slug>.md` with frontmatter
 (`sha`, `branch`, `generated-at`, `title`) and body sections
-(`## Summary`, `## Next Session`, optionally `## Highlights`,
-`## Open Questions`, `## Folded Closeouts`). The
+(`## Summary`; `## Established facts`,
+`## Applied changes and verification` and `## Dead ends` when
+given; `## Next session`; optionally `## Highlights`,
+`## Open questions`, `## Folded closeouts`). The
 `<TS>-<slug>.md` filename is timestamped so multiple concurrent
 agent runs never overwrite one another's handover.
 
 **Side effect** (when `--no-fold` is absent and `.context/kb/`
-exists): closeouts that postdate the latest handover are
-folded into the new handover and **physically archived** under
+exists): closeouts still queued under
+`.context/ingest/closeouts/` (including closeouts written before
+an earlier `--no-fold` checkpoint) are folded into the new
+handover and **physically archived** under
 `.context/archive/closeouts/`.
 
 ### How to Trigger

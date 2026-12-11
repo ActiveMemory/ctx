@@ -89,7 +89,7 @@ Do you remember what we were working on?
 ```
 
 This triggers the `/ctx-remember` skill. Behind the scenes, the assistant
-runs `ctx agent --budget 4000`, reads the files listed in the context packet
+runs `ctx agent`, reads the files listed in the context packet
 (`TASKS.md`, `DECISIONS.md`, `LEARNINGS.md`, `CONVENTIONS.md`), checks
 `ctx journal source --limit 3` for recent sessions, and then presents a
 structured **readback**.
@@ -308,10 +308,11 @@ former-agent-to-next-agent note with a past-tense summary and
 a future-tense "first action for the next session". The
 filename is timestamped so concurrent agent runs never
 overwrite each other. The next `/ctx-remember` reads this
-file as the authoritative recall surface; skipping
-`/ctx-wrap-up` means the next session has no handover to
-read and recall degrades to probabilistic reconstruction
-from canonical files plus journal.
+file (through `ctx agent --include-handover`, which leaves it
+out when another branch wrote it) as the authoritative recall
+surface; skipping `/ctx-wrap-up` means the next session has
+no handover to read and recall degrades to probabilistic
+reconstruction from canonical files plus journal.
 
 Session transcripts are automatically captured by Claude Code and can be
 browsed later with `ctx journal source` and `ctx journal source --show`.

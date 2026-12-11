@@ -133,9 +133,12 @@ ctx kb topic new "Cursor Hooks"
 # Ask grounded questions, refuses to web-jump
 /ctx-kb-ask "does the kb say hooks fire async?"
 
-# Per-session handover; folds postdated closeouts automatically
+# Per-session handover; folds queued closeouts automatically
 ctx handover write "First session" \
   --summary "Drafted topic-page; minted EV-018..EV-024" \
+  --facts "Hook events fire synchronously; verified in v1.0 schema." \
+  --verified "Updated topics/cursor-hooks/index.md; site-review clean." \
+  --dead-ends "No failed approaches in this stretch." \
   --next "Re-ingest the v1.1 release notes URL when available"
 ```
 

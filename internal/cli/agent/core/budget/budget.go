@@ -7,9 +7,15 @@
 package budget
 
 import (
+	"strings"
+
+	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	"github.com/ActiveMemory/ctx/internal/cli/agent/core/score"
 	"github.com/ActiveMemory/ctx/internal/config/agent"
+	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/stats"
+	"github.com/ActiveMemory/ctx/internal/config/token"
+	ctxToken "github.com/ActiveMemory/ctx/internal/context/token"
 )
 
 // Split divides a token budget between two scored sections.
@@ -100,4 +106,55 @@ func FillSection(entries []score.Entry, budget int) ([]string, []string) {
 	}
 
 	return full, summaries
+}
+
+// FitHandover fits a handover body into budget section by section.
+//
+// CRLF line endings are read as LF, and balanceFences closes every
+// code fence the body leaves open (see there for where), whether the
+// body fits whole or is cut. A body over budget is split at its "## "
+// headings outside code fences (read as parse.FenceAfter reads them).
+// Text before the first heading and the execution-brief sections
+// share the budget by max-min fair share: short sections stay whole,
+// long ones are cut inside their text at a word boundary, keep their
+// heading and close any code fence the cut leaves open. When the
+// budget cannot give each of them a minimal share, the
+// lowest-priority ones are dropped first (Next session, Dead ends and
+// the leading text last). Other sections only get what is left.
+// Sections keep their document order and a pointer to the full brief
+// closes the result.
+//
+// Parameters:
+//   - body: Raw handover markdown body
+//   - budget: Maximum token budget for the handover section
+//
+// Returns:
+//   - string: Handover body that fits within budget, or empty string
+func FitHandover(body string, budget int) string {
+	trimmed := balanceFences(strings.TrimSpace(
+		strings.ReplaceAll(body, token.NewlineCRLF, token.NewlineLF),
+	))
+	if trimmed == "" || budget <= 0 {
+		return ""
+	}
+	if ctxToken.EstimateString(trimmed) <= budget {
+		return trimmed
+	}
+	suffix := desc.Text(text.DescKeyAgentHandoverTruncated)
+	sections := splitSections(trimmed)
+	alloc := shareSections(
+		sections, budget-ctxToken.EstimateString(suffix),
+	)
+	sep := ctxToken.EstimateString(token.DoubleNewline)
+	var kept []string
+	for i, s := range sections {
+		if part := cutSection(s, alloc[i]-sep); part != "" {
+			kept = append(kept, part)
+		}
+	}
+	if len(kept) == 0 {
+		return ""
+	}
+	kept = append(kept, suffix)
+	return strings.Join(kept, token.DoubleNewline)
 }

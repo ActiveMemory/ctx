@@ -20,4 +20,7 @@ const (
 	DescKeyAgentSkill = "agent.skill"
 	// DescKeyAgentIncludeHub is the description key for --include-hub.
 	DescKeyAgentIncludeHub = "agent.include-hub"
+	// DescKeyAgentIncludeHandover is the description key for
+	// --include-handover.
+	DescKeyAgentIncludeHandover = "agent.include-handover"
 )

@@ -42,16 +42,21 @@ capture for later. What's the actual flow?
 
 `/ctx-remember` reads the latest handover under
 `.context/handovers/` (timestamped `<TS>-<slug>.md` so
-concurrent agent runs never overwrite); its `## Summary` and
-`## Next session` are the authoritative recall surface. The
-five canonical files (`TASKS`, `DECISIONS`, etc.) are read as
-usual.
+concurrent agent runs never overwrite) in full, unless
+another branch wrote it: the skill finds the file through
+`ctx agent --include-handover`, which skips such a handover
+with a warning. The whole file is the authoritative recall
+surface: `## Summary`, `## Established facts`,
+`## Applied changes and verification`, `## Dead ends` and
+`## Next session` (sections the writer left empty are
+omitted). The five canonical files (`TASKS`, `DECISIONS`,
+etc.) are read as usual.
 
 When `.context/kb/` exists, `/ctx-remember` additionally folds
-editorial state into the readback: any closeouts whose
-`generated-at` postdates the handover are read for their
-`## What changed` sections (these are unfolded passes the
-last handover did not yet consume).
+editorial state into the readback: every closeout still under
+`.context/ingest/closeouts/` is read for its `## What changed`
+section (these are unfolded passes no handover has consumed
+yet).
 
 `SESSION_LOG.md` is **not** read at session start; it is
 mid-flight working memory, not a recall surface.
@@ -117,8 +122,8 @@ additionally:
 
 The handover artifact lands at
 `.context/handovers/<TS>-<slug>.md` (timestamped so concurrent
-agent runs never overwrite). The handover folds postdated
-closeouts into a `## Folded closeouts` section and archives
+agent runs never overwrite). The handover folds every queued
+closeout into a `## Folded closeouts` section and archives
 them under `.context/archive/closeouts/`. Editorial work that
 was incomplete at wrap-up (open `Q-###` rows, `topic-page:
 deferred` passes) is surfaced as recall on the next session
@@ -135,7 +140,8 @@ closeout; the handover folds all of them at the end.
 
 ```bash
 ctx handover write "Mid-day checkpoint" \
-  --summary "..." --next "..." --no-fold
+  --summary "..." --facts "..." --verified "..." \
+  --dead-ends "..." --next "..." --no-fold
 ```
 
 `--no-fold` writes the handover without consuming closeouts,
@@ -146,8 +152,8 @@ ending the editorial chunking.
 
 If you close the laptop after an ingest pass but before
 `/ctx-wrap-up`, the closeouts stay in place. The next
-session's `/ctx-remember` reads them as unfolded postdated
-closeouts; the next wrap-up's handover step folds them
+session's `/ctx-remember` reads them as unfolded (still
+queued) closeouts; the next wrap-up's handover step folds them
 normally. See
 [Recover an Aborted Session](recover-aborted-session.md) for
 the failure-mode detail.

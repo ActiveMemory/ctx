@@ -140,7 +140,7 @@ func SessionMatchLines(matches []*entity.Session) []string {
 		lines = append(lines, fmt.Sprintf(
 			tpl.SessionMatch,
 			m.Slug,
-			m.ID[:journal.SessionIDShortLen],
+			m.ID,
 			m.StartTime.Format(time.DateTimeFmt)),
 		)
 	}

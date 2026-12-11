@@ -61,3 +61,7 @@ var Phase = regexp.MustCompile(`^#{1,6}\s+Phase`)
 // Groups:
 //   - 1: item content
 var BulletItem = regexp.MustCompile(`(?m)^-\s*(.+)$`)
+
+// NestableHeading matches an ATX heading line of level 1-5: the
+// levels that can still move one level deeper (Markdown stops at 6).
+var NestableHeading = regexp.MustCompile(`^#{1,5} `)

@@ -19,10 +19,12 @@ import (
 )
 
 // Write writes a new handover file under handoversDir. When
-// entry.NoFold is false, it also reads the closeouts under
-// closeoutsDir, finds those postdating the latest handover,
-// folds their summaries into the new handover's body, and
-// archives them under archiveDir.
+// entry.NoFold is false, it also folds every closeout queued
+// under closeoutsDir into the new handover's body and archives
+// them under archiveDir. Archiving is what marks a closeout as
+// folded, so the queue holds exactly the closeouts no handover
+// has consumed yet, including those written before a --no-fold
+// checkpoint.
 //
 // Parameters:
 //   - handoversDir: absolute path to .context/handovers/.
@@ -54,7 +56,7 @@ func Write(
 		return Result{}, provErr
 	}
 
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Now().UTC().Truncate(time.Millisecond)
 	fm := Frontmatter{
 		SHA:         sha,
 		Branch:      branch,
@@ -65,16 +67,11 @@ func Write(
 	var folded []entity.CloseoutFile
 	var malformed []string
 	if !entry.NoFold {
-		latestAt, _, latestErr := Latest(handoversDir)
-		if latestErr != nil {
-			return Result{}, errHandover.Latest(latestErr)
-		}
-		all, bad, listErr := closeout.List(closeoutsDir)
+		var listErr error
+		folded, malformed, listErr = closeout.List(closeoutsDir)
 		if listErr != nil {
 			return Result{}, errHandover.ListCloseouts(listErr)
 		}
-		folded = closeout.PostdatedBy(all, latestAt)
-		malformed = bad
 	}
 
 	body := renderBody(entry, folded)
@@ -88,7 +85,7 @@ func Write(
 	}
 	name := buildFilename(now, entry.Title)
 	path := filepath.Join(handoversDir, name)
-	writeErr := io.SafeWriteFile(path, []byte(rendered), cfgFs.PermSecret)
+	writeErr := io.SafeWriteNewFile(path, []byte(rendered), cfgFs.PermSecret)
 	if writeErr != nil {
 		return Result{}, errHandover.WriteFailed(writeErr)
 	}

@@ -20,6 +20,18 @@ const (
 	// DescKeyAgentSectionConstitution is the text key for agent section
 	// constitution messages.
 	DescKeyAgentSectionConstitution = "agent.section-constitution"
+	// DescKeyAgentSectionHandover is the text key for agent section
+	// handover messages.
+	DescKeyAgentSectionHandover = "agent.section-handover"
+	// DescKeyAgentHandoverTruncated is the text key for the truncation
+	// notice appended when a handover exceeds its budget cap.
+	DescKeyAgentHandoverTruncated = "agent.handover-truncated"
+	// DescKeyAgentHandoverSource is the text key for the source line
+	// (file, generation time, branch, commit) that heads the handover.
+	DescKeyAgentHandoverSource = "agent.handover-source"
+	// DescKeyAgentHandoverHeadMoved is the text key for the source-line
+	// note that HEAD has moved past the handover's commit.
+	DescKeyAgentHandoverHeadMoved = "agent.handover-head-moved"
 	// DescKeyAgentSectionTasks is the text key for agent section tasks messages.
 	DescKeyAgentSectionTasks = "agent.section-tasks"
 	// DescKeyAgentSectionConventions is the text key for agent section

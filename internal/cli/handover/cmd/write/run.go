@@ -8,6 +8,7 @@ package write
 
 import (
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -16,6 +17,7 @@ import (
 	kbPath "github.com/ActiveMemory/ctx/internal/cli/kb/core/path"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	cFlag "github.com/ActiveMemory/ctx/internal/config/flag"
+	"github.com/ActiveMemory/ctx/internal/config/token"
 	"github.com/ActiveMemory/ctx/internal/io"
 	"github.com/ActiveMemory/ctx/internal/rc"
 	"github.com/ActiveMemory/ctx/internal/validate"
@@ -24,10 +26,19 @@ import (
 
 // Run executes the handover write command.
 //
+// The execution-brief fields facts, verified and deadEnds are
+// optional and written verbatim. Each empty one is left out of
+// the handover and named in a single warning on stderr, so a
+// caller written before the brief still gets its handover.
+//
 // Parameters:
 //   - cobraCmd: cobra command for output.
 //   - title: handover title (passed as positional arg).
 //   - summary: past-tense summary; validated non-placeholder.
+//   - facts: established facts; optional, written verbatim.
+//   - verified: applied changes and verification; optional,
+//     written verbatim.
+//   - deadEnds: failed approaches; optional, written verbatim.
 //   - next: next-session first action; validated
 //     non-placeholder.
 //   - highlights: notable artifacts.
@@ -39,7 +50,8 @@ import (
 //   - error: rejection or wrapped writer errors.
 func Run(
 	cobraCmd *cobra.Command,
-	title, summary, next, highlights, openQuestions, commit string,
+	title, summary, facts, verified, deadEnds, next string,
+	highlights, openQuestions, commit string,
 	noFold bool,
 ) error {
 	if rejectErr := validate.RejectPlaceholder(
@@ -78,6 +90,9 @@ func Run(
 		handover.Entry{
 			Title:          title,
 			Summary:        summary,
+			Facts:          facts,
+			Verified:       verified,
+			DeadEnds:       deadEnds,
 			Next:           next,
 			Highlights:     highlights,
 			OpenQuestions:  openQuestions,
@@ -115,6 +130,23 @@ func Run(
 				p,
 			)
 		}
+	}
+	var missing []string
+	for _, f := range [][2]string{
+		{cFlag.PrefixLong + cFlag.Facts, facts},
+		{cFlag.PrefixLong + cFlag.Verified, verified},
+		{cFlag.PrefixLong + cFlag.DeadEnds, deadEnds},
+	} {
+		if strings.TrimSpace(f[1]) == "" {
+			missing = append(missing, f[0])
+		}
+	}
+	if len(missing) > 0 {
+		io.SafeFprintf(
+			cobraCmd.ErrOrStderr(),
+			desc.Text(text.DescKeyWriteHandoverBriefMissing),
+			strings.Join(missing, token.CommaSpace),
+		)
 	}
 	return nil
 }

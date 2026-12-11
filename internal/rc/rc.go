@@ -247,6 +247,19 @@ func BillingTokenWarn() int {
 	return RC().BillingTokenWarn
 }
 
+// EoCCThresholdTokens returns the configured EoCC compaction token
+// threshold, or 0 when disabled.
+//
+// Returns:
+//   - int: Token threshold, or 0 if disabled
+func EoCCThresholdTokens() int {
+	val := RC().EoCCThresholdTokens
+	if val <= 0 {
+		return DefaultEoCCThresholdTokens
+	}
+	return val
+}
+
 // ContextWindow returns the configured context window size in tokens.
 //
 // Returns 200000 (default). For Claude Code users this value is a no-op:
@@ -675,6 +688,18 @@ func AgentCooldownMinutes() int {
 		return int(cfgAgent.DefaultCooldown / time.Minute)
 	}
 	return *p
+}
+
+// AgentIncludeHandover returns whether `ctx agent` includes the
+// newest handover from .context/handovers/ when the
+// --include-handover flag is not given.
+//
+// Returns false (default) when the field is not set in .ctxrc.
+//
+// Returns:
+//   - bool: True if the context packet carries the newest handover
+func AgentIncludeHandover() bool {
+	return RC().AgentIncludeHandover
 }
 
 // TaskBudgetPct returns the fraction of the token budget allocated to

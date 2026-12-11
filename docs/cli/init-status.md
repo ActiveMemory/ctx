@@ -144,6 +144,7 @@ ctx agent [flags]
 | `--cooldown` | 10m     | Suppress repeated output within this duration (requires `--session`) |
 | `--session`  | (none)  | Session ID for cooldown isolation (e.g., `$PPID`)                    |
 | `--include-hub` | false | Include hub entries from `.context/hub/`             |
+| `--include-handover` | false | Include the newest handover (default from `.ctxrc` `agent_include_handover`) |
 
 **How budget works**:
 
@@ -151,6 +152,17 @@ The budget controls how much context is included. Entries are selected
 in priority tiers:
 
 1. **Constitution**: always included in full (*inviolable rules*)
+
+    With `--include-handover` or `agent_include_handover: true`, the
+    packet also carries the newest handover from `.context/handovers/`
+    (newest by file name), up to 15% of the budget, headed by its
+    source line: the file, when it was generated, and on which branch
+    and commit. It is fitted section by section: Next session and Dead
+    ends are kept first, and a long section is cut instead of pushing
+    out the sections after it. It is skipped with a warning when it
+    was written on another branch or cannot be read; an older handover
+    never takes its place.
+
 2. **Tasks**: all active tasks, up to 40% of budget
 3. **Conventions**: all conventions, up to 20% of budget
 4. **Decisions**: scored by recency and relevance to active tasks
@@ -196,6 +208,9 @@ ctx agent --budget 4000 > context.md
 
 # With cooldown (hooks/automation: requires --session)
 ctx agent --session $PPID
+
+# With the newest handover (the eocc and sac loops run this)
+ctx agent --budget 4000 --include-handover
 ```
 
 **Use case**: Copy-paste into AI chat, pipe to system prompt, or use in hooks.

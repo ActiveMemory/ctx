@@ -62,7 +62,7 @@ final step, in every ctx project, regardless of whether
 `.context/kb/` exists. When `.context/kb/` does exist, the
 wrap-up additionally surfaces pending closeouts plus the
 outstanding-questions count before delegating, and the
-handover step folds postdated closeouts and archives them.
+handover step folds every queued closeout and archives them.
 The handover artifact lands at
 `.context/handovers/<TS>-<slug>.md` (timestamped so concurrent
 agent runs never overwrite). Treat `/ctx-handover` as
@@ -118,14 +118,14 @@ hand-editable surface that drives mode-skill behavior.
 If a session ends before `/ctx-wrap-up` runs, closeouts
 accumulate in `.context/ingest/closeouts/`. The next time
 you ask *"do you remember?"*, the agent reads the latest
-handover plus any closeout whose `generated-at` postdates
-it. So you do not lose the residue; you just don't get it
-folded into a clean handover until the next wrap-up's
-handover step runs.
+handover plus every closeout still queued there (a fold
+archives what it consumes). So you do not lose the residue;
+you just don't get it folded into a clean handover until the
+next wrap-up's handover step runs.
 
 To recover explicitly: invoke `/ctx-wrap-up`, which always
 delegates to `/ctx-handover` as its final step. The handover
-step folds the postdated closeouts into the new handover and
+step folds every queued closeout into the new handover and
 archives the source files to `.context/archive/closeouts/`.
 You may also invoke `/ctx-handover` directly for recovery
 (the one legitimate direct-invocation case outside mid-session

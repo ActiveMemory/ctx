@@ -123,6 +123,30 @@ func TestLatestSessionPct(t *testing.T) {
 	})
 }
 
+// TestFirstAndLastUsage verifies that the start reader returns the
+// first request's size and the tail reader the latest one, both
+// skipping non-assistant lines that mention usage fields.
+func TestFirstAndLastUsage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "session"+file.ExtJSONL)
+	jsonl := `{"type":"user","message":{"role":"user","content":"usage input_tokens"}}
+{"type":"assistant","message":{"role":"assistant","model":"claude-sonnet-4-6","usage":{"input_tokens":4,"cache_creation_input_tokens":19996}}}
+{"type":"assistant","message":{"role":"assistant","model":"claude-sonnet-4-6","usage":{"input_tokens":2,"cache_read_input_tokens":31998}}}
+`
+	if writeErr := os.WriteFile(path, []byte(jsonl), 0o600); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+
+	start, startErr := firstUsage(path)
+	if startErr != nil || start != 20000 {
+		t.Errorf("firstUsage() = %d, %v; want 20000, nil", start, startErr)
+	}
+	last, lastErr := ParseLastUsageAndModel(path)
+	if lastErr != nil || last.Tokens != 32000 ||
+		last.Model != "claude-sonnet-4-6" {
+		t.Errorf("ParseLastUsageAndModel() = %+v, %v; want 32000", last, lastErr)
+	}
+}
+
 // TestFindJSONLPathDoesNotMaterializeContext verifies that calling
 // FindJSONLPath in a project that has not run "ctx init" does not
 // silently create a phantom .context/ (or .context/state/) directory

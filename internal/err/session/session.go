@@ -112,3 +112,26 @@ func AllWithPattern() error {
 		desc.Text(text.DescKeyErrSessionAllWithPattern),
 	)
 }
+
+// InvalidTurnRange returns a validation error for a malformed --turns flag.
+//
+// Parameters:
+//   - spec: the raw --turns flag value provided by the caller.
+//
+// Returns:
+//   - error: formatted invalid turn range error
+func InvalidTurnRange(spec string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSessionInvalidTurnRange), spec,
+	)
+}
+
+// NegativeMaxChars returns a validation error when --max-chars is negative.
+//
+// Returns:
+//   - error: "--max-chars must be non-negative"
+func NegativeMaxChars() error {
+	return errors.New(
+		desc.Text(text.DescKeyErrSessionNegativeMaxChars),
+	)
+}

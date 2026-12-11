@@ -10,6 +10,13 @@ import "time"
 
 // Budget allocation.
 const (
+	// HandoverBudgetPct is the maximum fraction of the token budget
+	// allocated to the latest session handover.
+	HandoverBudgetPct = 0.15
+	// HandoverSectionMinTokens is the smallest share, heading
+	// included, that a cut handover section may keep. A section
+	// that would get less is dropped instead of shown as a stub.
+	HandoverSectionMinTokens = 32
 	// TaskBudgetPct is the fraction of the token budget allocated to tasks.
 	TaskBudgetPct = 0.40
 	// ConventionBudgetPct is the fraction of the token budget

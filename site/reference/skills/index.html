@@ -3225,7 +3225,7 @@ to invoke the relevant skills directly.</p>
 </tr>
 <tr>
 <td><a href="#ctx-handover"><code>/ctx-handover</code></a></td>
-<td>Handover step delegated by <code>/ctx-wrap-up</code>; folds postdated closeouts</td>
+<td>Handover step delegated by <code>/ctx-wrap-up</code>; folds queued closeouts</td>
 <td>sub-mechanism</td>
 </tr>
 </tbody>
@@ -3243,8 +3243,10 @@ for completeness. See <a href="../../recipes/session-ceremonies/">Session Ceremo
 <h3 id="ctx-remember"><code>/ctx-remember</code><a class="headerlink" href="#ctx-remember" title="Permanent link">&para;</a></h3>
 <p>Recall project context and present a structured readback.
 <strong>Ceremony skill</strong>: invoke explicitly at session start.</p>
-<p><strong>Wraps</strong>: <code>ctx agent --budget 4000</code>, <code>ctx journal source --limit 3</code>,
-reads TASKS.md, DECISIONS.md, LEARNINGS.md</p>
+<p><strong>Wraps</strong>: <code>ctx agent --include-handover</code>,
+<code>ctx journal source --limit 3</code>, reads TASKS.md, DECISIONS.md,
+LEARNINGS.md and, in full, the handover the packet names (left
+out when another branch wrote it)</p>
 <p><strong>See also</strong>: <a href="../../recipes/session-ceremonies/">Session Ceremonies</a>,
 <a href="../../recipes/session-lifecycle/">The Complete Session</a></p>
 <hr />
@@ -3616,9 +3618,11 @@ multi-milestone spec instead of a plan, it redirects to
 <h3 id="ctx-loop"><code>/ctx-loop</code><a class="headerlink" href="#ctx-loop" title="Permanent link">&para;</a></h3>
 <p>Generate a ready-to-run shell script for autonomous AI iteration.
 Supports Claude Code, Aider, and generic tool templates with
-configurable completion signals.</p>
-<p><strong>Wraps</strong>: <code>ctx loop [--tool] [--prompt] [--max-iterations]
-[--completion] [--output]</code></p>
+configurable completion signals, and the <code>eocc</code> (End-of-Conversation
+Compaction) and <code>sac</code> (Single-Action Compaction) regimes that carry a
+handover between iterations.</p>
+<p><strong>Wraps</strong>: <code>ctx loop [--tool] [--prompt] [--regime] [--max-turns]
+[--max-iterations] [--completion] [--output]</code></p>
 <p><strong>See also</strong>: <a href="../../operations/autonomous-loop/">Autonomous Loops</a>,
 <a href="../../recipes/autonomous-loops/">Running an Unattended AI Agent</a></p>
 <hr />
@@ -3748,7 +3752,7 @@ and ceremony behavior. Silent no-op if not paused.</p>
 <code>.context/kb/</code> exists (laid down by <code>ctx init</code>). The pipeline gives
 you evidence-tracked knowledge with confidence bands, folder-shaped
 topic pages, a source-coverage state machine, and per-session
-handovers that fold postdated closeouts.</p>
+handovers that fold queued closeouts.</p>
 <p>See the
 <a href="../../recipes/build-a-knowledge-base/">Build a Knowledge Base recipe</a>
 for the full workflow. The editorial constitution lives at
@@ -3805,20 +3809,22 @@ findings the next ingest pass should absorb.</p>
 <hr />
 <h3 id="ctx-handover"><code>/ctx-handover</code><a class="headerlink" href="#ctx-handover" title="Permanent link">&para;</a></h3>
 <p>Per-session handover artifact writer; the sub-mechanism that
-<code>/ctx-wrap-up</code> delegates to as its final step. Collects
-<code>--summary</code> (past tense) and <code>--next</code> (future tense, specific)
-and calls <code>ctx handover write</code>. Writes the handover to
-<code>.context/handovers/&lt;TS&gt;-&lt;slug&gt;.md</code> (timestamped so concurrent
-agent runs never overwrite). Folds postdated closeouts into a
-<code>## Folded closeouts</code> section and <strong>physically archives</strong> the
-source closeouts under <code>.context/archive/closeouts/</code> (closeouts
-are append-never-rewrite; archival moves bytes but does not
-modify them). <code>--no-fold</code> skips the fold for mid-session
-checkpoints.</p>
+<code>/ctx-wrap-up</code> delegates to as its final step. Collects the
+required <code>--summary</code> (past tense) and <code>--next</code> (future tense,
+specific) plus the recommended <code>--facts</code>, <code>--verified</code> and
+<code>--dead-ends</code>, and calls <code>ctx handover write</code>. Writes the
+handover to <code>.context/handovers/&lt;TS&gt;-&lt;slug&gt;.md</code> (timestamped so
+concurrent agent runs never overwrite). Folds every queued
+closeout into a <code>## Folded closeouts</code> section and
+<strong>physically archives</strong> the source closeouts under
+<code>.context/archive/closeouts/</code> (closeouts are
+append-never-rewrite; archival moves bytes but does not modify
+them). <code>--no-fold</code> skips the fold for mid-session checkpoints.</p>
 <p><strong>Mandatory tail of <code>/ctx-wrap-up</code>.</strong> Direct invocation is
 reserved for <code>--no-fold</code> mid-session checkpoints and recovery
 after an aborted session.</p>
-<p><strong>Wraps</strong>: <code>ctx handover write &lt;title&gt; --summary X --next Y</code></p>
+<p><strong>Wraps</strong>: <code>ctx handover write &lt;title&gt; --summary X --next Y</code>
+(plus <code>--facts</code>, <code>--verified</code>, <code>--dead-ends</code>)</p>
 <p><strong>See also</strong>:
 <a href="#ctx-wrap-up"><code>/ctx-wrap-up</code></a>,
 <a href="../../recipes/typical-kb-session/">Typical KB Session</a>,

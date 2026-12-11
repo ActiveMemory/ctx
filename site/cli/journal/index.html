@@ -2375,6 +2375,18 @@ start time, duration, turn count, and token usage.</p>
 <td>Show the most recent session</td>
 </tr>
 <tr>
+<td><code>--turns</code></td>
+<td>Read a specific 1-based inclusive turn slice (<code>start:end</code>)</td>
+</tr>
+<tr>
+<td><code>--grep</code></td>
+<td>Search session turns for case-insensitive literal text</td>
+</tr>
+<tr>
+<td><code>--max-chars</code></td>
+<td>Maximum output characters for selective reading (default 6000; 0 = unlimited)</td>
+</tr>
+<tr>
 <td><code>--full</code></td>
 <td>Show full message content</td>
 </tr>
@@ -2384,16 +2396,41 @@ start time, duration, turn count, and token usage.</p>
 </tr>
 </tbody>
 </table>
-<p>The session ID can be a full UUID, partial match, or session slug name.</p>
+<p>The session ID can be a full UUID, partial match, or session slug name.
+An exact session ID always wins over prefix and slug matches.</p>
+<p>When <code>--turns</code> is passed, output begins and ends with a continuation header:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>[session abc12345-6789-4def-8abc-0123456789ab turns 1:8 of 42 | 5873 chars] next: ctx journal source --show abc12345-6789-4def-8abc-0123456789ab --turns 9:23
+</span></code></pre></div>
+<p>If <code>--max-chars</code> (default <code>6000</code> in <code>--turns</code> mode, counted in characters) is
+reached before <code>&lt;end&gt;</code>, rendering stops on a turn boundary and the <code>next:</code>
+pointer starts at the first unrendered turn. A single turn longer than the
+budget is shown as its beginning and end, with a marker in place of the middle
+that gives the command for the whole turn (<code>--turns N --max-chars 0</code>). The
+<code>next:</code> command and the <code>--grep</code> hint repeat <code>--all-projects</code> and a
+non-default <code>--max-chars</code>. When <code>--grep</code> and <code>--turns</code> are combined, only
+turns within the slice are searched.</p>
+<p>With <code>--grep</code>, each match is one line: turn, role, time, the <code>--turns</code> window
+around it, and a snippet of at most 200 characters that starts just before the
+match. <code>--max-chars</code> (default <code>6000</code>) caps this list too. At least one match is
+always shown, and a cut list ends with the number of matches left out and a
+<code>next:</code> command that lists the rest: it names the session by its full ID (so a
+newer session cannot take over an implicit <code>--latest</code>), repeats the query in
+single quotes for a POSIX shell, and repeats <code>--all-projects</code> and a non-default
+<code>--max-chars</code>.</p>
+<p>An invalid <code>--turns</code> or a negative <code>--max-chars</code> is rejected before the session
+is looked up, so no session metadata is printed.</p>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>gleaming-wobbling-sutherland
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>--latest
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>--latest<span class="w"> </span>--full
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>gleaming-wobbling-sutherland
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--latest
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123<span class="w"> </span>--grep<span class="w"> </span>handover
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123<span class="w"> </span>--turns<span class="w"> </span><span class="m">1</span>:15
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123<span class="w"> </span>--turns<span class="w"> </span><span class="m">16</span>:30<span class="w"> </span>--max-chars<span class="w"> </span><span class="m">8000</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--latest<span class="w"> </span>--full
 </span></code></pre></div>
 <h4 id="ctx-journal-import"><code>ctx journal import</code><a class="headerlink" href="#ctx-journal-import" title="Permanent link">&para;</a></h4>
 <p>Import sessions to editable journal files in <code>.context/journal/</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span><span class="o">[</span>session-id<span class="o">]</span><span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span><span class="o">[</span>session-id<span class="o">]</span><span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
 </span></code></pre></div>
 <p><strong>Flags</strong>:</p>
 <table>
@@ -2502,17 +2539,17 @@ import to the next sweep.</p>
 <p>The <code>journal/</code> directory should be gitignored (like <code>sessions/</code>) since it
 contains raw conversation data.</p>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>abc123<span class="w">                 </span><span class="c1"># Import (or re-render) one session</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w">                  </span><span class="c1"># Import new + complete grown sessions</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w"> </span>--dry-run<span class="w">        </span><span class="c1"># Preview what would be imported</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w"> </span>--regenerate<span class="w">     </span><span class="c1"># Edge case: force full re-render (prompts)</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w"> </span>--regenerate<span class="w"> </span>-y<span class="w">  </span><span class="c1"># Force full re-render without prompting</span>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w"> </span>--regenerate<span class="w"> </span>--keep-frontmatter<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-y<span class="w">  </span><span class="c1"># Discard frontmatter</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>abc123<span class="w">                 </span><span class="c1"># Import (or re-render) one session</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w">                  </span><span class="c1"># Import new + complete grown sessions</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w"> </span>--dry-run<span class="w">        </span><span class="c1"># Preview what would be imported</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w"> </span>--regenerate<span class="w">     </span><span class="c1"># Edge case: force full re-render (prompts)</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w"> </span>--regenerate<span class="w"> </span>-y<span class="w">  </span><span class="c1"># Force full re-render without prompting</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>ctx<span class="w"> </span>journal<span class="w"> </span>import<span class="w"> </span>--all<span class="w"> </span>--regenerate<span class="w"> </span>--keep-frontmatter<span class="o">=</span><span class="nb">false</span><span class="w"> </span>-y<span class="w">  </span><span class="c1"># Discard frontmatter</span>
 </span></code></pre></div>
 <h4 id="ctx-journal-lock"><code>ctx journal lock</code><a class="headerlink" href="#ctx-journal-lock" title="Permanent link">&para;</a></h4>
 <p>Protect journal entries from being overwritten by <code>import --regenerate</code> or
 modified by enrichment skills (<code>/ctx-journal-enrich</code>, <code>/ctx-journal-enrich-all</code>).</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>lock<span class="w"> </span>&lt;pattern&gt;<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>lock<span class="w"> </span>&lt;pattern&gt;<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
 </span></code></pre></div>
 <p><strong>Flags</strong>:</p>
 <table>
@@ -2534,13 +2571,13 @@ multi-part entry locks all parts. The lock is recorded in
 <code>.context/journal/.state.json</code> and a <code>locked: true</code> line is added to the
 file's YAML frontmatter for visibility.</p>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>lock<span class="w"> </span>abc12345
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>lock<span class="w"> </span><span class="m">2026</span>-01-21-session-abc12345.md
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span>lock<span class="w"> </span>--all
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>lock<span class="w"> </span>abc12345
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>lock<span class="w"> </span><span class="m">2026</span>-01-21-session-abc12345.md
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span>lock<span class="w"> </span>--all
 </span></code></pre></div>
 <h4 id="ctx-journal-unlock"><code>ctx journal unlock</code><a class="headerlink" href="#ctx-journal-unlock" title="Permanent link">&para;</a></h4>
 <p>Remove lock protection from journal entries.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>unlock<span class="w"> </span>&lt;pattern&gt;<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>unlock<span class="w"> </span>&lt;pattern&gt;<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
 </span></code></pre></div>
 <p><strong>Flags</strong>:</p>
 <table>
@@ -2558,12 +2595,12 @@ file's YAML frontmatter for visibility.</p>
 </tbody>
 </table>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>unlock<span class="w"> </span>abc12345
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>unlock<span class="w"> </span>--all
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>unlock<span class="w"> </span>abc12345
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>unlock<span class="w"> </span>--all
 </span></code></pre></div>
 <h4 id="ctx-journal-sync"><code>ctx journal sync</code><a class="headerlink" href="#ctx-journal-sync" title="Permanent link">&para;</a></h4>
 <p>Sync lock state from journal frontmatter to <code>.state.json</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>sync
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>sync
 </span></code></pre></div>
 <p>Scans all journal markdowns and updates <code>.state.json</code> to match each file's
 frontmatter. Files with <code>locked: true</code> in frontmatter are marked locked in
@@ -2572,17 +2609,17 @@ state; files without a <code>locked:</code> line have their lock cleared.</p>
 frontmatter, frontmatter drives state. Useful after batch enrichment where
 you add <code>locked: true</code> to frontmatter manually.</p>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># After enriching entries and adding locked: true to frontmatter</span>
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>sync
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># After enriching entries and adding locked: true to frontmatter</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>sync
 </span></code></pre></div>
 <hr />
 <h3 id="ctx-journal_1"><code>ctx journal</code><a class="headerlink" href="#ctx-journal_1" title="Permanent link">&para;</a></h3>
 <p>Analyze and synthesize imported session files.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>&lt;subcommand&gt;
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>&lt;subcommand&gt;
 </span></code></pre></div>
 <h4 id="ctx-journal-site"><code>ctx journal site</code><a class="headerlink" href="#ctx-journal-site" title="Permanent link">&para;</a></h4>
 <p>Generate a static site from journal entries in <code>.context/journal/</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>site<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>site<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
 </span></code></pre></div>
 <p><strong>Flags</strong>:</p>
 <table>
@@ -2614,17 +2651,17 @@ you add <code>locked: true</code> to frontmatter manually.</p>
 <p>Creates a <code>zensical</code>-compatible site structure with an index page listing
 all sessions by date, and individual pages for each journal entry.</p>
 <p>Requires <code>zensical</code> to be installed for <code>--build</code> or <code>--serve</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>zensical
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>zensical
 </span></code></pre></div>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>site<span class="w">                    </span><span class="c1"># Generate in .context/journal-site/</span>
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>site<span class="w"> </span>--output<span class="w"> </span>~/public<span class="w">  </span><span class="c1"># Custom output directory</span>
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span>site<span class="w"> </span>--build<span class="w">            </span><span class="c1"># Generate and build HTML</span>
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span>site<span class="w"> </span>--serve<span class="w">            </span><span class="c1"># Generate and serve locally</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>site<span class="w">                    </span><span class="c1"># Generate in .context/journal-site/</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>site<span class="w"> </span>--output<span class="w"> </span>~/public<span class="w">  </span><span class="c1"># Custom output directory</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span>site<span class="w"> </span>--build<span class="w">            </span><span class="c1"># Generate and build HTML</span>
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span>site<span class="w"> </span>--serve<span class="w">            </span><span class="c1"># Generate and serve locally</span>
 </span></code></pre></div>
 <h4 id="ctx-journal-obsidian"><code>ctx journal obsidian</code><a class="headerlink" href="#ctx-journal-obsidian" title="Permanent link">&para;</a></h4>
 <p>Generate an Obsidian vault from journal entries in <code>.context/journal/</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>obsidian<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>obsidian<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
 </span></code></pre></div>
 <p><strong>Flags</strong>:</p>
 <table>
@@ -2654,12 +2691,12 @@ all sessions by date, and individual pages for each journal entry.</p>
 <p>No external dependencies are required:
 Open the output directory as an Obsidian  vault directly.</p>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>obsidian<span class="w">                        </span><span class="c1"># Generate in .context/journal-obsidian/</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>obsidian<span class="w"> </span>--output<span class="w"> </span>~/vaults/ctx<span class="w">  </span><span class="c1"># Custom output directory</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>obsidian<span class="w">                        </span><span class="c1"># Generate in .context/journal-obsidian/</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>obsidian<span class="w"> </span>--output<span class="w"> </span>~/vaults/ctx<span class="w">  </span><span class="c1"># Custom output directory</span>
 </span></code></pre></div>
 <h4 id="ctx-journal-schema-check"><code>ctx journal schema check</code><a class="headerlink" href="#ctx-journal-schema-check" title="Permanent link">&para;</a></h4>
 <p>Validate JSONL session files against the embedded schema and report drift.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>check<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>check<span class="w"> </span><span class="o">[</span>flags<span class="o">]</span>
 </span></code></pre></div>
 <p><strong>Flags</strong>:</p>
 <table>
@@ -2694,30 +2731,30 @@ report to <code>.context/reports/schema-drift.md</code>. When drift resolves, th
 is automatically deleted.</p>
 <p>Designed for interactive use, CI pipelines, and nightly cron jobs.</p>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>check<span class="w">                    </span><span class="c1"># Current project</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>check<span class="w"> </span>--all-projects<span class="w">     </span><span class="c1"># All projects</span>
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>check<span class="w"> </span>--quiet<span class="w">            </span><span class="c1"># Exit code only</span>
-</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>check<span class="w"> </span>--dir<span class="w"> </span>/path/to<span class="w">     </span><span class="c1"># Custom directory</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>check<span class="w">                    </span><span class="c1"># Current project</span>
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>check<span class="w"> </span>--all-projects<span class="w">     </span><span class="c1"># All projects</span>
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>check<span class="w"> </span>--quiet<span class="w">            </span><span class="c1"># Exit code only</span>
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>check<span class="w"> </span>--dir<span class="w"> </span>/path/to<span class="w">     </span><span class="c1"># Custom directory</span>
 </span></code></pre></div>
 <h4 id="ctx-journal-schema-dump"><code>ctx journal schema dump</code><a class="headerlink" href="#ctx-journal-schema-dump" title="Permanent link">&para;</a></h4>
 <p>Print the embedded JSONL schema definition.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>dump
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>dump
 </span></code></pre></div>
 <p>Shows all known record types with their required and optional fields, and all
 recognized content block types with their parse status. Useful for inspecting
 what the schema validator expects.</p>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>dump
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>schema<span class="w"> </span>dump
 </span></code></pre></div>
 <hr />
 <h3 id="ctx-serve"><code>ctx serve</code><a class="headerlink" href="#ctx-serve" title="Permanent link">&para;</a></h3>
 <p>Serve any zensical directory locally. This is a <strong>serve-only</strong> command: It
 does not generate or regenerate site content.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>ctx<span class="w"> </span>serve<span class="w"> </span><span class="o">[</span>directory<span class="o">]</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>ctx<span class="w"> </span>serve<span class="w"> </span><span class="o">[</span>directory<span class="o">]</span>
 </span></code></pre></div>
 <p>If no directory is specified, defaults to the journal site (<code>.context/journal-site</code>).</p>
 <p>Requires <code>zensical</code> to be installed:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>zensical
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>zensical
 </span></code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title"><code>ctx serve</code> vs. <code>ctx journal site --serve</code></p>
@@ -2726,9 +2763,9 @@ it: an all-in-one command. <code>ctx serve</code> only <strong>serves</strong> a
 directory, and works with any zensical site (journal, docs, etc.).</p>
 </div>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>ctx<span class="w"> </span>serve<span class="w">                        </span><span class="c1"># Serve journal site (no regeneration)</span>
-</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>ctx<span class="w"> </span>serve<span class="w"> </span>.context/journal-site<span class="w">  </span><span class="c1"># Same, explicit path</span>
-</span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>ctx<span class="w"> </span>serve<span class="w"> </span>./site<span class="w">                 </span><span class="c1"># Serve the docs site</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>ctx<span class="w"> </span>serve<span class="w">                        </span><span class="c1"># Serve journal site (no regeneration)</span>
+</span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>ctx<span class="w"> </span>serve<span class="w"> </span>.context/journal-site<span class="w">  </span><span class="c1"># Same, explicit path</span>
+</span><span id="__span-26-3"><a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>ctx<span class="w"> </span>serve<span class="w"> </span>./site<span class="w">                 </span><span class="c1"># Serve the docs site</span>
 </span></code></pre></div>
 
 

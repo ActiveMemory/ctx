@@ -12,12 +12,18 @@ set -e
 
 PROMPT_FILE="{{.PromptFile}}"
 COMPLETION_SIGNAL="{{.CompletionSignal}}"
-ITERATION=0
+{{if or .IsEoCC .IsSAC}}# Escape the signal so grep matches it as literal text. The check below
+# accepts it alone on a line, wrapped only in the Markdown markers *, _
+# and ` right against it (as in **SIGNAL** or `SIGNAL`) and in whitespace
+# around them, so a list item such as "* SIGNAL" does not match.
+SIGNAL_PATTERN=$(printf '%s' "$COMPLETION_SIGNAL" | sed 's/[[\.*^$]/\\&/g')
+{{end}}ITERATION=0
 
 echo "Starting Ralph Loop"
 echo "==================="
 echo "Prompt: $PROMPT_FILE"
-echo "Completion signal: $COMPLETION_SIGNAL"
+{{if or .IsEoCC .IsSAC}}echo "Regime: {{.Regime}}"
+{{end}}echo "Completion signal: $COMPLETION_SIGNAL"
 echo ""
 
 # Ensure prompt file exists
@@ -38,14 +44,39 @@ while true; do
         ctx hook notify --event loop "Loop completed after $ITERATION iterations" 2>/dev/null || true
         break
     fi
+{{end}}{{if or .IsEoCC .IsSAC}}    # Assemble semantic state packet (EoCC / SAC)
+    STATE_PACKET=$(ctx agent --budget 4000 --include-handover || true)
+    ITER_PROMPT="$(cat "$PROMPT_FILE")
+
+---
+# Semantic State Packet (ctx agent)
+$STATE_PACKET
+
+---
+{{if .IsSAC}}# Single-Action Compaction (SAC) Contract
+1. Review the Semantic State Packet above. If it has a \"## Latest Handover\" section, continue from that section's \"### Next session\" step.
+2. Execute at most ONE environment action (one edit, command, or test run) and observe its outcome.
+3. Immediately persist the updated execution brief before exiting this iteration:
+   ctx handover write \"<title>\" --no-fold --summary \"...\" --facts \"...\" --verified \"...\" --dead-ends \"...\" --next \"...\"
+4. Only when all completion criteria are verified, end your response with $COMPLETION_SIGNAL alone on its own line. Never write it anywhere else, even when restating these steps or explaining why you are not done.{{else}}# End-of-Conversation Compaction (EoCC) Contract
+1. Review the Semantic State Packet above. If it has a \"## Latest Handover\" section, continue from that section's \"### Next session\" step.
+2. Before exiting this iteration, persist the updated execution brief:
+   ctx handover write \"<title>\" --no-fold --summary \"...\" --facts \"...\" --verified \"...\" --dead-ends \"...\" --next \"...\"
+3. Only when all completion criteria are verified, end your response with $COMPLETION_SIGNAL alone on its own line. Never write it anywhere else, even when restating these steps or explaining why you are not done.{{end}}"
 {{end}}    # Run the AI tool
-    OUTPUT=$({{.AICommand}} 2>&1) || true
-
+{{if or .IsEoCC .IsSAC}}    AI_STATUS=0
+    OUTPUT=$({{.AICommand}} 2>&1) || AI_STATUS=$?
+{{else}}    OUTPUT=$({{.AICommand}} 2>&1) || true
+{{end}}
     echo "$OUTPUT"
-
+{{if or .IsEoCC .IsSAC}}    if [ "$AI_STATUS" -ne 0 ]; then
+        echo "{{.BriefWarning}} $AI_STATUS"
+    fi
+{{end}}
     # Check for completion signal
-    if echo "$OUTPUT" | grep -q "$COMPLETION_SIGNAL"; then
-        echo ""
+{{if or .IsEoCC .IsSAC}}    if echo "$OUTPUT" | grep -qx "[[:space:]]*[*_\`]*${SIGNAL_PATTERN}[*_\`]*[[:space:]]*"; then
+{{else}}    if echo "$OUTPUT" | grep -q "$COMPLETION_SIGNAL"; then
+{{end}}        echo ""
         echo "{{.LoopComplete}}"
         echo "Detected completion signal: $COMPLETION_SIGNAL"
         echo "Total iterations: $ITERATION"

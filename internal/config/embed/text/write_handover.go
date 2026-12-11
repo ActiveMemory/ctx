@@ -24,4 +24,8 @@ const (
 	// DescKeyWriteHandoverMalformedLine is the text key for one
 	// malformed-closeout filename line inside the warning block.
 	DescKeyWriteHandoverMalformedLine = "write.handover.malformed-line"
+	// DescKeyWriteHandoverBriefMissing is the text key for the
+	// stderr warning naming the execution-brief flags a handover
+	// was written without.
+	DescKeyWriteHandoverBriefMissing = "write.handover.brief-missing"
 )

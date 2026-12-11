@@ -39,7 +39,8 @@ import (
 // Reads hook input from stdin, tracks per-session prompt counts, and emits
 // context checkpoint or window warning messages at adaptive intervals.
 // Also fires a one-shot billing warning when token usage exceeds the
-// user-configured threshold.
+// user-configured threshold, and the EoCC compaction nudge once per
+// climb over eocc_threshold_tokens.
 //
 // Parameters:
 //   - cmd: Cobra command for output
@@ -116,9 +117,19 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 		writeSetup.NudgeBlock(cmd, box)
 	}
 
+	// EoCC re-arm: compaction keeps the session ID, so a nonzero
+	// reading back under the threshold clears the EoCC guard and the
+	// nudge can fire on the next climb. A reading of 0 (no transcript)
+	// leaves the guard. Runs before wrap-up suppression so a
+	// compaction inside the suppression window still re-arms.
+	eoccThreshold := rc.EoCCThresholdTokens()
+	if eoccThreshold > 0 && tokens > 0 && tokens < eoccThreshold {
+		nudge.RearmEoCC(sessionID)
+	}
+
 	// Wrap-up suppression: if the user recently ran /ctx-wrap-up,
-	// suppress checkpoint and window nudges to avoid noise during/after
-	// the wrap-up ceremony. The marker expires after 2 hours.
+	// suppress the EoCC, checkpoint and window nudges to avoid noise
+	// during/after the wrap-up ceremony. The marker expires after 2 hours.
 	// Stats are still recorded so token usage tracking is continuous.
 	if check.WrappedUpRecently() {
 		log.Message(
@@ -145,6 +156,35 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	_, guardErr := os.Stat(guardFile)
 	checkpointFired := guardErr == nil
 	trigger := nudge.EvaluateTrigger(pct, checkpointFired)
+
+	// EoCC threshold: fires once per climb over the threshold (re-armed
+	// above). On a turn where the 60% checkpoint is also due, EoCC
+	// replaces it and consumes the checkpoint guard; otherwise the
+	// checkpoint stays armed until usage reaches 60%.
+	if eoccThreshold > 0 && tokens >= eoccThreshold {
+		box, eoccErr := nudge.EmitEoCCWarning(
+			logFile, sessionID,
+			count, tokens, eoccThreshold,
+		)
+		if eoccErr != nil {
+			return eoccErr
+		}
+		if box != "" {
+			if trigger.Checkpoint {
+				io.TouchFile(guardFile)
+			}
+			writeSetup.NudgeBlock(cmd, box)
+			return coreSession.WriteStats(sessionID, entity.Stats{
+				Timestamp:  time.Now().Format(time.RFC3339),
+				Prompt:     count,
+				Tokens:     tokens,
+				Pct:        pct,
+				WindowSize: windowSize,
+				Model:      info.Model,
+				Event:      event.EoCC,
+			})
+		}
+	}
 
 	if trigger.Checkpoint {
 		io.TouchFile(guardFile)

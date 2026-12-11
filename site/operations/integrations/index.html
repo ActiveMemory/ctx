@@ -4525,7 +4525,7 @@ a thin lifecycle plugin, MCP server, and <code>AGENTS.md</code> instructions.</p
 <li><strong>After a shell <code>git commit</code></strong>: runs <code>ctx system post-commit</code>.</li>
 <li><strong>After an edit/write/patch</strong>: runs <code>ctx system check-task-completion</code>.</li>
 <li><strong>Session idle</strong>: runs persistence and task-completion checks (silent: output is discarded, not surfaced to the TUI).</li>
-<li><strong>Compaction</strong>: the agent keeps breadcrumbs back to <code>.context/</code>. OpenCode 1 adds <code>ctx system bootstrap</code> output to each compaction context. OpenCode 2 needs no compaction hook: the instruction entry stored on the first prompt survives compaction.</li>
+<li><strong>Compaction</strong>: the agent keeps breadcrumbs back to <code>.context/</code>. OpenCode 1 adds <code>ctx system bootstrap</code> output and the <code>ctx agent --budget 4000</code> packet to each compaction context. OpenCode 2 needs no compaction hook: the instruction entry stored on the first prompt survives compaction and tells the agent to run <code>ctx agent</code>. The packet carries the newest handover only when <code>.ctxrc</code> sets <code>agent_include_handover: true</code>; <code>/ctx-remember</code> reads it in full.</li>
 </ul>
 <p>OpenCode 2 cannot load OpenCode 1 plugins, so setup detects the
 installed major version with <code>opencode --version</code> and deploys the

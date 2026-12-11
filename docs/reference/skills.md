@@ -84,7 +84,7 @@ opinionated behavior on top.
 | [`/ctx-kb-site-review`](#ctx-kb-site-review)             | Mechanical KB structural audit                                  | user-invocable |
 | [`/ctx-kb-ground`](#ctx-kb-ground)                       | Re-ground the KB against listed external sources                | user-invocable |
 | [`/ctx-kb-note`](#ctx-kb-note)                           | Park a finding in `ingest/findings.md`                          | user-invocable |
-| [`/ctx-handover`](#ctx-handover)                         | Handover step delegated by `/ctx-wrap-up`; folds postdated closeouts | sub-mechanism  |
+| [`/ctx-handover`](#ctx-handover)                         | Handover step delegated by `/ctx-wrap-up`; folds queued closeouts | sub-mechanism  |
 
 ---
 
@@ -103,8 +103,10 @@ Skills for starting, running, and ending a productive session.
 Recall project context and present a structured readback.
 **Ceremony skill**: invoke explicitly at session start.
 
-**Wraps**: `ctx agent --budget 4000`, `ctx journal source --limit 3`,
-reads TASKS.md, DECISIONS.md, LEARNINGS.md
+**Wraps**: `ctx agent --include-handover`,
+`ctx journal source --limit 3`, reads TASKS.md, DECISIONS.md,
+LEARNINGS.md and, in full, the handover the packet names (left
+out when another branch wrote it)
 
 **See also**: [Session Ceremonies](../recipes/session-ceremonies.md),
 [The Complete Session](../recipes/session-lifecycle.md)
@@ -655,10 +657,12 @@ multi-milestone spec instead of a plan, it redirects to
 
 Generate a ready-to-run shell script for autonomous AI iteration.
 Supports Claude Code, Aider, and generic tool templates with
-configurable completion signals.
+configurable completion signals, and the `eocc` (End-of-Conversation
+Compaction) and `sac` (Single-Action Compaction) regimes that carry a
+handover between iterations.
 
-**Wraps**: `ctx loop [--tool] [--prompt] [--max-iterations]
-[--completion] [--output]`
+**Wraps**: `ctx loop [--tool] [--prompt] [--regime] [--max-turns]
+[--max-iterations] [--completion] [--output]`
 
 **See also**: [Autonomous Loops](../operations/autonomous-loop.md),
 [Running an Unattended AI Agent](../recipes/autonomous-loops.md)
@@ -825,7 +829,7 @@ Skills for the editorial knowledge-ingestion pipeline. Active when
 `.context/kb/` exists (laid down by `ctx init`). The pipeline gives
 you evidence-tracked knowledge with confidence bands, folder-shaped
 topic pages, a source-coverage state machine, and per-session
-handovers that fold postdated closeouts.
+handovers that fold queued closeouts.
 
 See the
 [Build a Knowledge Base recipe](../recipes/build-a-knowledge-base.md)
@@ -915,22 +919,24 @@ findings the next ingest pass should absorb.
 ### `/ctx-handover`
 
 Per-session handover artifact writer; the sub-mechanism that
-`/ctx-wrap-up` delegates to as its final step. Collects
-`--summary` (past tense) and `--next` (future tense, specific)
-and calls `ctx handover write`. Writes the handover to
-`.context/handovers/<TS>-<slug>.md` (timestamped so concurrent
-agent runs never overwrite). Folds postdated closeouts into a
-`## Folded closeouts` section and **physically archives** the
-source closeouts under `.context/archive/closeouts/` (closeouts
-are append-never-rewrite; archival moves bytes but does not
-modify them). `--no-fold` skips the fold for mid-session
-checkpoints.
+`/ctx-wrap-up` delegates to as its final step. Collects the
+required `--summary` (past tense) and `--next` (future tense,
+specific) plus the recommended `--facts`, `--verified` and
+`--dead-ends`, and calls `ctx handover write`. Writes the
+handover to `.context/handovers/<TS>-<slug>.md` (timestamped so
+concurrent agent runs never overwrite). Folds every queued
+closeout into a `## Folded closeouts` section and
+**physically archives** the source closeouts under
+`.context/archive/closeouts/` (closeouts are
+append-never-rewrite; archival moves bytes but does not modify
+them). `--no-fold` skips the fold for mid-session checkpoints.
 
 **Mandatory tail of `/ctx-wrap-up`.** Direct invocation is
 reserved for `--no-fold` mid-session checkpoints and recovery
 after an aborted session.
 
 **Wraps**: `ctx handover write <title> --summary X --next Y`
+(plus `--facts`, `--verified`, `--dead-ends`)
 
 **See also**:
 [`/ctx-wrap-up`](#ctx-wrap-up),

@@ -30,6 +30,10 @@ const (
 	// ContextSizeBillingWarnedPrefix is the state file prefix
 	// for the one-shot billing warning guard.
 	ContextSizeBillingWarnedPrefix = "billing-warned-"
+	// ContextSizeEoCCNudgedPrefix is the state file prefix
+	// for the EoCC compaction nudge guard, removed when usage
+	// drops back under the threshold.
+	ContextSizeEoCCNudgedPrefix = "eocc-nudged-"
 	// ContextSizeInjectionOversizeFlag is the state file name
 	// for the injection-oversize one-shot flag.
 	ContextSizeInjectionOversizeFlag = "injection-oversize"

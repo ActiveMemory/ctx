@@ -21,9 +21,13 @@ const (
 	// CompactTimestamp is the YYYYMMDD-HHMMSS layout used in entry headers
 	// and task timestamps (e.g., 2026-01-28-143022).
 	CompactTimestamp = "2006-01-02-150405"
-	// RFC3339Compact is the compact UTC timestamp used in closeout and
-	// handover filename suffixes (e.g., 20260128T143022Z).
+	// RFC3339Compact is the compact UTC timestamp used in closeout
+	// filename prefixes (e.g., 20260128T143022Z).
 	RFC3339Compact = "20060102T150405Z"
+	// RFC3339CompactMilli is RFC3339Compact with fixed-width
+	// milliseconds, used in handover filename prefixes so name order
+	// follows write order (e.g., 20260128T143022.123Z).
+	RFC3339CompactMilli = "20060102T150405.000Z"
 )
 
 // DateMinLen is the minimum string length for a

@@ -2169,9 +2169,11 @@ ceremony.</p>
 </li>
 <li>
 <p><strong><code>/ctx-remember</code> folds unfolded closeouts into the
-   readback.</strong> The skill always reads the latest handover.
-   When <code>.context/kb/</code> exists, it additionally reads any
-   closeouts whose <code>generated-at</code> postdates the handover.
+   readback.</strong> The skill reads the latest handover through
+   <code>ctx agent --include-handover</code>, which leaves it out when
+   another branch wrote it.
+   When <code>.context/kb/</code> exists, it additionally reads every
+   closeout still in <code>.context/ingest/closeouts/</code>.
    The <code>## What changed</code> and <code>## Source-coverage updates</code>
    sections from each unfolded closeout are surfaced in
    recall.</p>
@@ -2182,8 +2184,8 @@ delays the handover fold by one session.</p>
 <h2 id="step-1-confirm-the-orphan-closeouts">Step 1: Confirm the Orphan Closeouts<a class="headerlink" href="#step-1-confirm-the-orphan-closeouts" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ls<span class="w"> </span>-la<span class="w"> </span>.context/ingest/closeouts/
 </span></code></pre></div>
-<p>Files there with <code>generated-at</code> postdating your latest
-handover are the unfolded ones. You can read any closeout
+<p>Every file there is unfolded: a handover fold archives what
+it consumes. You can read any closeout
 directly to see what it claims about its pass:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cat<span class="w"> </span>.context/ingest/closeouts/&lt;TS&gt;-ingest-closeout.md
 </span></code></pre></div>
@@ -2220,13 +2222,17 @@ closeouts:</p>
 <p>Or via the CLI:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ctx<span class="w"> </span>handover<span class="w"> </span>write<span class="w"> </span><span class="s2">"recovery: fold orphan closeouts from yesterday"</span><span class="w"> </span><span class="se">\</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>--summary<span class="w"> </span><span class="s2">"Folded N orphan closeouts from the aborted session."</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>--next<span class="w"> </span><span class="s2">"Resume &lt;topic&gt; per the closeout's Next pass hint."</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>--facts<span class="w"> </span><span class="s2">"The closeouts' ledger updates match their topic pages."</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">  </span>--verified<span class="w"> </span><span class="s2">"Read each closeout; the /ctx-remember readback was consistent."</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span>--dead-ends<span class="w"> </span><span class="s2">"No failed approaches; the session aborted before its handover."</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">  </span>--next<span class="w"> </span><span class="s2">"Resume &lt;topic&gt; per the closeout's Next pass hint."</span>
 </span></code></pre></div>
 <p>The handover:</p>
 <ul>
-<li>Reads the latest handover cursor.</li>
-<li>Finds all closeouts whose <code>generated-at</code> is after the cursor.</li>
-<li>Folds their summaries into a <code>## Folded closeouts</code> section.</li>
+<li>Lists every closeout still queued in
+  <code>.context/ingest/closeouts/</code>.</li>
+<li>Records each one (file name, mode, <code>generated-at</code>) in a
+  <code>## Folded closeouts</code> section.</li>
 <li><strong>Archives the source closeout files</strong> under
   <code>.context/archive/closeouts/</code> (closeouts are
   append-never-rewrite; archival moves bytes but does not
@@ -2234,7 +2240,7 @@ closeouts:</p>
 </ul>
 <p>After the handover lands, the orphan closeouts are now durably
 tied to a session boundary; the next <code>/ctx-remember</code> reads
-<em>just</em> the new handover (and any closeouts postdating <em>it</em>),
+<em>just</em> the new handover (and any closeouts queued after it),
 without re-folding the recovered ones.</p>
 <h2 id="edge-cases">Edge Cases<a class="headerlink" href="#edge-cases" title="Permanent link">&para;</a></h2>
 <table>
@@ -2250,8 +2256,8 @@ without re-folding the recovered ones.</p>
 <td>Handover fold <strong>skips it with a warning</strong> to stderr. Hand-edit the malformed file (typically a missing <code>generated-at</code>) and re-run <code>ctx handover write</code> to fold it next time.</td>
 </tr>
 <tr>
-<td>Closeout's <code>generated-at</code> is <em>before</em> the last handover but was never folded</td>
-<td>Treated as already-folded (silently skipped; the cursor is the source of truth). If you genuinely want to re-fold it, hand-edit the closeout's <code>generated-at</code> forward.</td>
+<td>Closeout predates the last handover but was never folded</td>
+<td>Folded by the next handover without <code>--no-fold</code>; the queue, not the timestamp, decides.</td>
 </tr>
 <tr>
 <td>You aborted <em>during</em> an ingest pass, before its closeout was written</td>
@@ -2259,11 +2265,11 @@ without re-folding the recovered ones.</p>
 </tr>
 <tr>
 <td>Multiple sessions piled up unfolded closeouts</td>
-<td>One handover run folds them all in a single shot. The fold is cursor-driven, not session-driven.</td>
+<td>One handover run folds them all in a single shot. The fold is queue-driven, not session-driven.</td>
 </tr>
 <tr>
 <td>You want recall without consuming closeouts</td>
-<td><code>ctx handover write ... --no-fold</code> writes a handover with frontmatter but leaves the closeouts in place. The next handover (without <code>--no-fold</code>) folds everything postdating the latest handover cursor.</td>
+<td><code>ctx handover write ... --no-fold</code> writes a handover with frontmatter but leaves the closeouts in place. The next handover (without <code>--no-fold</code>) folds everything still queued, including closeouts written before the checkpoint.</td>
 </tr>
 </tbody>
 </table>

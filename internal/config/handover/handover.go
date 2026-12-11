@@ -18,6 +18,15 @@ const Subdir = "handovers"
 const (
 	// SectionSummary headers the past-tense session summary.
 	SectionSummary = "## Summary"
+	// SectionFacts headers the established facts separated
+	// from unverified assumptions.
+	SectionFacts = "## Established facts"
+	// SectionVerified headers the applied changes and
+	// verification outcomes.
+	SectionVerified = "## Applied changes and verification"
+	// SectionDeadEnds headers the failed approaches that must
+	// not be repeated.
+	SectionDeadEnds = "## Dead ends"
 	// SectionNext headers the future-tense first action for
 	// the next session.
 	SectionNext = "## Next session"
@@ -30,6 +39,33 @@ const (
 	// of closeouts folded into the new handover.
 	SectionFoldedCloseouts = "## Folded closeouts"
 )
+
+// BriefSections lists the execution-brief section headers in
+// the order they keep their share when the latest handover is
+// fitted into a small budget: the first is dropped last.
+var BriefSections = []string{
+	SectionNext,
+	SectionDeadEnds,
+	SectionSummary,
+	SectionFacts,
+	SectionVerified,
+}
+
+// Sections lists every section header ctx handover write emits.
+// In an older or hand-edited handover, ctx agent ends a code fence
+// that no later line closes before the first of them inside it, so
+// a pasted log left open does not hide the sections after it. A
+// fence closed later keeps them as code.
+var Sections = []string{
+	SectionSummary,
+	SectionFacts,
+	SectionVerified,
+	SectionDeadEnds,
+	SectionNext,
+	SectionHighlights,
+	SectionOpenQuestions,
+	SectionFoldedCloseouts,
+}
 
 // BranchDetached is the literal branch label written into
 // handovers when git HEAD is not on a symbolic ref.

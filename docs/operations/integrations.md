@@ -790,7 +790,7 @@ The plugin wires OpenCode lifecycle events to `ctx system`:
 - **After a shell `git commit`**: runs `ctx system post-commit`.
 - **After an edit/write/patch**: runs `ctx system check-task-completion`.
 - **Session idle**: runs persistence and task-completion checks (silent: output is discarded, not surfaced to the TUI).
-- **Compaction**: the agent keeps breadcrumbs back to `.context/`. OpenCode 1 adds `ctx system bootstrap` output to each compaction context. OpenCode 2 needs no compaction hook: the instruction entry stored on the first prompt survives compaction.
+- **Compaction**: the agent keeps breadcrumbs back to `.context/`. OpenCode 1 adds `ctx system bootstrap` output and the `ctx agent --budget 4000` packet to each compaction context. OpenCode 2 needs no compaction hook: the instruction entry stored on the first prompt survives compaction and tells the agent to run `ctx agent`. The packet carries the newest handover only when `.ctxrc` sets `agent_include_handover: true`; `/ctx-remember` reads it in full.
 
 OpenCode 2 cannot load OpenCode 1 plugins, so setup detects the
 installed major version with `opencode --version` and deploys the

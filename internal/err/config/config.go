@@ -138,3 +138,40 @@ func MarshalPlugins(cause error) error {
 		desc.Text(text.DescKeyErrConfigMarshalPlugins), cause,
 	)
 }
+
+// InvalidRegime returns an error for an unrecognized loop context regime.
+//
+// Parameters:
+//   - regime: the regime value that was not recognized
+//
+// Returns:
+//   - error: "invalid loop regime <regime>: must be one of standard, eocc, sac"
+func InvalidRegime(regime string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrConfigInvalidRegime), regime,
+	)
+}
+
+// NegativeMaxTurns returns an error when --max-turns is negative.
+//
+// Returns:
+//   - error: "--max-turns must be non-negative"
+func NegativeMaxTurns() error {
+	return errors.New(
+		desc.Text(text.DescKeyErrConfigNegativeMaxTurns),
+	)
+}
+
+// MaxTurnsUnsupported returns an error when --max-turns is set for a
+// loop tool whose generated command has no turn cap.
+//
+// Parameters:
+//   - tool: the loop tool that cannot apply the cap
+//
+// Returns:
+//   - error: "--max-turns can only be used with --tool claude (got <tool>)"
+func MaxTurnsUnsupported(tool string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrConfigMaxTurnsUnsupported), tool,
+	)
+}

@@ -62,21 +62,55 @@ ctx journal source --show [session-id] [flags]
 
 **Flags**:
 
-| Flag             | Description                        |
-|------------------|------------------------------------|
-| `--latest`       | Show the most recent session       |
-| `--full`         | Show full message content          |
-| `--all-projects` | Search across all projects         |
+| Flag             | Description                                                 |
+|------------------|-------------------------------------------------------------|
+| `--latest`       | Show the most recent session                                |
+| `--turns`        | Read a specific 1-based inclusive turn slice (`start:end`)  |
+| `--grep`         | Search session turns for case-insensitive literal text      |
+| `--max-chars`    | Maximum output characters for selective reading (default 6000; 0 = unlimited) |
+| `--full`         | Show full message content                                   |
+| `--all-projects` | Search across all projects                                  |
 
 The session ID can be a full UUID, partial match, or session slug name.
+An exact session ID always wins over prefix and slug matches.
+
+When `--turns` is passed, output begins and ends with a continuation header:
+
+```text
+[session abc12345-6789-4def-8abc-0123456789ab turns 1:8 of 42 | 5873 chars] next: ctx journal source --show abc12345-6789-4def-8abc-0123456789ab --turns 9:23
+```
+
+If `--max-chars` (default `6000` in `--turns` mode, counted in characters) is
+reached before `<end>`, rendering stops on a turn boundary and the `next:`
+pointer starts at the first unrendered turn. A single turn longer than the
+budget is shown as its beginning and end, with a marker in place of the middle
+that gives the command for the whole turn (`--turns N --max-chars 0`). The
+`next:` command and the `--grep` hint repeat `--all-projects` and a
+non-default `--max-chars`. When `--grep` and `--turns` are combined, only
+turns within the slice are searched.
+
+With `--grep`, each match is one line: turn, role, time, the `--turns` window
+around it, and a snippet of at most 200 characters that starts just before the
+match. `--max-chars` (default `6000`) caps this list too. At least one match is
+always shown, and a cut list ends with the number of matches left out and a
+`next:` command that lists the rest: it names the session by its full ID (so a
+newer session cannot take over an implicit `--latest`), repeats the query in
+single quotes for a POSIX shell, and repeats `--all-projects` and a non-default
+`--max-chars`.
+
+An invalid `--turns` or a negative `--max-chars` is rejected before the session
+is looked up, so no session metadata is printed.
 
 **Example**:
 
 ```bash
 ctx journal source --show abc123
 ctx journal source --show gleaming-wobbling-sutherland
-ctx journal source --show --latest
-ctx journal source --show --latest --full
+ctx journal source --latest
+ctx journal source --show abc123 --grep handover
+ctx journal source --show abc123 --turns 1:15
+ctx journal source --show abc123 --turns 16:30 --max-chars 8000
+ctx journal source --latest --full
 ```
 
 #### `ctx journal import`

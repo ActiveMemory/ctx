@@ -149,7 +149,7 @@ do anything; it just works.
 | Agent idle | `session.idle` event | `experimental.idle` session hook | Runs persistence and task-completion checks (silent: output is discarded, not surfaced to the TUI) |
 | After `git commit` | `tool.execute.after` | `execute.after` tool hook | Runs `ctx system post-commit` to capture context state (OpenCode 2: only when the shell call containing `git commit` exited 0) |
 | After file edit | `tool.execute.after` | `execute.after` tool hook | Runs `ctx system check-task-completion` to detect silent task completions |
-| Context compaction | `experimental.session.compacting` | none | OpenCode 1: adds `ctx system bootstrap` output to the compaction context. OpenCode 2: nothing runs, because the instruction entry stored on the first prompt survives compaction |
+| Context compaction | `experimental.session.compacting` | none | OpenCode 1: adds `ctx system bootstrap` output and the `ctx agent --budget 4000` packet to the compaction context. OpenCode 2: nothing runs, because the instruction entry stored on the first prompt survives compaction; the entry tells the agent to run `ctx agent` |
 
 Surviving compaction matters most. When OpenCode compresses your context
 window to free up tokens, the agent keeps a pointer back to your
@@ -167,14 +167,20 @@ compaction agent summarizes older messages and drops the originals. Without
 inventory) stays available:
 
 - **OpenCode 1**: the plugin hooks `experimental.session.compacting` and
-  appends the bootstrap output to the compaction context on every
-  compaction, so the compressed summary retains it.
+  appends the bootstrap output and the `ctx agent --budget 4000` packet
+  to the compaction context on every compaction, so the compressed
+  summary retains them.
 - **OpenCode 2**: the plugin stores the bootstrap output once per
   session as a session instruction entry under the key `ctx`. OpenCode 2
   keeps instruction entries in the session's instructions and carries
   them across compaction and into forked sessions itself. The plugin
   runs nothing when a session compacts, and the pointer does not depend
-  on what the summary kept.
+  on what the summary kept. The packet is not pushed: the entry tells
+  the agent to run `ctx agent`.
+
+The packet carries the newest handover (the note a session leaves for
+the next one) only when `.ctxrc` sets `agent_include_handover: true`;
+`/ctx-remember` reads it in full.
 
 The result: the agent keeps the breadcrumbs it needs to re-read tasks,
 decisions, learnings, and conventions on demand, even though the

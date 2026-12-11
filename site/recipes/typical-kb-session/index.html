@@ -2295,15 +2295,20 @@ capture for later. What's the actual flow?</p>
 </span></code></pre></div>
 <p><code>/ctx-remember</code> reads the latest handover under
 <code>.context/handovers/</code> (timestamped <code>&lt;TS&gt;-&lt;slug&gt;.md</code> so
-concurrent agent runs never overwrite); its <code>## Summary</code> and
-<code>## Next session</code> are the authoritative recall surface. The
-five canonical files (<code>TASKS</code>, <code>DECISIONS</code>, etc.) are read as
-usual.</p>
+concurrent agent runs never overwrite) in full, unless
+another branch wrote it: the skill finds the file through
+<code>ctx agent --include-handover</code>, which skips such a handover
+with a warning. The whole file is the authoritative recall
+surface: <code>## Summary</code>, <code>## Established facts</code>,
+<code>## Applied changes and verification</code>, <code>## Dead ends</code> and
+<code>## Next session</code> (sections the writer left empty are
+omitted). The five canonical files (<code>TASKS</code>, <code>DECISIONS</code>,
+etc.) are read as usual.</p>
 <p>When <code>.context/kb/</code> exists, <code>/ctx-remember</code> additionally folds
-editorial state into the readback: any closeouts whose
-<code>generated-at</code> postdates the handover are read for their
-<code>## What changed</code> sections (these are unfolded passes the
-last handover did not yet consume).</p>
+editorial state into the readback: every closeout still under
+<code>.context/ingest/closeouts/</code> is read for its <code>## What changed</code>
+section (these are unfolded passes no handover has consumed
+yet).</p>
 <p><code>SESSION_LOG.md</code> is <strong>not</strong> read at session start; it is
 mid-flight working memory, not a recall surface.</p>
 <h2 id="step-2-ingest-the-sources-you-brought">Step 2: Ingest the Sources You Brought<a class="headerlink" href="#step-2-ingest-the-sources-you-brought" title="Permanent link">&para;</a></h2>
@@ -2350,8 +2355,8 @@ additionally:</p>
 </ul>
 <p>The handover artifact lands at
 <code>.context/handovers/&lt;TS&gt;-&lt;slug&gt;.md</code> (timestamped so concurrent
-agent runs never overwrite). The handover folds postdated
-closeouts into a <code>## Folded closeouts</code> section and archives
+agent runs never overwrite). The handover folds every queued
+closeout into a <code>## Folded closeouts</code> section and archives
 them under <code>.context/archive/closeouts/</code>. Editorial work that
 was incomplete at wrap-up (open <code>Q-###</code> rows, <code>topic-page:
 deferred</code> passes) is surfaced as recall on the next session
@@ -2362,7 +2367,8 @@ start.</p>
 closeout; the handover folds all of them at the end.</p>
 <h3 id="mid-session-checkpoint">Mid-Session Checkpoint<a class="headerlink" href="#mid-session-checkpoint" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ctx<span class="w"> </span>handover<span class="w"> </span>write<span class="w"> </span><span class="s2">"Mid-day checkpoint"</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>--summary<span class="w"> </span><span class="s2">"..."</span><span class="w"> </span>--next<span class="w"> </span><span class="s2">"..."</span><span class="w"> </span>--no-fold
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>--summary<span class="w"> </span><span class="s2">"..."</span><span class="w"> </span>--facts<span class="w"> </span><span class="s2">"..."</span><span class="w"> </span>--verified<span class="w"> </span><span class="s2">"..."</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>--dead-ends<span class="w"> </span><span class="s2">"..."</span><span class="w"> </span>--next<span class="w"> </span><span class="s2">"..."</span><span class="w"> </span>--no-fold
 </span></code></pre></div>
 <p><code>--no-fold</code> writes the handover without consuming closeouts,
 useful when you want a recall anchor mid-session without
@@ -2370,8 +2376,8 @@ ending the editorial chunking.</p>
 <h3 id="aborted-session">Aborted Session<a class="headerlink" href="#aborted-session" title="Permanent link">&para;</a></h3>
 <p>If you close the laptop after an ingest pass but before
 <code>/ctx-wrap-up</code>, the closeouts stay in place. The next
-session's <code>/ctx-remember</code> reads them as unfolded postdated
-closeouts; the next wrap-up's handover step folds them
+session's <code>/ctx-remember</code> reads them as unfolded (still
+queued) closeouts; the next wrap-up's handover step folds them
 normally. See
 <a href="../recover-aborted-session/">Recover an Aborted Session</a> for
 the failure-mode detail.</p>
