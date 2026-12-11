@@ -23,6 +23,7 @@ import (
 	cfgSetup "github.com/ActiveMemory/ctx/internal/config/setup"
 	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/validate"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
@@ -56,7 +57,7 @@ func deploySkills(cmd *cobra.Command) error {
 		content := skills[name]
 		skillDir := filepath.Join(cfgSetup.SkillsPathAgy, name)
 		target := filepath.Join(skillDir, cfgHook.FileSKILLMd)
-		if _, validateErr := validateManagedTarget(target); validateErr != nil {
+		if _, validateErr := validate.ManagedTarget(target); validateErr != nil {
 			return validateErr
 		}
 
@@ -65,7 +66,7 @@ func deploySkills(cmd *cobra.Command) error {
 				writeSetup.InfoAgySkipped(cmd, target)
 				if refDeployErr := coreAgents.DeployReferences(
 					cmd, cfgSetup.SkillsPathAgy, name, refs[name],
-					validateManagedTarget, writeSetup.InfoAgyCreated,
+					validate.ManagedTarget, writeSetup.InfoAgyCreated,
 				); refDeployErr != nil {
 					return refDeployErr
 				}
@@ -93,7 +94,7 @@ func deploySkills(cmd *cobra.Command) error {
 		writeSetup.InfoAgyCreated(cmd, target)
 		if refDeployErr := coreAgents.DeployReferences(
 			cmd, cfgSetup.SkillsPathAgy, name, refs[name],
-			validateManagedTarget, writeSetup.InfoAgyCreated,
+			validate.ManagedTarget, writeSetup.InfoAgyCreated,
 		); refDeployErr != nil {
 			return refDeployErr
 		}

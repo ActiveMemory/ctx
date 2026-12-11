@@ -19,6 +19,7 @@ import (
 	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
 	errInit "github.com/ActiveMemory/ctx/internal/err/initialize"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/validate"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
@@ -37,7 +38,7 @@ func ensureMCPConfig(cmd *cobra.Command) error {
 		return errInit.HomeDir(homeErr)
 	}
 	target := filepath.Join(configDir, cfgAsset.FileMCPConfigJSON)
-	if _, validateErr := validateManagedTarget(target); validateErr != nil {
+	if _, validateErr := validate.ManagedTarget(target); validateErr != nil {
 		return validateErr
 	}
 

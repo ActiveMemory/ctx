@@ -23,6 +23,7 @@ import (
 	errInit "github.com/ActiveMemory/ctx/internal/err/initialize"
 	errSetup "github.com/ActiveMemory/ctx/internal/err/setup"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/validate"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
@@ -70,7 +71,7 @@ func DeployPlugin(cmd *cobra.Command, write bool) error {
 	written := 0
 	for rel, content := range files {
 		target := filepath.Join(pluginDir, rel)
-		exists, validateErr := validateManagedTarget(target)
+		exists, validateErr := validate.ManagedTarget(target)
 		if validateErr != nil {
 			return validateErr
 		}

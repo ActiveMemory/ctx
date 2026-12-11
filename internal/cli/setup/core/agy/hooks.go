@@ -18,6 +18,7 @@ import (
 	cfgSetup "github.com/ActiveMemory/ctx/internal/config/setup"
 	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/validate"
 	writeErr "github.com/ActiveMemory/ctx/internal/write/err"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
@@ -33,7 +34,7 @@ import (
 //   - error: non-nil if validation or write fails
 func deployHooks(cmd *cobra.Command) (bool, error) {
 	target := cfgSetup.HooksPathAgy
-	if _, validateErr := validateManagedTarget(target); validateErr != nil {
+	if _, validateErr := validate.ManagedTarget(target); validateErr != nil {
 		return false, validateErr
 	}
 
