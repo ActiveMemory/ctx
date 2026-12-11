@@ -2137,7 +2137,7 @@ refuses and writes nothing. Run <code>ctx init --merge</code> to upgrade it in p
 <p>The budget controls how much context is included. Entries are selected
 in priority tiers:</p>
 <ol>
-<li><strong>Constitution</strong>: always included in full (<em>inviolable rules</em>)</li>
+<li><strong>Constitution</strong>: every checkbox rule, in full (<em>inviolable rules</em>)</li>
 <li><strong>Tasks</strong>: all active tasks, up to 40% of budget</li>
 <li><strong>Conventions</strong>: all conventions, up to 20% of budget</li>
 <li><strong>Decisions</strong>: scored by recency and relevance to active tasks</li>
@@ -2171,7 +2171,7 @@ their full body. Entries that don't fit get title-only summaries in an
 <tr>
 <td>Constitution</td>
 <td><code>CONSTITUTION.md</code></td>
-<td>All rules (<em>never truncated</em>)</td>
+<td>Every checkbox rule, wrapped lines included (<em>never truncated</em>)</td>
 </tr>
 <tr>
 <td>Current Tasks</td>
@@ -2200,6 +2200,17 @@ their full body. Entries that don't fit get title-only summaries in an
 </tr>
 </tbody>
 </table>
+<p>The Constitution section copies only checkbox items (<code>- [ ]</code> and
+<code>- [x]</code>). Prose in <code>CONSTITUTION.md</code> outside them is not copied into
+the packet; agents reach it through "Read These Files", which lists
+<code>CONSTITUTION.md</code> first. A wrapped rule keeps its continuation
+lines, indented or not. A blank line ends the rule, and so does a
+line that is not indented deeper than the rule's dash and starts a
+new block: a heading, a block quote, a list item (<code>-</code>, <code>*</code>, <code>+</code> or
+<code>1.</code>), a code fence, a thematic break, an HTML tag or an HTML
+comment. Rules inside an HTML comment (<code>&lt;!-- ... --&gt;</code>) are skipped.
+The scan works line by line and does not track code fences: a
+checkbox line inside a fenced block is read as a rule.</p>
 <p><strong>Example</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Default (8000 tokens, markdown)</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ctx<span class="w"> </span>agent
