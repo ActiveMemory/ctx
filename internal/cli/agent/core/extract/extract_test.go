@@ -152,6 +152,33 @@ func TestCheckboxItems_Continuation(t *testing.T) {
 		{"spaced break ends", "- [ ] Rule\n* * *\ntext\n", []string{"Rule"}},
 		{"HTML ends", "- [ ] Rule\n<div>\ntext\n</div>\n", []string{"Rule"}},
 		{
+			"comment line ends",
+			"- [ ] Rule\n<!-- note -->\nSee the guide for details.\n",
+			[]string{"Rule"},
+		},
+		{
+			"comment block ends",
+			"- [ ] Rule\n<!--\nnote\n-->\nSee the guide for details.\n",
+			[]string{"Rule"},
+		},
+		{
+			"comment at a nested rule's dash column ends",
+			"- [ ] Parent\n  - [ ] Nested\n  <!-- note -->\n  text\n",
+			[]string{"Parent", "Nested"},
+		},
+		{
+			"deeper comment is skipped",
+			"- [ ] Rule\n  <!--\n  note\n  -->\n  goes on\n",
+			[]string{"Rule goes on"},
+		},
+		{
+			// Known limit of the line scan: the block before a lazy
+			// line is not tracked.
+			"lazy line after a deeper comment is kept",
+			"- [ ] Rule\n  <!-- note -->\nlazy\n",
+			[]string{"Rule lazy"},
+		},
+		{
 			"deeper block starts still continue",
 			"- [ ] Rule\n  - detail\n  > note\n",
 			[]string{"Rule - detail > note"},

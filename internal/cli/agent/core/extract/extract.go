@@ -51,7 +51,8 @@ func BulletItems(content string, limit int) []string {
 // continuation lines at any indent, which CommonMark reads as part of
 // the same item. A blank line, the next checkbox item, or a line at or
 // left of the dash that opens a new block ([regex.BlockStart]) ends
-// it. Lines inside an HTML comment block (<!-- ... -->) are skipped.
+// it. Lines inside an HTML comment block (<!-- ... -->) are skipped;
+// a comment that opens at or left of the dash ends the item too.
 //
 // Parameters:
 //   - content: Markdown content to parse (LF or CRLF line endings)
@@ -63,7 +64,13 @@ func CheckboxItems(content string) []string {
 	open, inComment, indent := false, false, 0
 	for _, line := range strings.Split(content, token.NewlineLF) {
 		text := strings.TrimSpace(line)
+		lead := len(line) - len(strings.TrimLeft(line, token.Whitespace))
 		if inComment || strings.HasPrefix(text, marker.CommentOpen) {
+			// A comment is an HTML block: opening at or left of the
+			// dash, it ends the item like any other block start.
+			if !inComment && lead <= indent {
+				open = false
+			}
 			inComment = !strings.Contains(text, marker.CommentClose)
 			continue
 		}
@@ -73,7 +80,6 @@ func CheckboxItems(content string) []string {
 			open = true
 			continue
 		}
-		lead := len(line) - len(strings.TrimLeft(line, token.Whitespace))
 		open = open && text != "" &&
 			(lead > indent || !regex.BlockStart.MatchString(text))
 		if open {
