@@ -21,10 +21,13 @@
 // unchecked Markdown checkbox items ("- [x]" and
 // "- [ ]"). It applies config/regex.Task to one line at
 // a time and uses task.Content for field extraction. A
-// wrapped item keeps its continuation lines indented
-// deeper than its dash, joined with single spaces; a
-// blank line or a line indented no deeper than the dash
-// ends it. Lines inside an HTML comment block
+// wrapped item keeps its continuation lines, joined with
+// single spaces: lines indented deeper than its dash,
+// and lazy continuation lines at any indent. A blank
+// line ends it, and so does a line at or left of the
+// dash that opens a new block (config/regex.BlockStart:
+// heading, block quote, list item, code fence, thematic
+// break, HTML). Lines inside an HTML comment block
 // (<!-- ... -->) are skipped, so a rule commented out
 // is not extracted.
 //

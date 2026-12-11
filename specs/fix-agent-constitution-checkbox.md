@@ -30,9 +30,20 @@ lines into the open item:
 - a non-blank line that is not a checkbox item and is indented
   deeper than the open item's dash continues the open item; its
   trimmed text is appended after one space;
-- a blank line or a line indented no deeper than the dash ends the
-  open item (a sibling plain bullet of a nested rule is not glued to
-  it; an unindented lazy continuation line is not kept);
+- a non-blank line indented no deeper than the dash continues the
+  open item too, unless it opens a new block (`regex.BlockStart`): an
+  ATX heading, a block quote, a bullet item (`-`, `*`, `+`), an
+  ordered item numbered 1, a code fence, a thematic break, or a line
+  that starts with `<`. CommonMark and GitHub render such a "lazy
+  continuation line" as part of the same list item, so the author
+  sees one complete rule. Cutting it can reverse the rule: of
+  `- [ ] It is fine to force-push feature branches, but never` /
+  `force-push main.` only the first line would remain. As in
+  CommonMark, an ordered item interrupts a paragraph only when it is
+  numbered 1, so a wrapped line that begins with `3. ` is kept;
+- a blank line ends the open item, and so does a block start at or
+  left of the dash (a sibling plain bullet of a nested rule is not
+  glued to it);
 - lines inside an HTML comment block (`<!-- ... -->`) are skipped,
   the way Claude Code strips block comments from CLAUDE.md, so a
   rule commented out does not reach the packet.
@@ -72,10 +83,36 @@ bodies, so it is unchanged.
   rule), as LF and as CRLF,
   plus a file with no rules and an empty file; `TestConstitutionRules`
   covers the loaded-context path and the missing file (nil).
+  `TestCheckboxItems_Continuation` pins where a wrapped rule ends:
+  lazy continuation lines are kept (unindented, at a nested rule's
+  dash column, left of it, starting with emphasis, a hashtag or
+  `3. `), and each block start ends the rule (heading, block quote,
+  `-`/`*`/`+` bullet, `1.`/`1)` item, backtick and tilde fence,
+  thematic break, HTML). The lazy cases fail without the
+  `regex.BlockStart` check.
 - `internal/cli/agent/agent_test.go`: `TestAgentPacketConstitution`
   initializes a project, writes a CONSTITUTION.md with a wrapped rule,
   runs `ctx agent --format json` and asserts the packet's
   `constitution` holds every rule in full.
+
+## Known limits
+
+`CheckboxItems` is a line scanner, like the other readers of the
+context files; it does not parse Markdown. `docs/cli/init-status.md`
+states the first limit:
+
+- Code fences are not tracked: a `- [ ]` line inside a fenced block
+  is read as a rule (pinned by `TestCheckboxItems_Continuation`).
+- An HTML comment counts only when a line starts with `<!--`. A
+  comment opened in the middle of a rule line is not seen, and the
+  rules after it are still extracted.
+- Only `- [ ]`, `- []` and `- [x]` items are rules (`regex.Task`).
+  `* [ ]`, `+ [ ]`, `1. [ ]` and `- [X]` render as task items on
+  GitHub but are not extracted.
+- A line that starts with `<` ends a rule even when it is an inline
+  tag or an autolink, which CommonMark would read as a continuation.
+  The rule then ends before that line, unless the line is indented
+  deeper than the dash.
 
 ## Non-Goals
 

@@ -46,11 +46,12 @@ func BulletItems(content string, limit int) []string {
 // CheckboxItems extracts text from Markdown checkbox items.
 //
 // Matches both checked "- [x]" and unchecked "- [ ]" items, one line
-// at a time. A wrapped item keeps its continuation lines indented
-// deeper than its dash, joined with single spaces; a blank line, a
-// line indented no deeper than the dash or the next checkbox item
-// ends it. Lines inside an HTML comment block (<!-- ... -->) are
-// skipped.
+// at a time. A wrapped item keeps its continuation lines, joined with
+// single spaces: lines indented deeper than its dash, and lazy
+// continuation lines at any indent, which CommonMark reads as part of
+// the same item. A blank line, the next checkbox item, or a line at or
+// left of the dash that opens a new block ([regex.BlockStart]) ends
+// it. Lines inside an HTML comment block (<!-- ... -->) are skipped.
 //
 // Parameters:
 //   - content: Markdown content to parse (LF or CRLF line endings)
@@ -73,7 +74,8 @@ func CheckboxItems(content string) []string {
 			continue
 		}
 		lead := len(line) - len(strings.TrimLeft(line, token.Whitespace))
-		open = open && text != "" && lead > indent
+		open = open && text != "" &&
+			(lead > indent || !regex.BlockStart.MatchString(text))
 		if open {
 			last := len(items) - 1
 			items[last] = strings.TrimSpace(
