@@ -2992,6 +2992,8 @@ sweep completes. No new flags.
   (session-archaeology.md's --regenerate note left as-is — still
   accurate.) Whole Phase JI (JI.1–JI.7) now complete.
 
+- [ ] Serialize the non-import journal state writers (`ctx system mark-journal`, `ctx journal lock`/`unlock`, `ctx journal sync`, `ctx journal site`) with the journal import lock from #205 once it lands, so an overlapping hook import cannot drop their saves: each loads `.state.json`, modifies it and saves it with no lock, and the #205 lock covers only `ctx journal import`. Spec: `specs/fix-journal-state-atomic-save.md` #priority:medium #branch:fix/journal-state-atomic-save #added:2026-12-09-083826
+
 ### Future
 
 - [ ] PD-M3: the mover — append->verify->remove + gist write-back; first milestone that WRITES canonical files (clobber risk class). Decompose via /ctx-task-out --milestone pd-m3; consumes the disclosure.Inspection built in M2. #session:87e465a0 #branch:design/progressive-disclosure #commit:2ff82775 #added:2026-07-18-084419

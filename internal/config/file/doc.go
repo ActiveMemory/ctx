@@ -25,7 +25,6 @@
 //   - ExtYAML (".yaml"): steering files
 //   - ExtSh (".sh"): Unix hook scripts
 //   - ExtPs1 (".ps1"): Windows hook scripts
-//   - ExtTmp (".tmp"): atomic-write temporaries
 //   - ExtExample, ExtSample: safe suffixes that
 //     exempt files from secret detection
 //

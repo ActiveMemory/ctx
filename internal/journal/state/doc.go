@@ -58,7 +58,17 @@
 //
 // # Concurrency
 //
-// File reads are scoped per call. Writes from the
-// importer use the atomic-rename pattern so a partial
-// write never produces a malformed JSON file.
+// File reads are scoped per call. [State.Save] writes a
+// unique temp file in the journal directory, syncs it,
+// and renames it over `.state.json`, so concurrent
+// writers never share a temp file and a reader sees the
+// previous or the new document, never a torn one. On
+// Windows a [Load] that overlaps the rename can fail
+// with a sharing violation; it never returns a partial
+// document.
+// Writers are not serialized: when two processes load,
+// modify, and save, the later save wins. On Windows the
+// rename can fail while another process renames or reads
+// the file; Save then returns the error and the previous
+// document stays in place.
 package state
