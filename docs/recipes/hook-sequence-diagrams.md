@@ -421,7 +421,7 @@ sequenceDiagram
         Hook-->>CC: (silent exit)
     end
     Hook->>Journal: Get newest entry mtime
-    Hook->>Claude: Count .jsonl files newer than journal
+    Hook->>Claude: Count .jsonl files newer than journal (skips subagents/)
     Hook->>Journal: Count unenriched entries
     alt unimported == 0 and unenriched == 0
         Hook-->>CC: (silent exit)
