@@ -28,6 +28,10 @@
 //     outputs), `event_msg` lines (token counts, UI mirrors), and
 //     `turn_context` lines (model). Codex-injected developer and
 //     `<environment_context>`-style user items are filtered out.
+//     A forked or sub-agent rollout copies its parent's history,
+//     the parent's `session_meta` included, after its own; the
+//     first `session_meta` names the session. Sub-agent rollouts
+//     are skipped, as are Claude Code `subagents/` transcripts.
 //   - **MarkdownSession** is the round-trip format ctx itself
 //     produces when an enriched journal entry is *re-imported*; it
 //     parses the YAML frontmatter + body that

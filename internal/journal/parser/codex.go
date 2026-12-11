@@ -89,12 +89,16 @@ func (p *Codex) Matches(path string) bool {
 // ParseFile reads a Codex rollout and returns the session it holds.
 //
 // Each rollout is exactly one session. Lines are applied in file
-// order: `session_meta` seeds identity and context, `turn_context`
-// tracks the model, `token_count` events carry cumulative usage
-// (the last one wins), and `response_item` lines become messages.
+// order: the first `session_meta` seeds identity and context (a
+// forked rollout copies its parent's meta after its own),
+// `turn_context` tracks the model, `token_count` events carry
+// cumulative usage (the last one wins), and `response_item` lines
+// become messages.
 // Malformed lines are skipped, as in the Claude Code parser. A
 // rollout with no user prose (only Codex-injected items) yields no
-// session.
+// session, and neither does a sub-agent rollout (its first
+// `session_meta` has an object `source` with a `subagent` key), as
+// the Claude Code parser skips `subagents/` transcripts.
 //
 // Parameters:
 //   - path: path to the rollout JSONL file
@@ -130,7 +134,11 @@ func (p *Codex) ParseFile(path string) ([]*entity.Session, error) {
 			continue
 		}
 
-		p.applyLine(s, raw)
+		if p.applyLine(s, raw) {
+			// A sub-agent thread: skipped, like Claude Code's
+			// subagents/ transcripts.
+			return nil, nil
+		}
 	}
 
 	if scanErr := scanner.Err(); scanErr != nil {

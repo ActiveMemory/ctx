@@ -28,7 +28,9 @@
 //  1. Locked actions are skipped with a diagnostic
 //     message noting the frontmatter lock.
 //  2. Skip actions are skipped with a reason message
-//     indicating the file already exists.
+//     indicating the file already exists. Remove
+//     actions delete a stale part file and drop its
+//     journal state.
 //  3. For new and regenerate actions, the session
 //     messages are rendered to markdown via the source
 //     format sub-package.

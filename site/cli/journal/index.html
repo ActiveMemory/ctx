@@ -2439,6 +2439,11 @@ transcript</em>, not the output file. A sweep (<code>--all</code>) automatically
   re-rendered up to its current end. Claude Code transcripts are append-only,
   so "it grew" is detected from the file's size and mtime alone; a partial
   import is just an intermediate state the next sweep finishes;</li>
+<li><strong>drops part files an entry no longer needs</strong>: when a session's transcript
+  is replaced by a shorter one (for example, after an upgrade, a Codex entry
+  once rendered from a sub-agent rollout), the re-render removes the <code>-pN.md</code>
+  parts past the new part count, unless a part is locked or edited by hand;
+  each removal prints <code>removed orphan: &lt;file&gt;</code>, and <code>--dry-run</code> counts them;</li>
 <li><strong>skips unchanged sessions</strong>, byte-for-byte, writing nothing.</li>
 </ul>
 <p>So you never have to remember to re-import or time it: importing a live session
@@ -2495,7 +2500,16 @@ parser:</p>
 <p>Codex rollouts are matched to the current project by the session's
 working directory. Codex-injected user items (<code>&lt;environment_context&gt;</code>,
 <code>&lt;user_instructions&gt;</code>, skill and permission preambles) are dropped, and
-a rollout with no real user message is skipped. The Codex <code>SessionEnd</code>
+a rollout with no real user message is skipped. A sub-agent rollout
+(a spawned or review thread, for example) is skipped too, as Claude
+Code's <code>subagents/</code> transcripts are; a forked rollout is imported
+under its own session ID, even though it starts with a copy of the
+parent's history. An entry is named <code>&lt;date&gt;-&lt;slug&gt;-&lt;ID[:8]&gt;.md</code>;
+Codex IDs are time-ordered, so parallel runs with the same first
+prompt (<code>codex exec</code> jobs started together, for example) share that
+name; one of them keeps it, and each of the others is named with its
+full session ID instead, and keeps that name even after the short one
+is free again. The Codex <code>SessionEnd</code>
 hook runs <code>ctx journal import --all -y</code> with a 3-second cap (Codex's
 limit); because the sweep is incremental, a timeout only defers the
 import to the next sweep.</p>

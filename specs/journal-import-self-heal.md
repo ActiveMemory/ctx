@@ -85,6 +85,13 @@ from state:
 | Grown     | recorded mtime or size differs           | re-render affected  |
 | Unchanged | recorded mtime and size match            | skip                |
 
+A different recorded source file counts as Grown too. When that
+switch lowers the part count (a Codex entry once rendered from a
+sub-agent rollout that carried the parent's ID, see
+`specs/fix-codex-session-meta-id.md`), the parts past the new count
+that ctx still owns (unlocked, body unedited) are deleted
+(`ActionRemove`), and only after part 1 is re-rendered.
+
 Part-awareness makes Grown cheap: growth only *appends* messages,
 so earlier parts' message ranges are unchanged by construction —
 re-render only the last part plus any newly created parts.

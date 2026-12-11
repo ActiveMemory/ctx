@@ -73,6 +73,9 @@ const (
 	// DescKeyWriteJournalImportPartRegen is the text key for write journal import
 	// part regen messages.
 	DescKeyWriteJournalImportPartRegen = "write.journal-import-part-regen"
+	// DescKeyWriteJournalImportPartRemove is the text key for the count of
+	// stale part files an import deletes after a source switch.
+	DescKeyWriteJournalImportPartRemove = "write.journal-import-part-remove"
 	// DescKeyWriteJournalImportPartSkip is the text key for write journal import
 	// part skip messages.
 	DescKeyWriteJournalImportPartSkip = "write.journal-import-part-skip"

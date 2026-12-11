@@ -75,6 +75,8 @@ write.journal-import-part-grown:
   short: complete %d grown
 write.journal-import-part-regen:
   short: regenerate %d existing
+write.journal-import-part-remove:
+  short: remove %d stale part(s)
 write.journal-import-part-skip:
   short: skip %d existing
 write.journal-import-part-skip-locked:

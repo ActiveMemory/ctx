@@ -4255,8 +4255,10 @@ sync-codex-skills</code> regenerates it (<code>make build</code> runs the sync).
 the session's working directory, and imports them with the tool id
 <code>codex</code>. Codex-injected user items (<code>&lt;environment_context&gt;</code>,
 <code>&lt;user_instructions&gt;</code>, skill and permission preambles) are filtered out;
-a rollout with no real user message is skipped. Filter with
-<code>ctx journal source --tool codex</code>.</p>
+a rollout with no real user message is skipped. A sub-agent rollout (a
+spawned or review thread, for example) is skipped too, as Claude Code's
+<code>subagents/</code> transcripts are; a forked rollout is imported under its own
+session ID. Filter with <code>ctx journal source --tool codex</code>.</p>
 <h3 id="local-plugin-development_1">Local Plugin Development<a class="headerlink" href="#local-plugin-development_1" title="Permanent link">&para;</a></h3>
 <p>Codex caches plugins by version, like Claude Code. Bump <code>VERSION</code> and run
 <code>make sync-version</code>: it updates

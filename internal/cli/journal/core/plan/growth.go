@@ -9,8 +9,15 @@ package plan
 import (
 	"os"
 	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
 
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/extract"
+	"github.com/ActiveMemory/ctx/internal/cli/journal/core/lock"
+	"github.com/ActiveMemory/ctx/internal/config/file"
+	"github.com/ActiveMemory/ctx/internal/config/journal"
+	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/io"
 	"github.com/ActiveMemory/ctx/internal/journal/state"
 )
@@ -78,4 +85,66 @@ func bodyEdited(path, recordedHash string) bool {
 	}
 	body := extract.StripFrontmatter(string(data))
 	return state.HashRender(body) != recordedHash
+}
+
+// staleParts plans the removal of an entry's part files past its new
+// part count, which a re-render from a shorter source no longer
+// writes or links. A locked or hand-edited part is left alone.
+//
+// The parts are found by listing the journal directory, not by
+// counting up from the new part count: a removal that deleted part N
+// and failed on part N+1 leaves a gap, and the retry on the next sweep
+// has to find the part behind it.
+//
+// Parameters:
+//   - s: session the entry belongs to
+//   - journalDir: absolute path to the journal directory
+//   - baseName: entry filename without extension
+//   - numParts: the entry's new part count
+//   - jstate: journal state for lock and render-hash checks
+//
+// Returns:
+//   - []entity.FileAction: one ActionRemove per stale ctx-owned part,
+//     in part order
+func staleParts(
+	s *entity.Session, journalDir, baseName string, numParts int,
+	jstate *state.State,
+) []entity.FileAction {
+	entries, readErr := os.ReadDir(journalDir)
+	if readErr != nil {
+		return nil
+	}
+	prefix := baseName + journal.MultipartSuffix
+	var stale []entity.FileAction
+	for _, e := range entries {
+		filename := e.Name()
+		num, isPart := strings.CutPrefix(filename, prefix)
+		if !isPart {
+			continue
+		}
+		num, isPart = strings.CutSuffix(num, file.ExtMarkdown)
+		if !isPart {
+			continue
+		}
+		part, convErr := strconv.Atoi(num)
+		if convErr != nil || part <= numParts {
+			continue
+		}
+		path := filepath.Join(journalDir, filename)
+		if jstate.Locked(filename) || lock.HasLocked(path) ||
+			bodyEdited(path, jstate.RenderHash(filename)) {
+			continue
+		}
+		stale = append(stale, entity.FileAction{
+			Session:  s,
+			Filename: filename,
+			Path:     path,
+			Part:     part,
+			Action:   entity.ActionRemove,
+		})
+	}
+	sort.Slice(stale, func(i, j int) bool {
+		return stale[i].Part < stale[j].Part
+	})
+	return stale
 }

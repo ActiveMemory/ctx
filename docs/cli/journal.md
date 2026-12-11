@@ -107,6 +107,11 @@ transcript*, not the output file. A sweep (`--all`) automatically:
   re-rendered up to its current end. Claude Code transcripts are append-only,
   so "it grew" is detected from the file's size and mtime alone; a partial
   import is just an intermediate state the next sweep finishes;
+- **drops part files an entry no longer needs**: when a session's transcript
+  is replaced by a shorter one (for example, after an upgrade, a Codex entry
+  once rendered from a sub-agent rollout), the re-render removes the `-pN.md`
+  parts past the new part count, unless a part is locked or edited by hand;
+  each removal prints `removed orphan: <file>`, and `--dry-run` counts them;
 - **skips unchanged sessions**, byte-for-byte, writing nothing.
 
 So you never have to remember to re-import or time it: importing a live session
@@ -146,7 +151,16 @@ parser:
 Codex rollouts are matched to the current project by the session's
 working directory. Codex-injected user items (`<environment_context>`,
 `<user_instructions>`, skill and permission preambles) are dropped, and
-a rollout with no real user message is skipped. The Codex `SessionEnd`
+a rollout with no real user message is skipped. A sub-agent rollout
+(a spawned or review thread, for example) is skipped too, as Claude
+Code's `subagents/` transcripts are; a forked rollout is imported
+under its own session ID, even though it starts with a copy of the
+parent's history. An entry is named `<date>-<slug>-<ID[:8]>.md`;
+Codex IDs are time-ordered, so parallel runs with the same first
+prompt (`codex exec` jobs started together, for example) share that
+name; one of them keeps it, and each of the others is named with its
+full session ID instead, and keeps that name even after the short one
+is free again. The Codex `SessionEnd`
 hook runs `ctx journal import --all -y` with a 3-second cap (Codex's
 limit); because the sweep is incremental, a timeout only defers the
 import to the next sweep.
