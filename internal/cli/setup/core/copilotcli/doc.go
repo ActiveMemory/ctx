@@ -45,8 +45,11 @@
 // destination before writing; a present file is left
 // alone (preserving user edits). Skills are the
 // exception: a SKILL.md that differs from the shipped
-// copy is refreshed, so rerunning setup after an
-// upgrade brings the skills up to date.
+// copy is refreshed, local edits included, so
+// rerunning setup after an upgrade brings the skills
+// up to date. A SKILL.md that is a symlink or another
+// non-regular file, or that cannot be read, stops the
+// deployment with an error.
 //
 // # Concurrency
 //
