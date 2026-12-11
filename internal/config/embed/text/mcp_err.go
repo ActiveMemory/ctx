@@ -43,6 +43,9 @@ const (
 	// DescKeyMCPErrInputTooLong is the text key for mcp err
 	// input too long messages.
 	DescKeyMCPErrInputTooLong = "mcp.err-input-too-long"
+	// DescKeyMCPErrInputWhitespace is the text key for mcp err
+	// input whitespace messages.
+	DescKeyMCPErrInputWhitespace = "mcp.err-input-whitespace"
 	// DescKeyMCPErrUnknownEntryType is the text key for mcp
 	// err unknown entry type messages.
 	DescKeyMCPErrUnknownEntryType = "mcp.err-unknown-entry-type"

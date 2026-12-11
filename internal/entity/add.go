@@ -74,7 +74,7 @@ type AddConfig struct {
 //
 // Fields:
 //   - Priority: Priority label (high, medium, low)
-//   - Section: Target section for tasks (required for tasks)
+//   - Section: Target section (required for tasks, optional for conventions)
 //   - SessionID: AI session identifier for provenance
 //   - Branch: Git branch name for provenance
 //   - Commit: Git commit hash for provenance

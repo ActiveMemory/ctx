@@ -20,8 +20,10 @@
 //   - [Content]      : the main text body passed to
 //     ctx_add and ctx_watch_update.
 //   - [Priority]     : task priority ("high",
-//     "medium", "low") for ctx_add.
-//   - [Section]      : target section in TASKS.md.
+//     "medium", "low") for ctx_add and
+//     ctx_watch_update.
+//   - [Section]      : target section (required for
+//     tasks, optional for conventions).
 //   - [Query]        : search text or task number
 //     for ctx_complete and ctx_search.
 //   - [RecentAction] : recent action description for
@@ -31,7 +33,7 @@
 //   - [Limit], [Since]: pagination and date filters
 //     for ctx_journal_source.
 //   - [SessionID], [Branch], [Commit]: provenance
-//     metadata attached to journal entries.
+//     for ctx_add and ctx_watch_update entries.
 //   - [Prompt], [Summary]: optional fields for
 //     steering file matching and session-end hooks.
 //

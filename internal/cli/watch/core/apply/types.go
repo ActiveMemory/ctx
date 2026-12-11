@@ -16,7 +16,8 @@ package apply
 //     (task, decision, learning, convention, complete)
 //   - Content: The entry text (title) or search query
 //     for complete
-//   - Section: Target section in TASKS.md (required for tasks)
+//   - Section: Target section (required for tasks,
+//     optional for conventions)
 //   - Context: Context field for learnings/decisions
 //     (what prompted this)
 //   - Lesson: Lesson field for learnings
