@@ -234,8 +234,10 @@ func cutSection(section string, budget int) string {
 
 // cutTail returns the text that ends a cut: the ellipsis, on a line
 // of its own after a line that opens or closes a code fence, then a
-// line that closes the fence the cut leaves open. Fences are read as
-// parse.FenceAfter reads them.
+// line that closes the fence the cut leaves open. The ellipsis line
+// is indented as that fence is: in a list item an unindented line
+// ends the item and its fence, and the closing line would then open
+// a new one. Fences are read as parse.FenceAfter reads them.
 //
 // Parameters:
 //   - cut: Section text cut at a word boundary
@@ -249,7 +251,8 @@ func cutTail(cut string) string {
 		open, fenceLine = next, next != open
 	}
 	if fenceLine {
-		tail = token.NewlineLF + tail
+		run := strings.TrimLeft(open, token.Space)
+		tail = token.NewlineLF + open[:len(open)-len(run)] + tail
 	}
 	if open != "" {
 		tail += token.NewlineLF + open

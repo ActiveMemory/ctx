@@ -392,6 +392,8 @@ func TestCutSection_KeepsFenceLinesWhole(t *testing.T) {
 		{"other closer", "~~~\n```\ncode " + x, "~~~\n```\ncode...\n~~~"},
 		{"indent 3", "Log:\n   ```\ncode " + x, "Log:\n   ```\ncode...\n```"},
 		{"indent 4", "Log:\n    ```\ncode " + x, "Log:\n    ```\ncode..."},
+		{"item opener", "Ran:\n\n- ```text\n  " + x,
+			"Ran:\n\n- ```text\n  ...\n  ```"},
 	}
 	for _, tt := range tests {
 		if got := cutSection(head+tt.body, 32); got != head+tt.want {
@@ -418,6 +420,8 @@ func TestFitHandover_NeverExceedsBudget(t *testing.T) {
 		briefOf(longText, quotedNext, quotedPRBody, "d", "n"),
 		briefOf(longText, "f", unclosedLog, "d", fencedNext),
 		briefOf(longText, listFences[1], longText, "d", "n"),
+		briefOf("s", "f", "Ran:\n\n- ```text\n  "+
+			strings.Repeat("x", 6000)+"\n  ```", "d", "n"),
 	}
 	for bi, b := range bodies {
 		for budget := 0; budget <= 1500; budget++ {
