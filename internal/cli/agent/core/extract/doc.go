@@ -29,7 +29,8 @@
 // heading, block quote, list item, code fence, thematic
 // break, HTML). Lines inside an HTML comment block
 // (<!-- ... -->) are skipped, so a rule commented out
-// is not extracted.
+// is not extracted; a comment that opens at or left of
+// the dash ends the item like the other block starts.
 //
 // # Unchecked Task Filtering
 //

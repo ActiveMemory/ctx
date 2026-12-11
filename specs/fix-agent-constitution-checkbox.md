@@ -46,7 +46,12 @@ lines into the open item:
   glued to it);
 - lines inside an HTML comment block (`<!-- ... -->`) are skipped,
   the way Claude Code strips block comments from CLAUDE.md, so a
-  rule commented out does not reach the packet.
+  rule commented out does not reach the packet. A comment that
+  opens at or left of the dash is a block start like the others
+  and ends the open item: in CommonMark it is an HTML block that
+  interrupts the list item, so the prose after it is a separate
+  paragraph and must not be glued onto the rule. A comment indented
+  deeper than the dash is skipped and the item goes on.
 
 Lines are split on LF; a CRLF file gives the same items because each
 part is trimmed. The result is non-nil (`[]` in JSON) when the file
@@ -89,7 +94,11 @@ bodies, so it is unchanged.
   `3. `), and each block start ends the rule (heading, block quote,
   `-`/`*`/`+` bullet, `1.`/`1)` item, backtick and tilde fence,
   thematic break, HTML). The lazy cases fail without the
-  `regex.BlockStart` check.
+  `regex.BlockStart` check. A comment line and a comment block at
+  the dash column, and a comment at a nested rule's dash column,
+  end the rule; a comment block indented deeper is skipped. The
+  first three fail when the comment branch leaves the open item
+  untouched.
 - `internal/cli/agent/agent_test.go`: `TestAgentPacketConstitution`
   initializes a project, writes a CONSTITUTION.md with a wrapped rule,
   runs `ctx agent --format json` and asserts the packet's
@@ -113,6 +122,11 @@ states the first limit:
   tag or an autolink, which CommonMark would read as a continuation.
   The rule then ends before that line, unless the line is indented
   deeper than the dash.
+- The scan does not track which block the line before belongs to.
+  After a comment, a fence or a heading indented deeper than the
+  dash, an unindented line is still read as a lazy continuation of
+  the rule; CommonMark ends the list item there (the comment case
+  is pinned by `TestCheckboxItems_Continuation`).
 
 ## Non-Goals
 

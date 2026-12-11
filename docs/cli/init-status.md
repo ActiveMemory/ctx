@@ -186,10 +186,10 @@ the packet; agents reach it through "Read These Files", which lists
 lines, indented or not. A blank line ends the rule, and so does a
 line that is not indented deeper than the rule's dash and starts a
 new block: a heading, a block quote, a list item (`-`, `*`, `+` or
-`1.`), a code fence, a thematic break or an HTML tag. Rules inside
-an HTML comment (`<!-- ... -->`) are skipped. The scan works line
-by line and does not track code fences: a checkbox line inside a
-fenced block is read as a rule.
+`1.`), a code fence, a thematic break, an HTML tag or an HTML
+comment. Rules inside an HTML comment (`<!-- ... -->`) are skipped.
+The scan works line by line and does not track code fences: a
+checkbox line inside a fenced block is read as a rule.
 
 **Example**:
 
