@@ -24,12 +24,13 @@ import (
 //
 // Flags:
 //   - --write, -w: Write the configuration file instead of printing
+//   - --plugin: Install the ctx plugin embedded in the binary (agy only)
 //
 // Returns:
 //   - *cobra.Command: Configured setup command that
 //     accepts a tool name argument
 func Cmd() *cobra.Command {
-	var write bool
+	var write, plugin bool
 
 	short, long := desc.Command(cmd.DescKeySetup)
 	c := &cobra.Command{
@@ -40,7 +41,7 @@ func Cmd() *cobra.Command {
 		Example:     desc.Example(cmd.DescKeySetup),
 		Args:        cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return Run(cmd, args, write)
+			return Run(cmd, args, write, plugin)
 		},
 	}
 
@@ -48,6 +49,7 @@ func Cmd() *cobra.Command {
 		cFlag.Write, cFlag.ShortWrite,
 		flag.DescKeySetupWrite,
 	)
+	flagbind.BoolFlag(c, &plugin, cFlag.Plugin, flag.DescKeySetupPlugin)
 
 	return c
 }

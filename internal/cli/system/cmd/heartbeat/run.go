@@ -18,14 +18,13 @@ import (
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/counter"
 	coreHeartbeat "github.com/ActiveMemory/ctx/internal/cli/system/core/heartbeat"
 	coreLog "github.com/ActiveMemory/ctx/internal/cli/system/core/log"
-	"github.com/ActiveMemory/ctx/internal/cli/system/core/session"
+	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/state"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/time"
 	"github.com/ActiveMemory/ctx/internal/config/dir"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/heartbeat"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
-	"github.com/ActiveMemory/ctx/internal/config/stats"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/log/event"
 	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
@@ -38,15 +37,17 @@ import (
 // Increments a per-session prompt counter, detects context file
 // modifications since the last heartbeat, reads token usage, and
 // emits a notification plus event log entry. Produces no stdout
-// output; the agent never sees this hook.
+// output in Claude mode; in Antigravity mode drains pending nudges.
 //
 // Parameters:
-//   - cmd: Cobra command (unused, heartbeat produces no output)
+//   - cmd: Cobra command for output
 //   - stdin: standard input for hook JSON
 //
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
-func Run(_ *cobra.Command, stdin *os.File) error {
+func Run(cmd *cobra.Command, stdin *os.File) error {
+	input, sessionID, paused := coreCheck.Preamble(cmd, stdin)
+
 	initialized, initErr := state.Initialized()
 	if initErr != nil {
 		logWarn.Warn(warn.StateInitializedProbe, initErr)
@@ -55,8 +56,19 @@ func Run(_ *cobra.Command, stdin *os.File) error {
 	if !initialized {
 		return nil
 	}
-	_, sessionID, paused := coreCheck.Preamble(stdin)
 	if paused {
+		return nil
+	}
+
+	if coreSession.Agy() {
+		pending := coreSession.DrainPendingAgy()
+		for _, p := range pending {
+			coreSession.AddAgyStep(p)
+		}
+	}
+	if !coreSession.AgyTurnStart(
+		hook.Heartbeat, sessionID, input.InvocationNum,
+	) {
 		return nil
 	}
 
@@ -92,9 +104,10 @@ func Run(_ *cobra.Command, stdin *os.File) error {
 	coreHeartbeat.WriteMtime(mtimeFile, currentMtime)
 
 	// Read token usage for this session.
-	info, _ := session.ReadTokenInfo(sessionID)
+	info, _ := coreSession.ReadTokenInfo(sessionID)
 	tokens := info.Tokens
-	window := session.EffectiveContextWindow(info.Model)
+	window := coreSession.EffectiveContextWindow(info.Model)
+	pct := coreSession.UsagePct(tokens, window)
 
 	// Build and send notification.
 	vars := map[string]any{
@@ -103,7 +116,6 @@ func Run(_ *cobra.Command, stdin *os.File) error {
 		heartbeat.VarContextModified: contextModified,
 	}
 	if tokens > 0 {
-		pct := tokens * stats.PercentMultiplier / window
 		vars[heartbeat.VarTokens] = tokens
 		vars[heartbeat.VarContextWindow] = window
 		vars[heartbeat.VarUsagePct] = pct
@@ -112,9 +124,8 @@ func Run(_ *cobra.Command, stdin *os.File) error {
 
 	var msg string
 	if tokens > 0 {
-		pct := tokens * stats.PercentMultiplier / window
 		msg = fmt.Sprintf(desc.Text(text.DescKeyHeartbeatNotifyTokens),
-			count, contextModified, session.FormatTokenCount(tokens), pct)
+			count, contextModified, coreSession.FormatTokenCount(tokens), pct)
 	} else {
 		msg = fmt.Sprintf(desc.Text(text.DescKeyHeartbeatNotifyPlain),
 			count, contextModified)
@@ -138,9 +149,8 @@ func Run(_ *cobra.Command, stdin *os.File) error {
 
 	var logLine string
 	if tokens > 0 {
-		pct := tokens * stats.PercentMultiplier / window
 		logLine = fmt.Sprintf(desc.Text(text.DescKeyHeartbeatLogTokens),
-			count, contextModified, session.FormatTokenCount(tokens), pct)
+			count, contextModified, coreSession.FormatTokenCount(tokens), pct)
 	} else {
 		logLine = fmt.Sprintf(desc.Text(text.DescKeyHeartbeatLogPlain),
 			count, contextModified)

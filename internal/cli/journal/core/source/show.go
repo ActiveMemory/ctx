@@ -7,6 +7,8 @@
 package source
 
 import (
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -89,9 +91,12 @@ func RunShow(
 		}
 		if len(matches) > 1 {
 			lines := srcFmt.SessionMatchLines(matches)
+			hint := matches[0].ID
+			if len(hint) > journal.SessionIDHintLen {
+				hint = hint[:journal.SessionIDHintLen]
+			}
 			writeRecall.AmbiguousSessionMatchWithHint(
-				cmd, showArgs[0], lines,
-				matches[0].ID[:journal.SessionIDHintLen],
+				cmd, showArgs[0], lines, hint,
 			)
 			return errSession.AmbiguousQuery()
 		}
@@ -127,13 +132,13 @@ func RunShow(
 			cmd, 2,
 			desc.Text(text.DescKeyLabelSectionToolUsage),
 		)
-		for name, count := range toolCounts {
+		for _, name := range slices.Sorted(maps.Keys(toolCounts)) {
 			writeRecall.ListItem(
 				cmd,
 				desc.Text(
 					text.DescKeyJournalSourceToolCountLine,
 				),
-				name, count,
+				name, toolCounts[name],
 			)
 		}
 		writeRecall.BlankLine(cmd)

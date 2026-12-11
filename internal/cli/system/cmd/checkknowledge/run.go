@@ -57,7 +57,7 @@ func RunReport(cmd *cobra.Command) error {
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	_, sessionID, ctxDir, stateDir, ok := check.FullPreamble(stdin)
+	_, sessionID, ctxDir, stateDir, ok := check.FullPreamble(cmd, stdin)
 	bailSilently := !ok
 	if bailSilently {
 		return nil

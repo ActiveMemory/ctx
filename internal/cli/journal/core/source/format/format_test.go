@@ -751,3 +751,47 @@ func TestFormatJournalEntryPart_Entrypoint(t *testing.T) {
 		t.Error("cli entrypoint should be omitted")
 	}
 }
+
+func TestSessionMatchLines_ShortIDs(t *testing.T) {
+	lines := SessionMatchLines([]*entity.Session{
+		{ID: "a", Slug: "short"},
+		{ID: "0123456789abcdef", Slug: "long"},
+	})
+	if len(lines) != 2 {
+		t.Fatalf("len(lines) = %d, want 2", len(lines))
+	}
+	if !strings.Contains(lines[0], "(a)") {
+		t.Errorf("lines[0] = %q, want the whole short ID", lines[0])
+	}
+	if !strings.Contains(lines[1], "(01234567)") {
+		t.Errorf("lines[1] = %q, want an 8-char ID prefix", lines[1])
+	}
+}
+
+func TestFormatJournalEntryPart_ToolUsageSortedByName(t *testing.T) {
+	ts := time.Date(2026, 3, 1, 8, 0, 0, 0, time.UTC)
+	s := &entity.Session{
+		ID: "tool-order-session-id", Slug: "tool-order",
+		Tool: "claude-code", Project: "proj",
+		StartTime: ts, EndTime: ts.Add(time.Minute),
+		Duration: time.Minute, TurnCount: 1,
+		Messages: []entity.Message{{
+			Role: "assistant", Timestamp: ts,
+			ToolUses: []entity.ToolUse{
+				{ID: "t1", Name: "Write"}, {ID: "t2", Name: "Bash"},
+				{ID: "t3", Name: "Read"}, {ID: "t4", Name: "Edit"},
+				{ID: "t5", Name: "Grep"}, {ID: "t6", Name: "Bash"},
+			},
+		}},
+	}
+	want := "## Tool Usage\n\n- Bash: 2\n- Edit: 1\n- Grep: 1\n" +
+		"- Read: 1\n- Write: 1\n\n"
+	// Map iteration order is random per run; render repeatedly so an
+	// unsorted range over the counts map cannot pass by chance.
+	for range 20 {
+		got := JournalEntryPart(s, s.Messages, 0, 1, 1, "b", "")
+		if !strings.Contains(got, want) {
+			t.Fatalf("tool usage not sorted by name:\n%s", got)
+		}
+	}
+}

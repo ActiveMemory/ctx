@@ -42,14 +42,13 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	files := rc.FreshnessFiles()
-	if len(files) == 0 {
-		return nil
-	}
-
-	input, _, _, tmpDir, ok := coreCheck.FullPreamble(stdin)
+	input, _, _, tmpDir, ok := coreCheck.FullPreamble(cmd, stdin)
 	bailSilently := !ok
 	if bailSilently {
+		return nil
+	}
+	files := rc.FreshnessFiles()
+	if len(files) == 0 {
 		return nil
 	}
 	throttleFile := filepath.Join(tmpDir, freshness.ThrottleID)

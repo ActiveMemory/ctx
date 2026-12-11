@@ -7,6 +7,7 @@
 package parser
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/ActiveMemory/ctx/internal/entity"
@@ -51,6 +52,10 @@ func TestMessage_Preview(t *testing.T) {
 		{"truncated", "hello world foo bar", 10, "hello worl..."},
 		{"empty", "", 10, ""},
 		{"zero maxLen", "hello", 0, "..."},
+		{"split two-byte rune", "aéb", 2, "a..."},
+		{"split three-byte rune", "ab中", 4, "ab..."},
+		{"split four-byte rune", "😀x", 3, "..."},
+		{"rune boundary", "ééé", 4, "éé..."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -144,6 +149,15 @@ func TestGetPathRelativeToHome(t *testing.T) {
 		{"home only Linux", "/home/jose", ""},
 		{"home only macOS", "/Users/jose", ""},
 		{"deep path", "/home/user/a/b/c/d", "a/b/c/d"},
+		{"trailing slash", "/Users/jose/projects/ctx/", "projects/ctx"},
+		{"double slash", "/home/jose//projects//ctx", "projects/ctx"},
+		{"dot segments", "/home/jose/./projects/x/../ctx", "projects/ctx"},
+		{"empty username", "/Users//jose/projects/ctx", "projects/ctx"},
+		{
+			"native separators",
+			filepath.FromSlash("/Users/jose/projects/ctx/"),
+			"projects/ctx",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

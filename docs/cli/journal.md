@@ -13,8 +13,8 @@ icon: lucide/history
 
 ### `ctx journal`
 
-Browse and search AI session history from Claude Code, Codex, and other
-tools.
+Browse and search AI session history from Claude Code, Codex, Antigravity, and
+other tools.
 
 ```bash
 ctx journal <subcommand>
@@ -50,6 +50,7 @@ ctx journal source --limit 5
 ctx journal source --project ctx
 ctx journal source --tool claude-code
 ctx journal source --tool codex
+ctx journal source --tool agy
 ```
 
 #### `ctx journal source --show`
@@ -140,7 +141,8 @@ parser:
 | `claude-code` | `~/.claude/projects/<project>/*.jsonl`                                    |
 | `codex`       | `$CODEX_HOME/sessions/YYYY/MM/DD/rollout-*.jsonl` (default `~/.codex/sessions`) |
 | `copilot`     | VS Code Copilot Chat `workspaceStorage/<hash>/chatSessions/*.jsonl` (Code and Code Insiders) |
-| `copilot-cli` | `~/.copilot/sessions/*.jsonl` (or `$COPILOT_HOME/sessions/`)              |
+| `copilot-cli` | `$COPILOT_HOME/{sessions,history}/*.jsonl` (default `~/.copilot`), plus `%LOCALAPPDATA%\GitHub Copilot CLI\{sessions,history}\` on Windows |
+| `agy`         | `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl` (or `$AGY_HOME/antigravity-cli/brain/`) |
 | `markdown`    | `.context/sessions/*.md` (hand-written or tool-exported Markdown)         |
 
 Codex rollouts are matched to the current project by the session's
@@ -150,6 +152,32 @@ a rollout with no real user message is skipped. The Codex `SessionEnd`
 hook runs `ctx journal import --all -y` with a 3-second cap (Codex's
 limit); because the sweep is incremental, a timeout only defers the
 import to the next sweep.
+
+Only the canonical `transcript.jsonl` of each conversation is read;
+`transcript_full.jsonl` and the `logs/chunks/` copies duplicate it, and
+the rest of the `brain/` tree (plans and other Markdown artifacts) is
+never imported.
+Antigravity transcripts are matched to the project working directory via
+`~/.gemini/antigravity-cli/history.jsonl` (its `conversationId` and
+`workspace` keys). Only conversations started from a typed prompt have a
+record there. Subagent conversations (those another conversation lists
+in its `.system_generated/subagents/`) are never imported, as with
+Claude Code subagents. `agy --print`/ACP runs and older conversations no
+longer in the file are imported only with `--all-projects`, without a
+project. User prose is read only from `USER_EXPLICIT` steps,
+with the `<USER_REQUEST>` block extracted; system notifications and
+hook-injected steps are dropped, and `PLANNER_RESPONSE` text, reasoning,
+and tool calls are parsed. Antigravity has no session-end hook: its
+`Stop` hook, which runs at the end of every turn, starts a detached
+`ctx journal import --all --yes` in the workspace, so the turn does not
+wait for it; because the sweep is incremental, each run only picks up
+new or grown transcripts.
+
+One import runs at a time: an import holds `.context/journal/.import.lock`
+from loading the import state to saving it. An import that finds the
+lock held prints a note and exits without writing; the next import picks
+up what it skipped. A lock older than 10 minutes, left behind by a
+killed import, is taken over.
 
 The `journal/` directory should be gitignored (like `sessions/`) since it
 contains raw conversation data.

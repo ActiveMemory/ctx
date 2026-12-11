@@ -30,9 +30,11 @@ const (
 const (
 	// ScanBufInit is the initial scanner buffer size (64KB).
 	ScanBufInit = 64 * 1024
-	// ScanBufMax is the maximum scanner buffer size (4MB).
-	// Copilot lines can be very large due to embedded code content.
-	ScanBufMax = 4 * 1024 * 1024
+	// ScanBufMax is the maximum scanner buffer size (128MB).
+	// Copilot lines can be very large due to embedded code content:
+	// VS Code Copilot Chat writes response patches of tens of MB. The
+	// scanner grows its buffer only as far as the longest line.
+	ScanBufMax = 128 * 1024 * 1024
 	// ScanBufMatchMax is the maximum scanner buffer for Matches
 	// checks (1MB). Smaller than full parse because only the first
 	// line is inspected.

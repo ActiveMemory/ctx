@@ -18,6 +18,14 @@
 # directories whose ctx counterpart disappeared are removed. The
 # exclusion list names skills whose body only makes sense inside
 # Claude Code (its settings files, plan files, or headless runner).
+#
+# This tree is the one every writer of a project's .agents/skills/
+# deploys (Codex and Antigravity share that directory; the Antigravity
+# plugin ships a byte copy, see sync-agy-skills.sh). Skills larger than
+# Antigravity's 24,000-byte skill-body cap allows are therefore split
+# here: a SKILL.md over SPLIT_BYTES is cut at the last `## ` heading
+# outside a code fence that keeps SKILL.md within SPLIT_BYTES, and the
+# rest moves to references/extended.md.
 
 set -euo pipefail
 
@@ -26,6 +34,10 @@ cd "$ROOT"
 
 CTX_SKILLS="internal/assets/claude/skills"
 CODEX_SKILLS="internal/assets/codex/skills"
+
+# Size above which SKILL.md is split, and the most bytes the kept head may
+# hold; the margin under the 24,000-byte cap leaves room for the pointer.
+SPLIT_BYTES=22000
 
 # Claude-only skills: operate on Claude Code-specific state.
 EXCLUDE=(
@@ -71,6 +83,41 @@ for ctx_dir in "$CTX_SKILLS"/*/; do
   if [ -d "$ctx_dir/references" ]; then
     cp -R "$ctx_dir/references" "$CODEX_SKILLS/$skill_name/references"
   fi
+
+  # Antigravity's strict validator caps a SKILL.md body at 24,000 bytes.
+  # For files over SPLIT_BYTES, split at the last `## ` heading that sits
+  # outside a code fence (a `## ` line inside a fence is template text, and
+  # cutting there leaves both halves with an open fence) and that starts
+  # within the first SPLIT_BYTES bytes. LC_ALL=C makes length() count bytes.
+  skill_file="$CODEX_SKILLS/$skill_name/SKILL.md"
+  file_size=$(wc -c < "$skill_file" | tr -d '[:space:]')
+  if [ "$file_size" -gt "$SPLIT_BYTES" ]; then
+    split_line=$(LC_ALL=C awk -v max="$SPLIT_BYTES" '
+      /^[[:space:]]*```/ { fenced = !fenced }
+      !fenced && /^## / && bytes <= max { split_line = NR }
+      { bytes += length($0) + 1 }
+      END { print split_line }' "$skill_file")
+    if [ -n "$split_line" ] && [ "$split_line" -gt 1 ]; then
+      mkdir -p "$CODEX_SKILLS/$skill_name/references"
+      extended_file="$CODEX_SKILLS/$skill_name/references/extended.md"
+
+      # Write overflow section into references/extended.md
+      sed -n "${split_line},\$p" "$skill_file" > "$extended_file"
+
+      # Write head section and extended reference pointer into SKILL.md
+      head_n=$((split_line - 1))
+      tmp_head="${skill_file}.tmp"
+      head -n "$head_n" "$skill_file" > "$tmp_head"
+      cat << 'EOF' >> "$tmp_head"
+
+## Extended Reference
+
+Read `references/extended.md` in this skill directory for the remaining specification and detailed steps.
+EOF
+      mv "$tmp_head" "$skill_file"
+    fi
+  fi
+
   synced=$((synced + 1))
 done
 

@@ -19,12 +19,18 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	cfgNudge "github.com/ActiveMemory/ctx/internal/config/nudge"
+	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/io"
 	ctxLog "github.com/ActiveMemory/ctx/internal/log/warn"
+	"github.com/ActiveMemory/ctx/internal/sanitize"
 )
 
 // PauseMarkerPath returns the path to the session pause marker file.
+// The ID comes from a flag, stdin or the environment, so it passes
+// through [sanitize.SessionID] here, the one place every pause,
+// resume and hook check builds the path. An ID with nothing left
+// maps to [cfgSession.IDUnknown], as an empty ID does elsewhere.
 //
 // Parameters:
 //   - sessionID: Session identifier
@@ -37,7 +43,11 @@ func PauseMarkerPath(sessionID string) (string, error) {
 	if dirErr != nil {
 		return "", dirErr
 	}
-	return filepath.Join(stateDir, hook.PrefixPauseMarker+sessionID), nil
+	id := sanitize.SessionID(sessionID)
+	if id == "" {
+		id = cfgSession.IDUnknown
+	}
+	return filepath.Join(stateDir, hook.PrefixPauseMarker+id), nil
 }
 
 // Paused checks if the session is paused. If paused, increments the

@@ -1,0 +1,120 @@
+{
+  "ctx": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "ctx system context-load-gate --caller agy"
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "ctx system context-load-gate --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-context-size --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-ceremony --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-persistence --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-journal --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-reminder --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-version --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-resource --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-knowledge --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-map-staleness --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-memory-drift --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-freshness --caller agy"
+      },
+      {
+        "type": "command",
+        "command": "ctx system check-skill-discovery --caller agy"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ctx system block-non-path-ctx --caller agy"
+          },
+          {
+            "type": "command",
+            "command": "ctx system qa-reminder --caller agy"
+          }
+        ]
+      },
+      {
+        "matcher": "enter_plan_mode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ctx system specs-nudge --caller agy"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ctx system post-commit --caller agy"
+          }
+        ]
+      },
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ctx system check-task-completion --caller agy"
+          }
+        ]
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "ctx system heartbeat --caller agy"
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "ctx system session-event --type end --caller agy"
+      }
+    ]
+  }
+}

@@ -229,7 +229,7 @@
 
 ### Phase 3 — MCP & Recall
 
-1. Register ctx MCP server in `~/.copilot/mcp-config.json` (respects `$COPILOT_HOME`)
+1. Register ctx MCP server in `~/.copilot/mcp-config.json` (respects `$COPILOT_HOME`). A file that holds a literal JSON `null` is treated as empty; an existing file keeps its permission bits, since it can hold tokens.
 2. Copilot CLI session parser for `ctx recall`
 3. Cross-session continuity (Copilot CLI `--resume` ↔ ctx session files)
 

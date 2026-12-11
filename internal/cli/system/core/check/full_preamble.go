@@ -9,6 +9,8 @@ package check
 import (
 	"os"
 
+	"github.com/spf13/cobra"
+
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/state"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/entity"
@@ -44,7 +46,7 @@ import (
 // intent reads as a deliberate bail rather than swallowed-error
 // suppression at every site.
 //
-//	input, _, ctxDir, stateDir, ok := check.FullPreamble(stdin)
+//	input, _, ctxDir, stateDir, ok := check.FullPreamble(cmd, stdin)
 //	bailSilently := !ok
 //	if bailSilently {
 //		return nil
@@ -59,6 +61,7 @@ import (
 // which emits provenance unconditionally and gates Initialized inline).
 //
 // Parameters:
+//   - cmd: Hook command whose --caller flag names the hook runner.
 //   - stdin: Standard input for hook JSON.
 //
 // Returns:
@@ -68,8 +71,10 @@ import (
 //   - string: Absolute state directory; always usable when ok=true.
 //   - bool: true when the caller should proceed.
 func FullPreamble(
-	stdin *os.File,
+	cmd *cobra.Command, stdin *os.File,
 ) (entity.HookInput, string, string, string, bool) {
+	input, sessionID, paused := Preamble(cmd, stdin)
+
 	initialized, initErr := state.Initialized()
 	if initErr != nil {
 		logWarn.Warn(warn.StateInitializedProbe, initErr)
@@ -79,14 +84,13 @@ func FullPreamble(
 		return entity.HookInput{}, "", "", "", false
 	}
 
-	ctxDir, ctxErr := rc.ContextDir()
-	if ctxErr != nil {
-		logWarn.Warn(warn.ContextDirResolve, ctxErr)
+	if paused {
 		return entity.HookInput{}, "", "", "", false
 	}
 
-	input, sessionID, paused := Preamble(stdin)
-	if paused {
+	ctxDir, ctxErr := rc.ContextDir()
+	if ctxErr != nil {
+		logWarn.Warn(warn.ContextDirResolve, ctxErr)
 		return entity.HookInput{}, "", "", "", false
 	}
 

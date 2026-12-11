@@ -38,7 +38,8 @@ func ShortSessionID(id string) string {
 // Emit prints the session and git provenance line to stdout.
 // When session token data is available, appends a "Context: N% free"
 // suffix so the agent sees how much context window remains at the
-// start of each prompt.
+// start of each prompt. Under Antigravity the line is queued as its
+// own injectSteps entry instead.
 //
 // Parameters:
 //   - cmd: Cobra command for output
@@ -48,6 +49,13 @@ func Emit(cmd *cobra.Command, sessionID string) {
 	branch := DefaultVal(git.CurrentBranch())
 	commit := DefaultVal(git.ShortHead())
 	contextSuffix := writeProv.ContextSuffix(ContextFreePct(sessionID))
+
+	if coreSession.Agy() {
+		coreSession.AddAgyStep(
+			writeProv.FormatLine(short, branch, commit, contextSuffix),
+		)
+		return
+	}
 
 	writeProv.Line(cmd, short, branch, commit, contextSuffix)
 }

@@ -24,7 +24,8 @@
 //   - [VarFile]: version from the VERSION
 //     file at project root.
 //   - [VarPlugin]: version from the Claude
-//     plugin manifest.
+//     plugin manifest, or from the installed
+//     Antigravity plugin's manifest.
 //   - [VarMarketplace]: version from the VS Code
 //     marketplace manifest.
 //   - [VarKeyAgeDays]: API key age in days.

@@ -59,7 +59,7 @@ Each session page includes the following sections:
 |--------------|--------------------------------------------------|
 | Metadata     | Date, time, duration, model, project, git branch |
 | Summary      | Space for your notes (editable)                  |
-| Tool Usage   | Which tools were used and how often              |
+| Tool Usage   | Each tool used and how often, sorted by name     |
 | Conversation | Full transcript with timestamps                  |
 
 ## The Workflow
@@ -134,7 +134,13 @@ ctx journal site --serve
     whose source transcript has grown** since the last import, re-rendering them
     up to the current end. Sessions whose source is unchanged are skipped, and
     hand-edited entries are detected and left untouched with a warning
-    (*your edits and enrichments are never clobbered*).
+    (*your edits and enrichments are never clobbered*). A recognized
+    transcript that cannot be parsed (for example, one with a later line
+    longer than the parser accepts) is skipped with a warning naming the
+    file, and the rest of the sweep goes on. A file whose opening lines no
+    parser can read (for example, a Claude Code transcript whose first
+    line is over 1 MB) is not recognized as a transcript and is skipped
+    without a warning.
 
     `--regenerate` is an edge-case full re-render, not the routine way to update.
     Reach for it after a render-format change or to heal a pre-self-heal

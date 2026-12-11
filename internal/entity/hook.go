@@ -8,30 +8,80 @@ package entity
 
 import "encoding/json"
 
-// HookInput represents the JSON payload that Claude Code sends to hook
-// commands via stdin.
+// HookInput represents the JSON payload that hook runners (Claude Code,
+// Codex, and Antigravity) send to hook commands via stdin.
 //
 // Fields:
-//   - SessionID: Claude Code session identifier
+//   - SessionID: Session identifier (normalized across tools)
 //   - ToolInput: Tool-specific fields from the invocation
+//   - Prompt: Raw prompt text (normalized across tools)
+//   - ToolName: Tool name from the invocation (e.g. "Bash", "run_command")
+//   - CWD: Working directory from the hook payload; for Antigravity,
+//     the agent's working directory as a plain absolute path
+//   - ConversationID: Antigravity conversation identifier
+//   - WorkspacePaths: Antigravity workspace roots as plain absolute
+//     paths, not file:// URIs
+//   - TranscriptPath: Antigravity transcript JSONL path
+//   - ModelName: Antigravity model name
+//   - LastUserInput: Antigravity user input text
+//   - ToolCall: Antigravity tool call payload
+//   - ToolError: Antigravity error string from failed tool execution
+//   - InvocationNum: Antigravity model-call index within the turn
+//     (PreInvocation/PostInvocation; omitted when zero)
+//   - HookEventName: Antigravity event that fired the hook; it selects
+//     the shape of the hook response
 //   - ToolArgs: Raw tool arguments of a GitHub Copilot CLI camelCase
 //     tool event (preToolUse, postToolUse), which sends toolArgs where
 //     Claude Code sends tool_input; session.ReadInput reads the command
 //     out of it when tool_input has none
-//   - Prompt: Raw prompt text on UserPromptSubmit events (empty for
-//     tool-triggered hooks). Lets prompt-driven hooks recognize when the
-//     current prompt is itself a ctx ceremony command.
 type HookInput struct {
-	SessionID string          `json:"session_id"`
-	ToolInput ToolInput       `json:"tool_input"`
-	ToolArgs  json.RawMessage `json:"toolArgs"`
-	Prompt    string          `json:"prompt"`
+	SessionID      string          `json:"session_id"`
+	ToolInput      ToolInput       `json:"tool_input"`
+	Prompt         string          `json:"prompt"`
+	ToolName       string          `json:"tool_name,omitempty"`
+	CWD            string          `json:"cwd,omitempty"`
+	ConversationID string          `json:"conversationId,omitempty"`
+	WorkspacePaths []string        `json:"workspacePaths,omitempty"`
+	TranscriptPath string          `json:"transcriptPath,omitempty"`
+	ModelName      string          `json:"modelName,omitempty"`
+	LastUserInput  string          `json:"lastUserInput,omitempty"`
+	ToolCall       AgyToolCall     `json:"toolCall,omitempty"`
+	ToolError      string          `json:"error,omitempty"`
+	InvocationNum  int             `json:"invocationNum,omitempty"`
+	HookEventName  string          `json:"hookEventName,omitempty"`
+	ToolArgs       json.RawMessage `json:"toolArgs"`
 }
 
-// ToolInput contains the tool-specific fields from a Claude Code hook
-// invocation. For Bash hooks, Command holds the shell command.
+// ToolInput contains the tool-specific fields from a hook invocation.
+// For shell hooks, Command holds the shell command. For file hooks,
+// FilePath holds the target path.
 type ToolInput struct {
-	Command string `json:"command"`
+	Command  string `json:"command"`
+	FilePath string `json:"file_path,omitempty"`
+}
+
+// AgyToolCall represents an Antigravity tool invocation envelope.
+//
+// Fields:
+//   - Name: Tool name (e.g. "run_command", "edit_file", "write_file")
+//   - Args: Arguments passed to the tool
+type AgyToolCall struct {
+	Name string      `json:"name"`
+	Args AgyToolArgs `json:"args"`
+}
+
+// AgyToolArgs represents arguments passed to Antigravity tools.
+//
+// Fields:
+//   - CommandLine: Shell command for run_command
+//   - Path: File path for file tools
+//   - FilePath: Alternative file path argument
+//   - Command: Alternative command argument
+type AgyToolArgs struct {
+	CommandLine string `json:"CommandLine,omitempty"`
+	Path        string `json:"Path,omitempty"`
+	FilePath    string `json:"file_path,omitempty"`
+	Command     string `json:"command,omitempty"`
 }
 
 // BlockResponse is the JSON output for blocked commands.

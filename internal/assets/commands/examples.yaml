@@ -376,6 +376,7 @@ setup:
   short: |2-
       ctx setup cursor
       ctx setup copilot --write
+      ctx setup agy --plugin --write
 
 site:
   short: '  ctx site feed'

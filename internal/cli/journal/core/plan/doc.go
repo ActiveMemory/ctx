@@ -37,11 +37,16 @@
 //  5. Assigns each part an action: ActionNew for files
 //     that do not exist, ActionLocked for entries
 //     locked in state or frontmatter, ActionRegenerate
-//     when forced by flags, or ActionSkip otherwise.
+//     when forced by flags (RegenCount) or when the
+//     source transcript changed since the last import
+//     (GrownCount; RegenCount when the same transcript
+//     shrank, a rewrite), ActionForeignEdit when a
+//     changed source meets an entry edited outside ctx,
+//     or ActionSkip otherwise.
 //
 // The result is an ImportPlan containing all FileAction
-// items, RenameOps, and counters (NewCount, LockedCount,
-// RegenCount, SkipCount).
+// items, RenameOps, and counters (NewCount, GrownCount,
+// LockedCount, RegenCount, SkipCount).
 //
 // # Connection to Other Layers
 //

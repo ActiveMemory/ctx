@@ -2453,8 +2453,8 @@ against realistic prompts.</p>
 <h3 id="ctx-steering-sync"><code>ctx steering sync</code><a class="headerlink" href="#ctx-steering-sync" title="Permanent link">&para;</a></h3>
 <p>Sync steering files to tool-native formats for tools that
 have a <strong>built-in rules primitive</strong>. Not every tool needs
-this; Claude Code and Codex use a different delivery
-mechanism (see below). For those two, <code>ctx steering sync</code>
+this; Claude Code, Codex and Antigravity use a different
+delivery mechanism (see below). For those, <code>ctx steering sync</code>
 prints an info line saying the tool consumes steering via
 <code>ctx agent</code> and exits 0, whether the tool comes from
 <code>.ctxrc</code> (<code>tool: claude</code> / <code>tool: codex</code>) or from an
@@ -2495,6 +2495,11 @@ explicit <code>--tool claude</code> / <code>--tool codex</code>.</p>
 </tr>
 <tr>
 <td>Codex</td>
+<td><em>(info line, exit 0)</em></td>
+<td>Same channels; packet arrives at <code>SessionStart</code></td>
+</tr>
+<tr>
+<td>Antigravity</td>
 <td><em>(info line, exit 0)</em></td>
 <td>Same channels; packet arrives at <code>SessionStart</code></td>
 </tr>
@@ -2541,6 +2546,14 @@ server is registered by the plugin's <code>.mcp.json</code> or by
 (<code>ctx setup codex --write</code>), and <code>ctx_steering_get</code> resolves
 <code>auto</code>/<code>manual</code> files on demand exactly as it does for
 Claude. See <a href="../../home/codex/"><code>ctx</code> for Codex</a>.</p>
+<p><strong>Antigravity</strong> (<code>tool: agy</code>) works like Codex: its tool hooks
+cannot add context, so <code>context-load-gate</code> puts the <code>ctx agent</code>
+packet, with the <code>inclusion: always</code> files and the same
+8000-token budget, in front of the context it injects at the
+start of each conversation. The <code>ctx</code> MCP server comes from the
+plugin or from <code>ctx setup agy --write</code>, and <code>ctx_steering_get</code>
+resolves <code>auto</code>/<code>manual</code> files on demand. See
+<a href="../../operations/integrations/#google-antigravity-agy">Google Antigravity</a>.</p>
 <p><strong>Verify the MCP server is registered</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>claude<span class="w"> </span>mcp<span class="w"> </span>list
 </span></code></pre></div>

@@ -25,24 +25,26 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/journal"
 	internalIo "github.com/ActiveMemory/ctx/internal/io"
+	"github.com/ActiveMemory/ctx/internal/journal/parser"
 	"github.com/ActiveMemory/ctx/internal/notify"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
 // Run executes the check-journal hook logic.
 //
-// Checks for unimported Claude Code sessions and unenriched journal
-// entries, then emits a journal reminder nudge if either is found.
-// Throttled to once per day.
+// Checks for unimported sessions (Claude Code, Antigravity, Codex,
+// Copilot Chat and Copilot CLI) and unenriched journal entries, then
+// emits a journal reminder nudge if either is found. Stays silent when
+// no session source exists. Throttled to once per day.
 //
 // Parameters:
 //   - cmd: Cobra command for output
 //   - stdin: standard input for hook JSON
 //
 // Returns:
-//   - error: Always nil (hook errors are non-fatal)
+//   - error: relay failure of the journal nudge; nil otherwise
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, _, ctxDir, tmpDir, ok := coreCheck.FullPreamble(stdin)
+	input, _, ctxDir, tmpDir, ok := coreCheck.FullPreamble(cmd, stdin)
 	bailSilently := !ok
 	if bailSilently {
 		return nil
@@ -57,22 +59,33 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 		return nil
 	}
 
-	// Bail out if journal or Claude projects directories don't exist
+	// Bail out if the journal directory or every session source is missing
 	jDir := filepath.Join(ctxDir, dir.Journal)
 	if _, statErr := os.Stat(jDir); os.IsNotExist(statErr) {
 		return nil
 	}
+	// .jsonl session trees; Antigravity is counted per transcript.
+	var sessionDirs []string
 	if _, statErr := internalIo.SafeStat(
 		claudeProjectsDir,
-	); os.IsNotExist(statErr) {
+	); !os.IsNotExist(statErr) {
+		sessionDirs = append(sessionDirs, claudeProjectsDir)
+	}
+	sessionDirs = append(sessionDirs, parser.CodexSessionDirs()...)
+	sessionDirs = append(sessionDirs, parser.CopilotSessionDirs()...)
+	sessionDirs = append(sessionDirs, parser.CopilotCLISessionDirs()...)
+	if len(sessionDirs) == 0 && len(parser.AgySessionDirs()) == 0 {
 		return nil
 	}
 
-	// Stage 1: Unimported sessions
+	// Stage 1: Unimported sessions from every source
 	newestJournal := coreJournal.NewestMtime(jDir, file.ExtMarkdown)
-	unimported := coreJournal.CountNewerFiles(
-		claudeProjectsDir, file.ExtJSONL, newestJournal,
-	)
+	unimported := coreJournal.CountNewerAgyTranscripts(newestJournal)
+	for _, sessionDir := range sessionDirs {
+		unimported += coreJournal.CountNewerFiles(
+			sessionDir, file.ExtJSONL, newestJournal,
+		)
+	}
 
 	// Stage 2: Unenriched entries
 	unenriched := coreJournal.CountUnenriched(jDir)

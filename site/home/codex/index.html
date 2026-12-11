@@ -2584,7 +2584,11 @@ Codex skills. Invoke them with a <code>$</code> prefix:</p>
 </table>
 <p>The Codex skill set is generated from the Claude Code skills
 (<code>hack/sync-codex-skills.sh</code> strips the Claude-only <code>allowed-tools:</code>
-frontmatter). Four skills are Claude Code-only and are not shipped:
+frontmatter). It also cuts any <code>SKILL.md</code> over 22,000 bytes at a <code>##</code>
+heading and moves the rest to <code>references/extended.md</code>, with a pointer
+at the end of <code>SKILL.md</code>: Antigravity reads the same <code>.agents/skills/</code>
+and caps a skill body at 24,000 bytes. Four skills are Claude Code-only
+and are not shipped:
 <code>ctx-permission-sanitize</code> (audits <code>.claude/settings.local.json</code>),
 <code>ctx-plan-import</code> (reads <code>~/.claude/plans/</code>), <code>ctx-dream</code> (headless
 <code>claude -p</code> cron), and <code>ctx-skill-create</code> (authors Claude Code skills).
@@ -2742,7 +2746,7 @@ An imported Claude manifest carries none of that.</p>
 <tr>
 <td>Hooks run twice after installing the plugin</td>
 <td>Project-local <code>.codex/hooks.json</code> and the plugin both load</td>
-<td>Pick one route: delete the project's <code>.codex/hooks.json</code> and <code>.agents/skills/</code> (keep <code>AGENTS.md</code>) when moving to the plugin</td>
+<td>Pick one route: delete the project's <code>.codex/hooks.json</code> (keep <code>AGENTS.md</code>; remove <code>.agents/skills/ctx-*</code> only if no other tool in the project uses them) when moving to the plugin</td>
 </tr>
 <tr>
 <td>Every nudge appears twice</td>

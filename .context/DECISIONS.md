@@ -64,6 +64,20 @@ For significant decisions:
 
 -->
 
+## [2026-12-08-211530] One Antigravity response per hook run, written at exit
+
+**Status**: Accepted
+
+**Context**: Antigravity parses one JSON object per hook run, and on PreToolUse any object is a decision. Hand-placed deferred emitters and a written-once flag let PreToolUse hooks print {} (a deny) or allow (auto-approve).
+
+**Decision**: One Antigravity response per hook run, written at exit
+
+**Rationale**: The payload hookEventName selects the response shape, so the response table cannot drift from hooks.json. Empty stdout is no opinion. A deny cannot wait, so it is written even after a failed run; steps can wait for the next PreInvocation or PostInvocation.
+
+**Consequence**: Hooks only record steps or a deny, and a RunE wrapper on ctx system writes the one response when the command returns. A missing hookEventName, an event without injectSteps, or a failed run queues the steps. A new event needs only an InjectEvents entry. write/setup imports nothing under internal/cli.
+
+---
+
 ## [2026-11-30-221058] OpenCode 2 plugin keeps the context pointer in a session instruction entry written on the first prompt, with no compaction hook and no session.created subscription
 
 **Status**: Accepted
@@ -89,6 +103,20 @@ For significant decisions:
 **Rationale**: Detecting the major at setup time (CTX_OPENCODE_MAJOR override, then opencode --version, then the OpenCode 2 plugin an earlier run deployed in the project, then OpenCode 1) keeps every 1.x install working and makes the choice visible in setup output. Both plugins deploy to the same .opencode/plugins/ctx.ts so re-running setup migrates in place.
 
 **Consequence**: Two embedded plugin sources and two typecheck gates to maintain until OpenCode 1 support is dropped. The MCP entry stays in the legacy mcp.ctx shape for both: OpenCode 1 before 1.18.24 rejects any config that contains OpenCode 2's mcp.servers container, and the two share one global file. A ctx entry already present in that container is removed, not synced: newer OpenCode 1 logs a conflict for the pair on every load. Spec: specs/opencode-v2-compat.md.
+
+---
+
+## [2026-11-07-032121] Antigravity integration uses dual-route delivery (internal/assets/agy plugin + ctx setup agy deployer)
+
+**Status**: Accepted
+
+**Context**: Google Antigravity (agy CLI and Antigravity IDE) supports both global native plugins (plugin.json, hooks.json, mcp_config.json, rules/AGENTS.md, skills/) and workspace-local customization (.agents/hooks.json, .agents/skills/, AGENTS.md).
+
+**Decision**: Antigravity integration uses dual-route delivery (internal/assets/agy plugin + ctx setup agy deployer)
+
+**Rationale**: Shipping an embedded plugin in internal/assets/agy plus a project-local ctx setup agy deployer mirrors the Claude Code dual-route architecture while respecting Antigravity's 6 hook events (SessionStart once per conversation; PreInvocation and PostInvocation once per model call; PreToolUse and PostToolUse per tool call; Stop once per turn, used only to start the journal import, since there is no session-end event), hooks that run in the hooks.json directory and anchor to the project (the parent of .agents/ for project-local hooks; otherwise the payload's cwd, then each workspacePaths entry), pending nudge queue for tool hooks, and 24,000-byte skill body limit.
+
+**Consequence**: Every Antigravity hook command passes --caller agy (the only switch into Antigravity mode), so ctx system hooks read Antigravity stdin payloads and emit Antigravity JSON protocol responses, and ctx journal import parses Antigravity brain transcript.jsonl sessions. The plugin ships no rules/ (ctx instructions stay per project in AGENTS.md), shares the Codex skill tree (hack/sync-codex-skills.sh moves the rest of any SKILL.md over 22,000 bytes to references/extended.md), and is installed from the binary by ctx setup agy --plugin --write.
 
 ---
 

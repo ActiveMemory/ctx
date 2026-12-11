@@ -7,21 +7,19 @@
 package blocknonpathctx
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
+	coreCheck "github.com/ActiveMemory/ctx/internal/cli/system/core/check"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/message"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/regex"
 	"github.com/ActiveMemory/ctx/internal/config/token"
-	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/notify"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
@@ -40,7 +38,7 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input := coreSession.ReadInput(stdin)
+	input := coreCheck.ReadInput(cmd, stdin)
 	command := input.ToolInput.Command
 
 	if command == "" {
@@ -76,21 +74,13 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	if reason != "" {
 		reason += token.NewlineLF + token.NewlineLF +
 			desc.Text(text.DescKeyBlockConstitutionSuffix)
-		var resp any = entity.BlockResponse{
-			Decision: hook.DecisionBlock, Reason: reason,
-		}
 		// toolArgs marks a GitHub Copilot CLI tool event, which reads
 		// its own keys.
 		if len(input.ToolArgs) > 0 {
-			resp = entity.PermissionResponse{
-				Decision: hook.DecisionDeny, Reason: reason,
-			}
+			writeSetup.Deny(cmd, reason)
+		} else {
+			writeSetup.Block(cmd, reason)
 		}
-		data, marshalErr := json.Marshal(resp)
-		if marshalErr != nil {
-			return marshalErr
-		}
-		writeSetup.BlockResponse(cmd, string(data))
 		blockRef := notify.NewTemplateRef(hook.BlockNonPathCtx, variant, nil)
 		return nudge.Relay(fmt.Sprintf(desc.Text(text.DescKeyRelayPrefixFormat),
 			hook.BlockNonPathCtx, desc.Text(text.DescKeyBlockNonPathRelayMessage)),

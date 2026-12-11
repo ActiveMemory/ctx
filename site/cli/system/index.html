@@ -2247,6 +2247,10 @@ counterparts to the <code>ctx hook pause</code> / <code>ctx hook resume</code> c
 <h4 id="ctx-system-session-event"><code>ctx system session-event</code><a class="headerlink" href="#ctx-system-session-event" title="Permanent link">&para;</a></h4>
 <p>Records a session lifecycle event (start or end) to the event log.
 Called by editor integrations when a workspace is opened or closed.</p>
+<p>With <code>--caller agy</code> it records nothing. Antigravity runs
+<code>session-event --type end</code> on <code>Stop</code>, once per turn, because it has no
+session-end event; the command starts a detached
+<code>ctx journal import --all --yes</code> in the workspace and prints nothing.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>session-event<span class="w"> </span>--type<span class="w"> </span>start<span class="w"> </span>--caller<span class="w"> </span>vscode
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ctx<span class="w"> </span>system<span class="w"> </span>session-event<span class="w"> </span>--type<span class="w"> </span>end<span class="w"> </span>--caller<span class="w"> </span>vscode
 </span></code></pre></div>
@@ -2289,10 +2293,14 @@ registers them differs.</p>
 <code>qa-reminder</code>, <code>specs-nudge</code>.</p>
 <p>PostToolUse hooks: <code>post-commit</code>, <code>check-task-completion</code>.</p>
 <p>See <a href="../../operations/integrations/#plugin-hooks">AI Tools</a> for the
-Claude Code manifest and
+Claude Code manifest,
 <a href="../../operations/integrations/#codex-hooks">OpenAI Codex</a> for the Codex
 manifest (same handlers; <code>SessionStart</code> carries <code>ctx agent</code>, the
-planning matcher is <code>update_plan</code>, file edits match <code>apply_patch</code>).</p>
+planning matcher is <code>update_plan</code>, file edits match <code>apply_patch</code>), and
+<a href="../../operations/integrations/#google-antigravity-agy">Google Antigravity</a>
+for the Antigravity hooks (the prompt checks run on <code>PreInvocation</code>,
+<code>heartbeat</code> on <code>PostInvocation</code>, the planning matcher is
+<code>enter_plan_mode</code>).</p>
 
 
 

@@ -81,6 +81,8 @@ type FileAction struct {
 //   - NewCount: Files that will be created
 //   - RegenCount: Files that will be regenerated on explicit request
 //     (--regenerate, --discard-frontmatter, or single-session import)
+//     or because their source transcript shrank (a rewrite: the
+//     re-render drops content the entry holds)
 //   - GrownCount: Files re-rendered because their source transcript
 //     grew. Counted separately from RegenCount so a routine
 //     growth-aware sweep does not trip the regenerate confirmation
@@ -106,12 +108,13 @@ type ImportPlan struct {
 }
 
 // SourceObservation records a session's source-transcript stats as
-// observed at plan time.
+// stat'd just before the transcript was parsed (at plan time for a
+// session no parser stamped).
 //
 // Fields:
-//   - SourceFile: Absolute path to the transcript planned from
-//   - Mtime: Unix mtime (seconds) of the transcript at plan time
-//   - Size: Byte size of the transcript at plan time
+//   - SourceFile: Absolute path to the transcript parsed
+//   - Mtime: Unix mtime (seconds) of the transcript
+//   - Size: Byte size of the transcript
 type SourceObservation struct {
 	SourceFile string
 	Mtime      int64

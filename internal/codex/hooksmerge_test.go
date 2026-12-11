@@ -161,6 +161,27 @@ func TestMergeHooks_TakesEmbeddedDescriptionWhenMissing(t *testing.T) {
 	}
 }
 
+// TestMergeHooks_NullDocument covers a hooks.json that holds a
+// literal JSON null: it is merged like an empty object instead of
+// panicking on a nil map.
+func TestMergeHooks_NullDocument(t *testing.T) {
+	embedded := embeddedHooks(t)
+	want, wantOutcome, wantErr := MergeHooks([]byte(`{}`), embedded)
+	if wantErr != nil {
+		t.Fatal(wantErr)
+	}
+	for _, in := range []string{"null", " null\n"} {
+		got, outcome, err := MergeHooks([]byte(in), embedded)
+		if err != nil {
+			t.Fatalf("MergeHooks(%q): %v", in, err)
+		}
+		if outcome != wantOutcome || !bytes.Equal(got, want) {
+			t.Fatalf("MergeHooks(%q) = %v; want %v, the {} result",
+				in, outcome, wantOutcome)
+		}
+	}
+}
+
 func TestMergeHooks_InvalidJSON(t *testing.T) {
 	embedded := embeddedHooks(t)
 	for _, in := range []string{"{not json", `{"hooks": []}`, `{"hooks": {"PreToolUse": {}}}`} {

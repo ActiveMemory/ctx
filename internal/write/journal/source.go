@@ -210,6 +210,21 @@ func Aborted(cmd *cobra.Command) {
 	cmd.Println(desc.Text(text.DescKeyWriteJournalSourceAborted))
 }
 
+// ImportLocked prints that an import was skipped because another
+// import holds the journal lock.
+//
+// Parameters:
+//   - cmd: Cobra command for output. Nil is a no-op.
+//   - lockPath: path of the held lock file.
+func ImportLocked(cmd *cobra.Command, lockPath string) {
+	if cmd == nil {
+		return
+	}
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteJournalImportLocked), lockPath,
+	))
+}
+
 // ConfirmPrompt prints the [y/N] confirmation prompt.
 //
 // Parameters:

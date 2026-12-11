@@ -1,0 +1,5 @@
+Your ctx binary is v{{.BinaryVersion}} but the installed Antigravity plugin is v{{.PluginVersion}}.
+
+Put them on the same version:
+  - Plugin older: run ctx setup agy --plugin --write
+  - Binary older: go install github.com/ActiveMemory/ctx/cmd/ctx@latest

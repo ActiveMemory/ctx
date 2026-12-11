@@ -2298,8 +2298,8 @@
 
 <p><img alt="ctx" src="../../images/ctx-banner.png" /></p>
 <h3 id="ctx-journal"><code>ctx journal</code><a class="headerlink" href="#ctx-journal" title="Permanent link">&para;</a></h3>
-<p>Browse and search AI session history from Claude Code, Codex, and other
-tools.</p>
+<p>Browse and search AI session history from Claude Code, Codex, Antigravity, and
+other tools.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>&lt;subcommand&gt;
 </span></code></pre></div>
 <h4 id="ctx-journal-source"><code>ctx journal source</code><a class="headerlink" href="#ctx-journal-source" title="Permanent link">&para;</a></h4>
@@ -2356,6 +2356,7 @@ start time, duration, turn count, and token usage.</p>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--project<span class="w"> </span>ctx
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--tool<span class="w"> </span>claude-code
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--tool<span class="w"> </span>codex
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--tool<span class="w"> </span>agy
 </span></code></pre></div>
 <h4 id="ctx-journal-source-show"><code>ctx journal source --show</code><a class="headerlink" href="#ctx-journal-source-show" title="Permanent link">&para;</a></h4>
 <p>Show details of a specific session.</p>
@@ -2484,7 +2485,11 @@ parser:</p>
 </tr>
 <tr>
 <td><code>copilot-cli</code></td>
-<td><code>~/.copilot/sessions/*.jsonl</code> (or <code>$COPILOT_HOME/sessions/</code>)</td>
+<td><code>$COPILOT_HOME/{sessions,history}/*.jsonl</code> (default <code>~/.copilot</code>), plus <code>%LOCALAPPDATA%\GitHub Copilot CLI\{sessions,history}\</code> on Windows</td>
+</tr>
+<tr>
+<td><code>agy</code></td>
+<td><code>~/.gemini/antigravity-cli/brain/&lt;id&gt;/.system_generated/logs/transcript.jsonl</code> (or <code>$AGY_HOME/antigravity-cli/brain/</code>)</td>
 </tr>
 <tr>
 <td><code>markdown</code></td>
@@ -2499,6 +2504,30 @@ a rollout with no real user message is skipped. The Codex <code>SessionEnd</code
 hook runs <code>ctx journal import --all -y</code> with a 3-second cap (Codex's
 limit); because the sweep is incremental, a timeout only defers the
 import to the next sweep.</p>
+<p>Only the canonical <code>transcript.jsonl</code> of each conversation is read;
+<code>transcript_full.jsonl</code> and the <code>logs/chunks/</code> copies duplicate it, and
+the rest of the <code>brain/</code> tree (plans and other Markdown artifacts) is
+never imported.
+Antigravity transcripts are matched to the project working directory via
+<code>~/.gemini/antigravity-cli/history.jsonl</code> (its <code>conversationId</code> and
+<code>workspace</code> keys). Only conversations started from a typed prompt have a
+record there. Subagent conversations (those another conversation lists
+in its <code>.system_generated/subagents/</code>) are never imported, as with
+Claude Code subagents. <code>agy --print</code>/ACP runs and older conversations no
+longer in the file are imported only with <code>--all-projects</code>, without a
+project. User prose is read only from <code>USER_EXPLICIT</code> steps,
+with the <code>&lt;USER_REQUEST&gt;</code> block extracted; system notifications and
+hook-injected steps are dropped, and <code>PLANNER_RESPONSE</code> text, reasoning,
+and tool calls are parsed. Antigravity has no session-end hook: its
+<code>Stop</code> hook, which runs at the end of every turn, starts a detached
+<code>ctx journal import --all --yes</code> in the workspace, so the turn does not
+wait for it; because the sweep is incremental, each run only picks up
+new or grown transcripts.</p>
+<p>One import runs at a time: an import holds <code>.context/journal/.import.lock</code>
+from loading the import state to saving it. An import that finds the
+lock held prints a note and exits without writing; the next import picks
+up what it skipped. A lock older than 10 minutes, left behind by a
+killed import, is taken over.</p>
 <p>The <code>journal/</code> directory should be gitignored (like <code>sessions/</code>) since it
 contains raw conversation data.</p>
 <p><strong>Example</strong>:</p>

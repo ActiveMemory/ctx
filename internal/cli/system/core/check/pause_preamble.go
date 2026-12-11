@@ -11,7 +11,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/state"
 	cFlag "github.com/ActiveMemory/ctx/internal/config/flag"
 	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
@@ -52,7 +51,7 @@ func PausePreamble(cmd *cobra.Command, stdin *os.File) (string, bool) {
 
 	sessionID, _ := cmd.Flags().GetString(cFlag.SessionID)
 	if sessionID == "" {
-		input := coreSession.ReadInput(stdin)
+		input := ReadInput(cmd, stdin)
 		sessionID = input.SessionID
 	}
 	if sessionID == "" {

@@ -109,7 +109,23 @@ func Run(cmd *cobra.Command, args []string, opts entity.ImportOpts) error {
 		return errFs.Mkdir(dir.Journal, mkErr)
 	}
 
-	// 5. Load state + build index.
+	// 5. Take the import lock, load state + build index. Hooks can
+	// start an import while another runs; saving a state loaded
+	// before the other import saved would put stale render hashes
+	// back and strand the entries it re-rendered as hand-edited.
+	lockPath := filepath.Join(journalDir, journal.FileLock)
+	locked, lockErr := ctxIo.SafeTryLockStale(
+		lockPath, fs.PermSecret, journal.LockStaleAge,
+	)
+	if lockErr != nil {
+		return errFs.FileWrite(lockPath, lockErr)
+	}
+	if !locked {
+		writeRecall.ImportLocked(cmd, lockPath)
+		return nil
+	}
+	defer func() { _ = ctxIo.SafeUnlock(lockPath) }()
+
 	jState, loadErr := state.Load(journalDir)
 	if loadErr != nil {
 		return errJournal.LoadState(loadErr)

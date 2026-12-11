@@ -25,7 +25,8 @@ import (
 // ~/.copilot/mcp-config.json (or $COPILOT_HOME/mcp-config.json).
 //
 // Merge-safe: reads existing config, adds ctx server, writes back.
-// Skips if ctx server is already registered.
+// Skips if ctx server is already registered. An existing file keeps
+// its permission bits, since it can hold tokens.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
@@ -53,6 +54,10 @@ func ensureMCPConfig(cmd *cobra.Command) error {
 		if jErr := json.Unmarshal(data, &existing); jErr != nil {
 			return jErr
 		}
+	}
+	if existing == nil {
+		// The file held a literal JSON null.
+		existing = make(map[string]interface{})
 	}
 
 	// Get or create mcpServers map
@@ -88,7 +93,7 @@ func ensureMCPConfig(cmd *cobra.Command) error {
 	data = append(data, token.NewlineLF...)
 
 	writeFileErr := io.SafeWriteFileAtomic(
-		target, data, fs.PermFile,
+		target, data, io.ExistingPerm(target, fs.PermFile),
 	)
 	if writeFileErr != nil {
 		return writeFileErr

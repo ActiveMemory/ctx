@@ -39,7 +39,7 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, _, ctxDir, stateDir, ok := coreCheck.FullPreamble(stdin)
+	input, _, ctxDir, stateDir, ok := coreCheck.FullPreamble(cmd, stdin)
 	bailSilently := !ok
 	if bailSilently {
 		return nil

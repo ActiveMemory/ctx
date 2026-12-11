@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	cfgSan "github.com/ActiveMemory/ctx/internal/config/sanitize"
 )
 
 func TestContentEscapesEntryHeaders(t *testing.T) {
@@ -169,6 +171,45 @@ func TestSessionIDReplacesUnsafe(t *testing.T) {
 	got := SessionID("session with spaces!@#$")
 	if strings.ContainsAny(got, " !@#$") {
 		t.Errorf("got %q, contains unsafe chars", got)
+	}
+}
+
+func TestSessionIDKeepsTraversalResult(t *testing.T) {
+	if got := SessionID("../../etc/passwd"); got != "etcpasswd" {
+		t.Errorf("got %q, want %q", got, "etcpasswd")
+	}
+}
+
+// TestSessionIDTrimsAfterTruncate pins that the trim runs on the
+// truncated string: a hyphen-led ID over the limit keeps its hyphen
+// through the cut and loses it after, so the result is one byte short.
+func TestSessionIDTrimsAfterTruncate(t *testing.T) {
+	in := "-" + strings.Repeat("a", cfgSan.MaxSessionIDLen)
+	want := strings.Repeat("a", cfgSan.MaxSessionIDLen-1)
+	if got := SessionID(in); got != want {
+		t.Errorf("got %d bytes, want %d", len(got), len(want))
+	}
+}
+
+// TestSessionIDNoDotDotIdempotent pins the two properties hook and
+// pause keys rely on: the output never holds "..", and sanitizing
+// it again changes nothing.
+func TestSessionIDNoDotDotIdempotent(t *testing.T) {
+	inputs := []string{
+		"./.",
+		"a./.b",
+		`.\.`,
+		"..././/..",
+		strings.Repeat("a", cfgSan.MaxSessionIDLen-1) + "-b",
+	}
+	for _, in := range inputs {
+		got := SessionID(in)
+		if strings.Contains(got, cfgSan.DotDot) {
+			t.Errorf("SessionID(%q) = %q, contains ..", in, got)
+		}
+		if again := SessionID(got); again != got {
+			t.Errorf("SessionID(%q) = %q, then %q", in, got, again)
+		}
 	}
 }
 

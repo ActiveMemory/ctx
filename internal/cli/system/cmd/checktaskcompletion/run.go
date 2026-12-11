@@ -18,7 +18,6 @@ import (
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/counter"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/message"
 	coreNudge "github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/nudge"
@@ -40,13 +39,16 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
+	input, sessionID, _, stateDir, ok := coreCheck.FullPreamble(cmd, stdin)
 	interval := rc.TaskNudgeInterval()
 	if interval <= 0 {
 		return nil
 	}
-	input, sessionID, _, stateDir, ok := coreCheck.FullPreamble(stdin)
 	bailSilently := !ok
 	if bailSilently {
+		return nil
+	}
+	if input.ToolError != "" {
 		return nil
 	}
 	counterPath := filepath.Join(stateDir, nudge.PrefixTask+sessionID)
@@ -68,9 +70,7 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	if msg == "" {
 		return nil
 	}
-	writeSetup.Context(
-		cmd, coreSession.FormatContext(hook.EventPostToolUse, msg),
-	)
+	writeSetup.Context(cmd, hook.EventPostToolUse, msg)
 
 	nudgeMsg := desc.Text(text.DescKeyCheckTaskCompletionNudgeMessage)
 	ref := notify.NewTemplateRef(

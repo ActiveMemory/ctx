@@ -58,8 +58,11 @@ func (p *ClaudeCode) Matches(path string) bool {
 		return false
 	}
 
-	// Peek at the first few lines to detect the Claude Code format
-	f, openErr := ctxIo.SafeOpenUserFile(path)
+	// Peek at the first few lines to detect the Claude Code format,
+	// with ParseFile's line limit: an early long line (a pasted
+	// image) must not hide a transcript ParseFile can read. A failed
+	// peek stays silent: every file is probed by every parser.
+	f, scanner, openErr := openScanner(path, parser.BufMaxSize)
 	if openErr != nil {
 		return false
 	}
@@ -69,7 +72,6 @@ func (p *ClaudeCode) Matches(path string) bool {
 		}
 	}()
 
-	scanner := bufio.NewScanner(f)
 	// Check the first N lines for Claude Code message structure
 	// (early lines can be file-history-snapshot which should be skipped)
 	for i := 0; i < parser.LinesToPeek && scanner.Scan(); i++ {

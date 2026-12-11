@@ -250,8 +250,9 @@ func BillingTokenWarn() int {
 // ContextWindow returns the configured context window size in tokens.
 //
 // Returns 200000 (default). For Claude Code users this value is a no-op:
-// the system hook auto-detects 200k vs 1M from ~/.claude/settings.json.
-// Only useful as a manual override for non-Claude AI tools.
+// the system hook auto-detects 200k vs 1M from the session model or
+// ~/.claude/settings.json. Gemini models in Antigravity are detected too
+// (1,048,576). Only useful as a manual override for other AI tools.
 //
 // Returns:
 //   - int: Context window size in tokens
