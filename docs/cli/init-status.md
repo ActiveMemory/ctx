@@ -182,9 +182,14 @@ their full body. Entries that don't fit get title-only summaries in an
 The Constitution section copies only checkbox items (`- [ ]` and
 `- [x]`). Prose in `CONSTITUTION.md` outside them is not copied into
 the packet; agents reach it through "Read These Files", which lists
-`CONSTITUTION.md` first. A wrapped rule's continuation lines must be
-indented deeper than its dash; a blank or less-indented line ends
-the rule. Rules inside an HTML comment (`<!-- ... -->`) are skipped.
+`CONSTITUTION.md` first. A wrapped rule keeps its continuation
+lines, indented or not. A blank line ends the rule, and so does a
+line that is not indented deeper than the rule's dash and starts a
+new block: a heading, a block quote, a list item (`-`, `*`, `+` or
+`1.`), a code fence, a thematic break or an HTML tag. Rules inside
+an HTML comment (`<!-- ... -->`) are skipped. The scan works line
+by line and does not track code fences: a checkbox line inside a
+fenced block is read as a rule.
 
 **Example**:
 

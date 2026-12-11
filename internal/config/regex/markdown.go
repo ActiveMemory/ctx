@@ -27,6 +27,15 @@ var TurnHeader = regexp.MustCompile(
 // ListStart matches lines that begin an ordered or unordered list item.
 var ListStart = regexp.MustCompile(`^(\d+\.|[-*]) `)
 
+// BlockStart matches a trimmed line that opens a new Markdown block, so
+// it cannot be a lazy continuation of the paragraph before it: an ATX
+// heading, a block quote, a bullet item, an ordered item numbered 1 (in
+// CommonMark no other number interrupts a paragraph), a code fence, a
+// thematic break, or a line that starts with "<" (HTML).
+var BlockStart = regexp.MustCompile(
+	"^(?:#{1,6}(?:\\s|$)|>|[-*+](?:\\s|$)|1[.)](?:\\s|$)" +
+		"|`{3,}|~{3,}|(?:[-*_]\\s*){3,}$|<)")
+
 // MarkdownLink matches Markdown links with relative .md targets.
 var MarkdownLink = regexp.MustCompile(`\[([^]]+)]\([^)]*\.md[^)]*\)`)
 

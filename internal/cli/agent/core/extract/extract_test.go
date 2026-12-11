@@ -86,6 +86,93 @@ func TestCheckboxItems(t *testing.T) {
 	}
 }
 
+// TestCheckboxItems_Continuation pins where a wrapped rule ends. A
+// lazy continuation line (no deeper than the dash, not opening a new
+// block) belongs to the rule, as CommonMark and GitHub render it:
+// cutting it can reverse the rule's meaning.
+func TestCheckboxItems_Continuation(t *testing.T) {
+	const fence = "```"
+	tests := []struct {
+		name    string
+		content string
+		want    []string
+	}{
+		{
+			"unindented lazy line",
+			"- [ ] It is fine to force-push feature branches, but never\n" +
+				"force-push main.\n",
+			[]string{"It is fine to force-push feature branches, " +
+				"but never force-push main."},
+		},
+		{
+			"nested rule continued at its dash column",
+			"- [ ] Parent\n  - [ ] Nested rule wraps\n  onto here\n",
+			[]string{"Parent", "Nested rule wraps onto here"},
+		},
+		{
+			"lazy line left of a nested dash",
+			"  - [ ] Nested rule wraps\nonto column zero\n",
+			[]string{"Nested rule wraps onto column zero"},
+		},
+		{
+			"lazy lines until a blank line",
+			"- [ ] One\ntwo\nthree\n\nfour\n",
+			[]string{"One two three"},
+		},
+		{
+			"emphasis is not a bullet",
+			"- [ ] Never push\n**directly** to main\n*ever*\n",
+			[]string{"Never push **directly** to main *ever*"},
+		},
+		{
+			"only an item numbered 1 interrupts",
+			"- [ ] The retry limit is\n3. Do not raise it.\n",
+			[]string{"The retry limit is 3. Do not raise it."},
+		},
+		{"heading ends", "- [ ] Rule\n## Next\ntext\n", []string{"Rule"}},
+		{"bare hashes end", "- [ ] Rule\n#\ntext\n", []string{"Rule"}},
+		{
+			"hashtag continues",
+			"- [ ] Tag it\n#security always\n",
+			[]string{"Tag it #security always"},
+		},
+		{"quote ends", "- [ ] Rule\n> quoted\n", []string{"Rule"}},
+		{"dash bullet ends", "- [ ] Rule\n- bullet\n  more\n", []string{"Rule"}},
+		{"star bullet ends", "- [ ] Rule\n* bullet\n", []string{"Rule"}},
+		{"plus bullet ends", "- [ ] Rule\n+ bullet\n", []string{"Rule"}},
+		{"ordered 1. ends", "- [ ] Rule\n1. step\n", []string{"Rule"}},
+		{"ordered 1) ends", "- [ ] Rule\n1) step\n", []string{"Rule"}},
+		{
+			"backtick fence ends",
+			"- [ ] Rule\n" + fence + "sh\necho\n" + fence + "\n",
+			[]string{"Rule"},
+		},
+		{"tilde fence ends", "- [ ] Rule\n~~~\ncode\n~~~\n", []string{"Rule"}},
+		{"thematic break ends", "- [ ] Rule\n---\ntext\n", []string{"Rule"}},
+		{"spaced break ends", "- [ ] Rule\n* * *\ntext\n", []string{"Rule"}},
+		{"HTML ends", "- [ ] Rule\n<div>\ntext\n</div>\n", []string{"Rule"}},
+		{
+			"deeper block starts still continue",
+			"- [ ] Rule\n  - detail\n  > note\n",
+			[]string{"Rule - detail > note"},
+		},
+		{
+			// Known limit of the line scan: fences are not tracked.
+			"checkbox inside a fence is read as a rule",
+			fence + "\n- [ ] Example\n" + fence + "\n",
+			[]string{"Example"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := CheckboxItems(tt.content)
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("CheckboxItems() = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestConstitutionRules(t *testing.T) {
 	ctx := &entity.Context{Files: []entity.FileInfo{{
 		Name:    cfgCtx.Constitution,
