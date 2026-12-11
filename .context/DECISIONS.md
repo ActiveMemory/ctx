@@ -64,6 +64,20 @@ For significant decisions:
 
 -->
 
+## [2026-12-09-082650] VS Code @ctx runs the shipped ctx skills through the chat model, and every ctx call it makes is checked against the real CLI
+
+**Status**: Accepted
+
+**Context**: The @ctx participant on main exposed only CLI wrappers, and each of them failed: every call passed the removed --no-color flag. PR #128 added the workflow layer (issue #127) as TypeScript re-implementations of skills, against file formats ctx no longer uses, and dispatched a dozen commands to ctx subcommands that do not exist. Nothing tested what the extension runs against the CLI.
+
+**Decision**: VS Code @ctx runs the shipped ctx skills through the chat model, and every ctx call it makes is checked against the real CLI
+
+**Rationale**: The skill-backed commands send the canonical ctx-<name> SKILL.md, bundled at build time, to the chat model with live read-only ctx output, earlier turns of the same skill and #file attachments, so the skills ctx ships stay the single source of each workflow and a renamed or deleted skill fails the build. Every ctx argv the extension produces is recorded in editors/vscode/src/ctx-cli-surface.json and parsed against the real command tree by internal/bootstrap/vscode_surface_test.go, so a CLI rename fails the Go job and an unreviewed argv change fails vitest. A ctx runs only if it is a dev build or at least the extension's version, which hack/release.sh stamps from the same VERSION as the CLI release.
+
+**Consequence**: The model cannot run commands or read the workspace: skill output is a proposal the user applies, and skills that must explore the repository stay with agent integrations. A command change means refreshing the snapshot and re-running the Go test. The auto-download fails, naming the release, until the release of the extension's version is published. Each choice and its rationale: the Decisions table in specs/vscode-skill-backed-participant.md.
+
+---
+
 ## [2026-11-30-221058] OpenCode 2 plugin keeps the context pointer in a session instruction entry written on the first prompt, with no compaction hook and no session.created subscription
 
 **Status**: Accepted
