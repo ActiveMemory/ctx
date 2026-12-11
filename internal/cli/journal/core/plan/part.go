@@ -10,9 +10,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/ActiveMemory/ctx/internal/assets/tpl"
+	"github.com/ActiveMemory/ctx/internal/cli/journal/core/index"
 	"github.com/ActiveMemory/ctx/internal/config/file"
+	"github.com/ActiveMemory/ctx/internal/config/token"
 	"github.com/ActiveMemory/ctx/internal/io"
 )
 
@@ -65,4 +68,26 @@ func heldByOtherFile(
 		}
 	}
 	return false
+}
+
+// heldByOtherSession reports whether the entry at path belongs to
+// another session: its frontmatter names a session ID that is not
+// sessionID. An entry without a session ID (a legacy export) is not
+// held, so the session that maps to its name still adopts it. The
+// frontmatter reader trims quote characters from the value, so
+// sessionID is compared without them.
+//
+// Parameters:
+//   - path: absolute path to the entry file
+//   - sessionID: ID of the session being planned
+//
+// Returns:
+//   - bool: true if the entry names another session
+func heldByOtherSession(path, sessionID string) bool {
+	data, readErr := io.SafeReadUserFile(filepath.Clean(path))
+	if readErr != nil {
+		return false
+	}
+	held := index.ExtractSessionID(string(data))
+	return held != "" && held != strings.Trim(sessionID, token.Quotes)
 }

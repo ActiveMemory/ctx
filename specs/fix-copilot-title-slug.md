@@ -152,9 +152,31 @@ messages that enrichment titles and the user resumes later.
 
    Otherwise the entry keeps its old name, and its parts are judged
    and written there. A session that has no entry yet is skipped
-   (`ActionSkip`, reported as `exists`) when a session planned earlier
-   in the same import takes its name; its source is not recorded, so a
-   later import plans it again.
+   (`ActionSkip`, reported as `exists`) when another session takes its
+   name; its source is not recorded, so a later import plans it again.
+   Another session takes the name in two ways:
+   - A session planned earlier in the same import maps to it.
+   - The entry under that name was written in an earlier import and
+     names another session in its frontmatter (`heldByOtherSession`).
+     Without this check the session took that entry for its own: the
+     first import skipped it as existing and recorded its source, and
+     once its transcript grew, the next import re-rendered the entry,
+     leaving the other session's frontmatter over this session's body.
+     A forced import (`--regenerate`, a single session by ID) replaced
+     the body at once. The same holds on main for two sessions that
+     share their first 8 ID characters; item 1 adds the sessions whose
+     names differ only in replaced characters.
+
+   The check reads the entry's own `session_id`, not the session
+   index. The index keys an entry that has no `session_id` (a legacy
+   export) by the last 8 characters of its file name, which is not the
+   ID of a session whose ID is shorter than 8 characters or holds a
+   replaced character, so a reverse lookup would take that session's
+   own legacy entry for another session's and never adopt it. An entry
+   without a `session_id` is adopted as before. The frontmatter reader
+   (`index.ExtractFrontmatterField`) trims quote characters from the
+   value, so the session's ID is compared without them: a session
+   whose ID starts or ends with `"` or `'` still gets its own entry.
 
 ### Renamed files on re-import
 
@@ -250,10 +272,30 @@ item 6 lets a case-only rename through:
     session without an entry, the rename is dropped; planned before
     it, the rename stays, and the other session is skipped without a
     recorded source.
+  - `TestHeldByOtherSession`: only an entry whose frontmatter names
+    another session ID is held; a missing file, an entry without
+    frontmatter or without a `session_id`, the session's own ID, and
+    its own ID in quote characters are not.
+  - `TestImport_NameHeldByEarlierImport`: a session without an entry
+    whose name holds an entry with another `session_id`. Planned
+    alone (in a sweep or by ID), before or after that entry's session,
+    it is skipped and its source is not stashed. All but the last fail
+    without `heldByOtherSession`; by ID the plan was
+    `ActionRegenerate` on the other session's entry.
+  - `TestImport_AdoptV1Session` (unchanged) guards that an entry
+    without a `session_id` is still adopted.
 - `TestRun_RenameKeepsAnotherEntry` (`internal/cli/journal/cmd/importer`):
   the name an entry would be renamed to holds another session's
   entry; after `--all --dry-run` and after `--all --yes` both files
   have their content, and neither summary reports a rename.
+- `TestRun_NameHeldByEarlierImport` (same package): two Claude Code
+  transcripts that share their short ID and first prompt. The first is
+  imported and its transcript removed; the second then arrives and
+  grows. After each import the first entry is byte for byte what the
+  first import wrote, and `.state.json` holds no source for the
+  second session. Without the check the second session is recorded
+  after its first import, and after the growth the entry holds its
+  body under the first session's frontmatter.
 
 ## Acceptance
 
@@ -266,7 +308,8 @@ item 6 lets a case-only rename through:
 - A renamed multi-part entry that ctx still owns is completed when its
   session grows.
 - No import renames an entry onto a file that is not the entry's own,
-  and two sessions imported together never write the same filename.
+  two sessions imported together never write the same filename, and a
+  session never takes or rewrites an entry that names another session.
 - `golangci-lint run` is clean, and there are no new test failures
   against a clean `upstream/main`.
 
@@ -276,9 +319,10 @@ item 6 lets a case-only rename through:
 - Sanitizing `s.Slug` in the parsers. `ForTitle` covers every
   producer at once.
 - Distinct filenames for sessions that map to one name. Here the later
-  one keeps its old name or is skipped; #230 names such sessions by
-  their full ID. Across imports, a session without an entry still
-  takes an existing file under its name for its own entry, as on main.
+  one keeps its old name or is skipped, in every import while the
+  other entry holds the name; #230 names such sessions by their full
+  ID. An entry without a `session_id` under a session's name is still
+  adopted as that session's entry, as on main.
 - A rename whose file move fails. `index.RenameJournalFiles` logs the
   error, and `plan.Rename` still moves the state, as main does (main
   for part 1, this change for every part).

@@ -514,6 +514,43 @@ func TestHeldByOtherFile_SameFile(t *testing.T) {
 	}
 }
 
+// TestHeldByOtherSession covers the check that keeps a session from
+// taking another session's entry for its own: only an entry whose
+// frontmatter names a different session ID is held.
+func TestHeldByOtherSession(t *testing.T) {
+	tests := []struct {
+		name      string
+		entry     string
+		sessionID string
+		want      bool
+	}{
+		{"no entry", "", "own", false},
+		{"no frontmatter", "body", "own", false},
+		{"no session ID", "---\ntitle: \"x\"\n---\n\nbody\n", "own", false},
+		{"own ID", "---\nsession_id: \"own\"\n---\n\nbody\n", "own", false},
+		{"another ID", "---\nsession_id: \"other\"\n---\n\nbody\n", "own", true},
+		{
+			"own ID in quote characters",
+			"---\nsession_id: \"'own'\"\n---\n\nbody\n", "'own'", false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "entry.md")
+			if tt.entry != "" {
+				if err := os.WriteFile(
+					path, []byte(tt.entry), fs.PermFile,
+				); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got := heldByOtherSession(path, tt.sessionID); got != tt.want {
+				t.Errorf("heldByOtherSession = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestImport_RenameOntoAnotherEntry covers a session whose entry would
 // be renamed onto a name another session's entry holds. The rename
 // would replace that entry, so none is planned and the session keeps
@@ -635,4 +672,60 @@ func TestImport_SameNameInOneBatch(t *testing.T) {
 			t.Error("the skipped session's source is stashed as imported")
 		}
 	})
+}
+
+// TestImport_NameHeldByEarlierImport covers a session without an entry
+// whose file name is held by the entry another session wrote in an
+// earlier import. Taking that entry for its own would record the
+// session against it, and the session's next growth would replace the
+// entry's body, as a forced import would at once. The session is
+// skipped and not recorded, wherever the entry's own session comes in
+// the batch.
+func TestImport_NameHeldByEarlierImport(t *testing.T) {
+	dir := t.TempDir()
+	heldSrc := filepath.Join(dir, "held.jsonl")
+	lateSrc := filepath.Join(dir, "late.jsonl")
+	writeSource(t, heldSrc, "x\n")
+	writeSource(t, lateSrc, "y\n")
+	// The IDs share their first eight characters, so both sessions
+	// get the same short ID and the same file name.
+	held := buildSession(t, "samename-held", heldSrc)
+	late := buildSession(t, "samename-late", lateSrc)
+	name := planOnce(held, dir, emptyState()).Filename
+	if err := os.WriteFile(
+		filepath.Join(dir, name),
+		[]byte("---\nsession_id: \"samename-held\"\n---\n\n# held\n"),
+		fs.PermFile,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name   string
+		batch  []*entity.Session
+		single bool
+	}{
+		{"alone", []*entity.Session{late}, false},
+		{"alone, imported by ID", []*entity.Session{late}, true},
+		{"before the entry's session", []*entity.Session{late, held}, false},
+		{"after the entry's session", []*entity.Session{held, late}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := Import(
+				tt.batch, dir, map[string]string{held.ID: name},
+				emptyState(), keepOpts(), tt.single,
+			)
+			for _, a := range p.Actions {
+				if a.Action != entity.ActionSkip {
+					t.Errorf("%s: Action = %v, want ActionSkip",
+						a.Session.ID, a.Action)
+				}
+			}
+			if _, ok := p.Sources[late.ID]; ok {
+				t.Error("the session is stashed as imported " +
+					"against another session's entry")
+			}
+		})
+	}
 }

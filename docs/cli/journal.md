@@ -167,9 +167,10 @@ links between the parts) becomes the new name, in locked entries too.
 
 Two sessions can map to the same filename, because names that differ only in
 replaced characters give the same file. An entry is not renamed onto a
-filename that another entry holds: it keeps its old name. When two sessions
-map to one filename in the same import, the first takes it, and the other is
-skipped as `exists` if it has no entry yet.
+filename that another entry holds: it keeps its old name. A session with no
+entry yet is skipped as `exists` when another session holds its filename:
+the entry there names another `session_id`, or a session planned earlier in
+the same import takes the name.
 
 The `journal/` directory should be gitignored (like `sessions/`) since it
 contains raw conversation data.

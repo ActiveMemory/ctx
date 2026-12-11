@@ -87,9 +87,13 @@ func Import(
 
 		// Two sessions can map to one name: names that differ only in
 		// replaced characters give the same file. A session without an
-		// entry is skipped when a session planned earlier in this batch
-		// takes its name: writing it would replace that session's entry.
-		if oldFile == "" && planned[baseFilename] {
+		// entry is skipped when another session takes its name, planned
+		// earlier in this batch or imported earlier: writing it would
+		// replace that session's entry, and taking the entry for its
+		// own would let its next growth replace the entry's body.
+		if oldFile == "" && (planned[baseFilename] || heldByOtherSession(
+			filepath.Join(journalDir, baseFilename), s.ID,
+		)) {
 			plan.Actions = append(plan.Actions, entity.FileAction{
 				Session:    s,
 				Filename:   baseFilename,
