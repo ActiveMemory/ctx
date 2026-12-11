@@ -9,6 +9,7 @@ package plan
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -444,4 +445,194 @@ func TestRename_RehashesOwnedParts(t *testing.T) {
 	if st.RenderHash("old.md") != "" || st.RenderHash("old-p2.md") != "" {
 		t.Errorf("state left under the old names: %+v", st.Entries)
 	}
+}
+
+func emptyState() *state.State {
+	return &state.State{
+		Version:  state.CurrentVersion,
+		Entries:  map[string]state.File{},
+		Sessions: map[string]state.Source{},
+	}
+}
+
+// writeEntries writes one journal file per name, each with its own
+// name as body.
+func writeEntries(t *testing.T, dir string, names ...string) {
+	t.Helper()
+	for _, name := range names {
+		if err := os.WriteFile(
+			filepath.Join(dir, name), []byte(name), fs.PermFile,
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// TestHeldByOtherFile covers the check that keeps a rename from
+// replacing a file: a different file under a part's new name blocks
+// the rename, whether or not the old part exists.
+func TestHeldByOtherFile(t *testing.T) {
+	tests := []struct {
+		name  string
+		files []string
+		want  bool
+	}{
+		{"new names free", []string{"old.md", "old-p2.md"}, false},
+		{"part 1 held", []string{"old.md", "old-p2.md", "new.md"}, true},
+		{"part 2 held", []string{"old.md", "old-p2.md", "new-p2.md"}, true},
+		{"part 2 held, old part 2 missing", []string{"old.md", "new-p2.md"}, true},
+		{"a part past the count", []string{"old.md", "new-p3.md"}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeEntries(t, dir, tt.files...)
+			if got := heldByOtherFile(dir, "old", "new", 2); got != tt.want {
+				t.Errorf("heldByOtherFile = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestHeldByOtherFile_SameFile covers a new name that resolves to the
+// entry's own file, as a name that differs only in letter case does on
+// a case-insensitive file system: the rename is not blocked. The hard
+// link gives the entry a second name on every file system.
+func TestHeldByOtherFile_SameFile(t *testing.T) {
+	dir := t.TempDir()
+	writeEntries(t, dir, "old.md")
+	if heldByOtherFile(dir, "old", "OLD", 1) {
+		t.Error("a rename that changes only letter case is blocked")
+	}
+	if linkErr := os.Link(
+		filepath.Join(dir, "old.md"), filepath.Join(dir, "new.md"),
+	); linkErr != nil {
+		t.Skipf("hard links unavailable: %v", linkErr)
+	}
+	if heldByOtherFile(dir, "old", "new", 1) {
+		t.Error("the entry's own file under the new name blocks the rename")
+	}
+}
+
+// TestImport_RenameOntoAnotherEntry covers a session whose entry would
+// be renamed onto a name another session's entry holds. The rename
+// would replace that entry, so none is planned and the session keeps
+// its entry under the old name.
+func TestImport_RenameOntoAnotherEntry(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "sess-held.jsonl")
+	writeSource(t, src, "x\n")
+	s := buildSession(t, "sess-held", src)
+
+	target := planOnce(s, dir, emptyState()).Filename
+	old := "2026-01-15-old-name-sess-hel.md"
+	writeEntries(t, dir, target, old)
+
+	p := Import(
+		[]*entity.Session{s}, dir, map[string]string{s.ID: old},
+		emptyState(), keepOpts(), false,
+	)
+	if len(p.RenameOps) != 0 {
+		t.Errorf("RenameOps = %+v, want none", p.RenameOps)
+	}
+	if got := p.Actions[0]; got.Filename != old ||
+		got.Action != entity.ActionSkip {
+		t.Errorf("Filename = %q, Action = %v, want %q, ActionSkip",
+			got.Filename, got.Action, old)
+	}
+}
+
+// TestImport_CaseOnlyRename covers an entry whose new name differs
+// from the old one only in letter case: on a case-insensitive file
+// system the new name resolves to the entry itself, and the rename is
+// still planned.
+func TestImport_CaseOnlyRename(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "sess-case.jsonl")
+	writeSource(t, src, "x\n")
+	s := buildSession(t, "sess-case", src)
+
+	target := planOnce(s, dir, emptyState()).Filename
+	old := strings.ToUpper(strings.TrimSuffix(target, ".md")) + ".md"
+	writeEntries(t, dir, old)
+
+	p := Import(
+		[]*entity.Session{s}, dir, map[string]string{s.ID: old},
+		emptyState(), keepOpts(), false,
+	)
+	if len(p.RenameOps) != 1 {
+		t.Fatalf("RenameOps = %+v, want one", p.RenameOps)
+	}
+	if got := p.Actions[0].Filename; got != target {
+		t.Errorf("Filename = %q, want %q", got, target)
+	}
+}
+
+// TestImport_SameNameInOneBatch covers two sessions that map to one
+// file name in a single import, one of them holding an entry under an
+// older name. Whichever is planned first takes the name: the other
+// keeps its old name, or is skipped when it has no entry yet, so
+// neither write nor rename replaces an entry.
+func TestImport_SameNameInOneBatch(t *testing.T) {
+	const old = "2026-01-15-old-name-samename.md"
+	setup := func(t *testing.T) (
+		dir string, fresh, renamed *entity.Session, target string,
+	) {
+		t.Helper()
+		dir = t.TempDir()
+		freshSrc := filepath.Join(dir, "fresh.jsonl")
+		renamedSrc := filepath.Join(dir, "renamed.jsonl")
+		writeSource(t, freshSrc, "x\n")
+		writeSource(t, renamedSrc, "y\n")
+		// The IDs share their first eight characters, so both sessions
+		// get the same short ID and the same file name.
+		fresh = buildSession(t, "samename-fresh", freshSrc)
+		renamed = buildSession(t, "samename-renamed", renamedSrc)
+		target = planOnce(fresh, dir, emptyState()).Filename
+		writeEntries(t, dir, old)
+		return dir, fresh, renamed, target
+	}
+
+	t.Run("new entry first, rename second", func(t *testing.T) {
+		dir, fresh, renamed, target := setup(t)
+		p := Import(
+			[]*entity.Session{fresh, renamed}, dir,
+			map[string]string{renamed.ID: old}, emptyState(), keepOpts(), false,
+		)
+		if len(p.RenameOps) != 0 {
+			t.Errorf("RenameOps = %+v, want none", p.RenameOps)
+		}
+		if got := p.Actions[0]; got.Filename != target ||
+			got.Action != entity.ActionNew {
+			t.Errorf("first: Filename = %q, Action = %v, want %q, ActionNew",
+				got.Filename, got.Action, target)
+		}
+		if got := p.Actions[1].Filename; got != old {
+			t.Errorf("second: Filename = %q, want the old name %q", got, old)
+		}
+	})
+
+	t.Run("rename first, new entry second", func(t *testing.T) {
+		dir, fresh, renamed, target := setup(t)
+		p := Import(
+			[]*entity.Session{renamed, fresh}, dir,
+			map[string]string{renamed.ID: old}, emptyState(), keepOpts(), false,
+		)
+		if len(p.RenameOps) != 1 {
+			t.Fatalf("RenameOps = %+v, want one", p.RenameOps)
+		}
+		if got := p.Actions[0].Filename; got != target {
+			t.Errorf("first: Filename = %q, want %q", got, target)
+		}
+		if got := p.Actions[1]; got.Session != fresh ||
+			got.Action != entity.ActionSkip || p.NewCount != 0 {
+			t.Errorf("second: Action = %v, NewCount = %d, want ActionSkip, 0",
+				got.Action, p.NewCount)
+		}
+		// A skipped session is not recorded as seen, so a later import
+		// plans it again.
+		if _, ok := p.Sources[fresh.ID]; ok {
+			t.Error("the skipped session's source is stashed as imported")
+		}
+	})
 }

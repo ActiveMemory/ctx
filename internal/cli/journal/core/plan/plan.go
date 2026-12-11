@@ -45,6 +45,10 @@ func Import(
 ) entity.ImportPlan {
 	var plan entity.ImportPlan
 
+	// Entry names planned so far in this batch. Their files may not
+	// exist yet, so a later session cannot see them on disk.
+	planned := make(map[string]bool, len(sessions))
+
 	for _, s := range sessions {
 		// Collect non-empty messages.
 		var nonEmptyMsgs []entity.Message
@@ -64,7 +68,8 @@ func Import(
 
 		// Determine title-based slug.
 		var existingTitle string
-		if oldFile := index.LookupSessionFile(sessionIndex, s.ID); oldFile != "" {
+		oldFile := index.LookupSessionFile(sessionIndex, s.ID)
+		if oldFile != "" {
 			oldPath := filepath.Join(journalDir, oldFile)
 			data, readErr := io.SafeReadUserFile(
 				filepath.Clean(oldPath),
@@ -80,21 +85,48 @@ func Import(
 		baseFilename := srcFmt.JournalFilename(s, slg)
 		baseName := strings.TrimSuffix(baseFilename, file.ExtMarkdown)
 
+		// Two sessions can map to one name: names that differ only in
+		// replaced characters give the same file. A session without an
+		// entry is skipped when a session planned earlier in this batch
+		// takes its name: writing it would replace that session's entry.
+		if oldFile == "" && planned[baseFilename] {
+			plan.Actions = append(plan.Actions, entity.FileAction{
+				Session:    s,
+				Filename:   baseFilename,
+				Path:       filepath.Join(journalDir, baseFilename),
+				Part:       1,
+				TotalParts: numParts,
+				Action:     entity.ActionSkip,
+				Messages:   nonEmptyMsgs,
+				Slug:       slg,
+				Title:      title,
+				BaseName:   baseName,
+			})
+			plan.SkipCount++
+			continue
+		}
+
 		// Detect renames (dedup: old slug → new slug). Until Run applies
 		// the rename, the existing entry and its state live under curBase,
 		// so every part is judged by that file and written to the new name.
+		// A rename onto a name another entry holds would replace that
+		// entry (os.Rename overwrites), so the session then keeps its
+		// entry under the old name.
 		curBase := baseName
-		if oldFile := index.LookupSessionFile(sessionIndex, s.ID); oldFile != "" {
-			oldBase := strings.TrimSuffix(oldFile, file.ExtMarkdown)
-			if oldBase != baseName {
+		if oldFile != "" && oldFile != baseFilename {
+			curBase = strings.TrimSuffix(oldFile, file.ExtMarkdown)
+			if planned[baseFilename] ||
+				heldByOtherFile(journalDir, curBase, baseName, numParts) {
+				baseName = curBase
+			} else {
 				plan.RenameOps = append(plan.RenameOps, entity.RenameOp{
-					OldBase:  oldBase,
+					OldBase:  curBase,
 					NewBase:  baseName,
 					NumParts: numParts,
 				})
-				curBase = oldBase
 			}
 		}
+		planned[baseName+file.ExtMarkdown] = true
 
 		// Growth detection (session-level). The unit of memory is the
 		// source transcript, not the output file: a session whose

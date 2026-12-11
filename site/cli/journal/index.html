@@ -2512,6 +2512,11 @@ alone as locked, exactly as under its old name. The one change is in an entry
 split into parts: every occurrence of the old file name in each part (the
 links between the parts) becomes the new name, in locked entries too.
 <code>--dry-run</code> counts the planned renames in its summary and renames nothing.</p>
+<p>Two sessions can map to the same filename, because names that differ only in
+replaced characters give the same file. An entry is not renamed onto a
+filename that another entry holds: it keeps its old name. When two sessions
+map to one filename in the same import, the first takes it, and the other is
+skipped as <code>exists</code> if it has no entry yet.</p>
 <p>The <code>journal/</code> directory should be gitignored (like <code>sessions/</code>) since it
 contains raw conversation data.</p>
 <p><strong>Example</strong>:</p>

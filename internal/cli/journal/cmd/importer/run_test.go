@@ -177,7 +177,11 @@ func TestRun_DeclinedPromptLeavesRenamesUnapplied(t *testing.T) {
 	if _, statErr := os.Stat(oldPath); statErr != nil {
 		t.Errorf("declined import renamed %s: %v", oldPath, statErr)
 	}
-	if matches, _ = filepath.Glob(renamed); len(matches) != 0 {
+	matches, globErr = filepath.Glob(renamed)
+	if globErr != nil {
+		t.Fatal(globErr)
+	}
+	if len(matches) != 0 {
 		t.Errorf("declined import created %v", matches)
 	}
 	want := fmt.Sprintf(
@@ -240,6 +244,55 @@ func TestRun_RenameKeepsEntryContent(t *testing.T) {
 				t.Errorf("renamed entry =\n%s\nwant\n%s", got, content)
 			}
 		})
+	}
+}
+
+// TestRun_RenameKeepsAnotherEntry imports a session whose entry would
+// be renamed onto a name that another session's entry holds: both
+// files keep their content, and no rename is reported.
+func TestRun_RenameKeepsAnotherEntry(t *testing.T) {
+	journalDir, oldPath := renameFixture(t)
+	// The first import renames the fixture entry, which gives the name
+	// the next import plans the rename onto.
+	runImport(t, "--all", "--yes")
+	matches, globErr := filepath.Glob(
+		filepath.Join(journalDir, "*-fix-login-notes.md"),
+	)
+	if globErr != nil || len(matches) != 1 {
+		t.Fatalf("setup import: %v, %v", matches, globErr)
+	}
+	target := matches[0]
+	// Another session's entry takes that name, and the session's own
+	// entry is back under the old name.
+	other := "---\nsession_id: \"other\"\n---\n\n# other\n\nOTHER BODY\n"
+	own := "---\nsession_id: \"notes\"\n---\n\n# old\n"
+	writeFile(t, target, other)
+	writeFile(t, oldPath, own)
+
+	for _, args := range [][]string{
+		{"--all", "--dry-run"}, {"--all", "--yes"},
+	} {
+		out := runImport(t, args...)
+
+		for path, want := range map[string]string{target: other, oldPath: own} {
+			got, readErr := os.ReadFile(path)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			if string(got) != want {
+				t.Errorf("import %v: %s =\n%s\nwant\n%s", args, path, got, want)
+			}
+		}
+		for _, key := range []string{
+			text.DescKeyWriteJournalImportPartRename,
+			text.DescKeyWriteJournalSourceRenamed,
+		} {
+			if rename := fmt.Sprintf(desc.Text(key), 1); strings.Contains(
+				out, rename,
+			) {
+				t.Errorf("import %v output %q reports %q", args, out, rename)
+			}
+		}
 	}
 }
 
