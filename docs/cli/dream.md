@@ -119,7 +119,9 @@ Invoked with no subcommand, `ctx dream` runs one bounded pass:
    content hash, plus its status. Proposals that share an ID are
    merged into the first one. A proposal is dropped with a printed
    reason and kept in the run's `proposals.invalid.json` when it
-   fails `ProposalValid`, cites a `dreams/episodes/` digest that does
+   fails `ProposalValid` (which rejects a target outside `ideas/` and
+   `dreams/episodes/`, such as an absolute path or one that climbs
+   out through `..`), cites a `dreams/episodes/` digest that does
    not exist, or falls below the session threshold: at least 2
    distinct session digests, or one digest of a session that was not
    wrapped up and either resolved a friction chain after 3 or more
@@ -312,8 +314,10 @@ Accept a proposal's recommended action. `ctx dream accept` locates
   enforced and a ledger entry recorded. Mechanical `ideas/` actions
   (`archive` and `mark-blog`) are forbidden on `dreams/episodes/`
   targets: episode digests are never moved to `ideas/done/` or edited
-  in place. An `archive` whose file name `ideas/done/` already holds is
-  refused, and nothing is moved or recorded.
+  in place. `archive` checks the file it moves with the same guards
+  as its destination, so it moves no file that is outside `ideas/`
+  or that git tracks. An `archive` whose file name `ideas/done/`
+  already holds is refused, and nothing is moved or recorded.
 - **Generative actions** write a file, so `accept` completes them in
   the same step and records the decision in `dreams/ledger.md` only
   after the completion succeeds. Without its completion flag, a

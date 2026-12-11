@@ -119,6 +119,43 @@ func TestProposalValid(t *testing.T) {
 	}
 }
 
+// TestProposalValidTargetScope verifies that a target that is not an
+// episode digest must stay under ideas/ once cleaned: a path outside
+// ideas/, one that climbs out through "..", and an absolute path are
+// rejected, in either slash style and beside a valid target.
+func TestProposalValidTargetScope(t *testing.T) {
+	p := dream.Proposal{
+		ID:         "p1",
+		Status:     cfgDream.StatusImplemented,
+		Action:     cfgDream.ActionArchive,
+		Evidence:   "spec",
+		Confidence: cfgDream.ConfidenceHigh,
+	}
+	for _, target := range []string{
+		"ideas/a.md", `ideas\a.md`, "./ideas/sub/a.md", "ideas/x/../a.md",
+	} {
+		p.Targets = []string{target}
+		if err := dream.ProposalValid(p); err != nil {
+			t.Errorf("target %q rejected: %v", target, err)
+		}
+	}
+	for _, target := range []string{
+		".context/TASKS.md",
+		"ideas/../.context/DECISIONS.md",
+		`ideas\..\.context\DECISIONS.md`,
+		"/etc/passwd",
+		`C:\notes\a.md`,
+		"notes/ideas/a.md",
+		"ideas",
+		"dreams/state.json",
+	} {
+		p.Targets = []string{"ideas/a.md", target}
+		if err := dream.ProposalValid(p); err == nil {
+			t.Errorf("target %q accepted", target)
+		}
+	}
+}
+
 // TestSourceStatusAndDecisionKnown exercises the lifecycle and decision
 // predicates across known and unknown values.
 func TestSourceStatusAndDecisionKnown(t *testing.T) {
@@ -548,12 +585,12 @@ func TestFinalizeProposals(t *testing.T) {
 			wantErr: cfgDream.FieldTargets,
 		},
 		{
-			name: "target climbing out of episodes counts no session",
+			name: "target climbing out of episodes is out of scope",
 			in: episodeProposal(
 				"climb-out",
 				"dreams/episodes/../../s1.json", "dreams/episodes/s2.json",
 			),
-			wantErr: threshold,
+			wantErr: cfgDream.FieldTargets,
 		},
 		{name: "missing pattern_key", in: noKey, wantErr: cfgDream.FieldPatternKey},
 	}

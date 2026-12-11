@@ -66,12 +66,16 @@ func DecisionKnown(d cfgDream.Decision) bool {
 
 // ProposalValid validates that a proposal carries an ID, known enum
 // values, AND the provenance a gated proposal requires: a non-empty
-// target and non-empty evidence. For targets under dreams/episodes/,
+// target and non-empty evidence. Every target must lie under
+// dreams/episodes/ or, once cleaned, under ideas/ relative to the
+// project root, so a proposal cannot aim an action at any other file:
+// an absolute path and a path that climbs out of ideas/ through ".."
+// are rejected. For targets under dreams/episodes/,
 // it also requires a non-empty pattern_key and rejects mechanical
 // ideas-only actions (archive, mark-blog). It is the schema gate the
-// review and ledger build on — a missing ID, an unrecognized field, or
-// stripped provenance is rejected before the proposal is surfaced or
-// applied.
+// review and ledger build on — a missing ID, an unrecognized field, a
+// target out of scope, or stripped provenance is rejected before the
+// proposal is surfaced or applied.
 //
 // Parameters:
 //   - p: the proposal to validate
@@ -107,6 +111,13 @@ func ProposalValid(p Proposal) error {
 		return errDream.InvalidProposal(p.ID, fmt.Sprintf(
 			cfgDream.ReasonMissing, cfgDream.FieldTargets,
 		))
+	}
+	for _, t := range p.Targets {
+		if !episodeTarget(t) && !ideasTarget(t) {
+			return errDream.InvalidProposal(p.ID, fmt.Sprintf(
+				cfgDream.ReasonUnknownValue, cfgDream.FieldTargets, t,
+			))
+		}
 	}
 	if p.Evidence == "" {
 		return errDream.InvalidProposal(p.ID, fmt.Sprintf(
