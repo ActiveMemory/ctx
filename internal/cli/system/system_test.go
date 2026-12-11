@@ -89,3 +89,23 @@ func TestParentCmdScopeUnchanged(t *testing.T) {
 		)
 	}
 }
+
+// TestSystemFreeHandPostTurnRegistered pins the hook command that
+// `ctx setup freehand --write` records in FreeHand's global
+// config.json: renaming it would silently stop every existing
+// install from importing sessions.
+func TestSystemFreeHandPostTurnRegistered(t *testing.T) {
+	sys := system.Cmd()
+	found, _, err := sys.Find([]string{"freehand-post-turn"})
+	if err != nil || found.Name() != "freehand-post-turn" {
+		t.Fatalf("ctx system freehand-post-turn not registered: %v", err)
+	}
+	if !found.Hidden {
+		t.Error("ctx system freehand-post-turn must be hidden")
+	}
+	for _, c := range sys.Commands() {
+		if c.Name() == "post-turn" {
+			t.Error("old name ctx system post-turn is still registered")
+		}
+	}
+}

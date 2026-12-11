@@ -81,6 +81,12 @@
 //     [syncableTools]; calling `SyncTool` for them returns
 //     [errSteering.UnsupportedTool].
 //
+// FreeHand fits neither family ([onDemandConsumers]): it has
+// no rules primitive and no hook or MCP channel, so steering
+// reaches it only when its agent runs `ctx agent`
+// (best-effort). [ConsumesOnDemand] lets `ctx steering sync`
+// skip it politely.
+//
 // Mixed setups (project uses both Cursor and Claude Code)
 // run `ctx steering sync` for the native-rules tools and let
 // the hook+MCP pipeline cover Claude Code automatically. See

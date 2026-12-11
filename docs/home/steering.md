@@ -162,6 +162,8 @@ works for Claude Code.
   after edits.
 - Using Claude Code or Codex only? Never run `sync`; the
   hook+MCP pipeline handles it.
+- Using FreeHand? `sync` is a no-op too, and delivery is
+  best-effort: see [FreeHand](freehand.md#steering-files).
 - Using both? Run `sync` for the native-rules tools; the
   hook+MCP pipeline covers Claude Code automatically.
 

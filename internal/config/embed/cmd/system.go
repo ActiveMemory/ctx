@@ -67,6 +67,9 @@ const (
 	// UseSystemContextLoadGate is the cobra Use string for the system context
 	// load gate command.
 	UseSystemContextLoadGate = "context-load-gate"
+	// UseSystemFreeHandPostTurn is the cobra Use string for the system
+	// FreeHand post turn command.
+	UseSystemFreeHandPostTurn = "freehand-post-turn"
 	// UseSystemHeartbeat is the cobra Use string for the system heartbeat command.
 	UseSystemHeartbeat = "heartbeat"
 	// UseSystemMarkJournal is the cobra Use string for the system mark journal
@@ -151,6 +154,9 @@ const (
 	// DescKeySystemContextLoadGate is the description key for the system context
 	// load gate command.
 	DescKeySystemContextLoadGate = "system.contextloadgate"
+	// DescKeySystemFreeHandPostTurn is the description key for the system
+	// FreeHand post turn command.
+	DescKeySystemFreeHandPostTurn = "system.freehandpostturn"
 	// DescKeySystemHeartbeat is the description key for the system heartbeat
 	// command.
 	DescKeySystemHeartbeat = "system.heartbeat"

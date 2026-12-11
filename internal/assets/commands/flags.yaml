@@ -265,6 +265,8 @@ usage.session:
   short: Filter by session ID (prefix match)
 system.checkknowledge.report:
   short: Print current knowledge-health findings on demand (skills), bypassing the daily throttle
+system.freehandpostturn.session-id:
+  short: FreeHand session to import (used by the detached worker; skips stdin)
 system.markjournal.check:
   short: Check if stage is set (exit 1 if not)
 system.pause.session-id:
@@ -288,7 +290,7 @@ trace.tag.note:
 task.archive.dry-run:
   short: Preview changes without modifying files
 tool:
-  short: 'Override active AI tool (e.g., claude, cursor, cline, kiro, codex)'
+  short: 'Override active AI tool (e.g., claude, cursor, cline, kiro, codex, freehand)'
 connection.token:
   short: Admin credential from hub startup
 hub.start.daemon:

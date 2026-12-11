@@ -476,6 +476,7 @@ setup:
       claude-code  - Anthropic's Claude Code CLI (use plugin instead)
       codex        - OpenAI Codex CLI (hooks, MCP, skills)
       cursor       - Cursor IDE
+      freehand     - Microsoft FreeHand (post_turn hook, skills, AGENTS.md)
       kiro         - Kiro IDE
       cline        - Cline (VS Code extension)
       aider        - Aider AI coding assistant
@@ -487,6 +488,7 @@ setup:
     Use --write to generate the configuration file directly:
       ctx setup copilot --write    # Creates .github/copilot-instructions.md
       ctx setup codex --write      # Creates .codex/, .agents/skills/, AGENTS.md
+      ctx setup freehand --write   # Merges ~/.freehand/config.json, .freehand/skills/, AGENTS.md
 
     Example:
       ctx setup cursor
@@ -1241,7 +1243,8 @@ system:
     prune, resource, stats) have been promoted to top-level
     commands. Run `ctx --help` to see them.
 
-    Plumbing subcommands (used by skills and automation):
+    Plumbing subcommands (used by skills, automation and the FreeHand hook):
+      freehand-post-turn   Import the FreeHand session after a turn completes
       mark-journal         Update journal processing state
       mark-wrapped-up      Suppress checkpoint nudges after wrap-up
       pause                Pause context hooks for this session
@@ -1446,6 +1449,28 @@ system.contextloadgate:
     Output: JSON HookResponse (additionalContext) on first tool use, silent otherwise
     Silent when: marker exists for session_id, or context not initialized
   short: Auto-inject project context on first tool use
+system.freehandpostturn:
+  long: |-
+    Reads a FreeHand post_turn hook payload from stdin, resolves the
+    repository root containing .context/, and spawns a detached
+    `ctx system freehand-post-turn --session-id <id>` worker so each
+    completed turn is archived before `freehand gc` reclaims output
+    logs.
+
+    The worker imports only that session's log/journal.jsonl, with the
+    growth-aware plan of `ctx journal import --all`: locked and
+    hand-edited journal entries are left as they are, and no other
+    session or tool is scanned. With --session-id the command runs as
+    that worker and never reads stdin.
+
+    Exits 0 immediately without spawning a child when the payload
+    names no session, the session has no log/journal.jsonl, or no
+    .context/ directory exists in the session's repository.
+
+    Hook event: post_turn (FreeHand global config.json)
+    Output: none (detached background import only)
+    Silent when: no session or journal, no .context/, stdin unreadable
+  short: Import the FreeHand session after a turn completes
 event:
   long: |-
     Query the local event log (requires event_log: true in .ctxrc).

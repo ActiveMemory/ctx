@@ -68,6 +68,7 @@ const (
 	ToolCopilot    = "copilot"
 	ToolCopilotCLI = "copilot-cli"
 	ToolCursor     = "cursor"
+	ToolFreeHand   = "freehand"
 	ToolKiro       = "kiro"
 	ToolCline      = "cline"
 	ToolCodex      = "codex"

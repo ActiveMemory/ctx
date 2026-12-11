@@ -13,10 +13,10 @@ icon: lucide/settings
 
 ### `ctx system`
 
-Hidden parent command that hosts Claude Code and Codex hook plumbing
-and a small set of session-lifecycle plumbing subcommands used by skills
-and editor integrations. The parent is registered without a visible group in
-`ctx --help`; run `ctx system --help` to see its subcommands.
+Hidden parent command that hosts Claude Code, Codex, and FreeHand hook
+plumbing and a small set of session-lifecycle plumbing subcommands used by
+skills and editor integrations. The parent is registered without a visible
+group in `ctx --help`; run `ctx system --help` to see its subcommands.
 
 ```bash
 ctx system <subcommand>
@@ -38,8 +38,46 @@ ctx system <subcommand>
 
 ## Plumbing Subcommands
 
-These are not hook handlers; they're called by skills and editor
-integrations during the session lifecycle. Safe to run manually.
+These are not Claude Code hook handlers; apart from
+`freehand-post-turn`, which FreeHand's global `post_turn` hook runs (see
+`ctx setup freehand`), they're called by skills and editor integrations
+during the session lifecycle. Safe to run manually.
+
+#### `ctx system freehand-post-turn`
+
+FreeHand `post_turn` hook handler wired into `$FREEHAND_HOME/config.json`
+by `ctx setup freehand --write`. Reads FreeHand's hook JSON payload from
+stdin (`{"event": "post_turn", "session": "...", "cwd": "..."}`) and exits
+`0` without doing anything when the payload names no session or the
+session has no `$FREEHAND_HOME/sessions/<id>/log/journal.jsonl`.
+
+Uses the `project` path in `$FREEHAND_HOME/sessions/<id>/session.json`
+for worktree sessions so journals import into the main repository rather
+than a temporary worktree, falling back to the payload `cwd`. Walks
+upward from the resolved directory to locate the repository root
+containing `.context/`. When no `.context/` directory exists, exits `0`
+immediately without spawning a child process so non-`ctx` repositories
+are unaffected. When `.context/` is present, spawns a detached background
+`ctx system freehand-post-turn --session-id <id>` worker with its working
+directory set to the repository root and closed stdio handles, and exits
+`0` immediately so interactive turns never block and command outputs
+(`log/outputs/tNNN_cK.txt`) are archived ahead of any later manual
+`freehand gc` cleanup (`--days 30` default).
+
+With `--session-id <id>`, the command runs as that worker and never reads
+stdin: it imports only that session's `log/journal.jsonl` into
+`.context/journal/`, incrementally, as `ctx journal import --all` does (a
+grown session is re-rendered; locked and hand-edited entries are left as
+they are), and reads no other session and no other tool's transcripts.
+Like every other hook, the worker writes nothing when `.context/` is not
+initialized (`ctx init` has not run there).
+
+```bash
+echo '{"event":"post_turn","session":"20260412-143022-a1b2c3","cwd":"/path/to/repo"}' | ctx system freehand-post-turn
+ctx system freehand-post-turn --session-id 20260412-143022-a1b2c3
+```
+
+See [FreeHand](../home/freehand.md).
 
 #### `ctx system mark-journal`
 

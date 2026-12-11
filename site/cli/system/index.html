@@ -1525,6 +1525,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#ctx-system-freehand-post-turn" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>ctx system freehand-post-turn</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ctx-system-mark-journal" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1973,6 +1984,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#ctx-system-freehand-post-turn" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>ctx system freehand-post-turn</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ctx-system-mark-journal" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2176,10 +2198,10 @@
 
 <p><img alt="ctx" src="../../images/ctx-banner.png" /></p>
 <h3 id="ctx-system"><code>ctx system</code><a class="headerlink" href="#ctx-system" title="Permanent link">&para;</a></h3>
-<p>Hidden parent command that hosts Claude Code and Codex hook plumbing
-and a small set of session-lifecycle plumbing subcommands used by skills
-and editor integrations. The parent is registered without a visible group in
-<code>ctx --help</code>; run <code>ctx system --help</code> to see its subcommands.</p>
+<p>Hidden parent command that hosts Claude Code, Codex, and FreeHand hook
+plumbing and a small set of session-lifecycle plumbing subcommands used by
+skills and editor integrations. The parent is registered without a visible
+group in <code>ctx --help</code>; run <code>ctx system --help</code> to see its subcommands.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>&lt;subcommand&gt;
 </span></code></pre></div>
 <div class="admonition note">
@@ -2198,13 +2220,44 @@ agent-only command. Update any scripts or personal docs that
 reference the old paths.</p>
 </div>
 <h2 id="plumbing-subcommands">Plumbing Subcommands<a class="headerlink" href="#plumbing-subcommands" title="Permanent link">&para;</a></h2>
-<p>These are not hook handlers; they're called by skills and editor
-integrations during the session lifecycle. Safe to run manually.</p>
+<p>These are not Claude Code hook handlers; apart from
+<code>freehand-post-turn</code>, which FreeHand's global <code>post_turn</code> hook runs (see
+<code>ctx setup freehand</code>), they're called by skills and editor integrations
+during the session lifecycle. Safe to run manually.</p>
+<h4 id="ctx-system-freehand-post-turn"><code>ctx system freehand-post-turn</code><a class="headerlink" href="#ctx-system-freehand-post-turn" title="Permanent link">&para;</a></h4>
+<p>FreeHand <code>post_turn</code> hook handler wired into <code>$FREEHAND_HOME/config.json</code>
+by <code>ctx setup freehand --write</code>. Reads FreeHand's hook JSON payload from
+stdin (<code>{"event": "post_turn", "session": "...", "cwd": "..."}</code>) and exits
+<code>0</code> without doing anything when the payload names no session or the
+session has no <code>$FREEHAND_HOME/sessions/&lt;id&gt;/log/journal.jsonl</code>.</p>
+<p>Uses the <code>project</code> path in <code>$FREEHAND_HOME/sessions/&lt;id&gt;/session.json</code>
+for worktree sessions so journals import into the main repository rather
+than a temporary worktree, falling back to the payload <code>cwd</code>. Walks
+upward from the resolved directory to locate the repository root
+containing <code>.context/</code>. When no <code>.context/</code> directory exists, exits <code>0</code>
+immediately without spawning a child process so non-<code>ctx</code> repositories
+are unaffected. When <code>.context/</code> is present, spawns a detached background
+<code>ctx system freehand-post-turn --session-id &lt;id&gt;</code> worker with its working
+directory set to the repository root and closed stdio handles, and exits
+<code>0</code> immediately so interactive turns never block and command outputs
+(<code>log/outputs/tNNN_cK.txt</code>) are archived ahead of any later manual
+<code>freehand gc</code> cleanup (<code>--days 30</code> default).</p>
+<p>With <code>--session-id &lt;id&gt;</code>, the command runs as that worker and never reads
+stdin: it imports only that session's <code>log/journal.jsonl</code> into
+<code>.context/journal/</code>, incrementally, as <code>ctx journal import --all</code> does (a
+grown session is re-rendered; locked and hand-edited entries are left as
+they are), and reads no other session and no other tool's transcripts.
+Like every other hook, the worker writes nothing when <code>.context/</code> is not
+initialized (<code>ctx init</code> has not run there).</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">echo</span><span class="w"> </span><span class="s1">'{"event":"post_turn","session":"20260412-143022-a1b2c3","cwd":"/path/to/repo"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>ctx<span class="w"> </span>system<span class="w"> </span>freehand-post-turn
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ctx<span class="w"> </span>system<span class="w"> </span>freehand-post-turn<span class="w"> </span>--session-id<span class="w"> </span><span class="m">20260412</span>-143022-a1b2c3
+</span></code></pre></div>
+<p>See <a href="../../home/freehand/">FreeHand</a>.</p>
 <h4 id="ctx-system-mark-journal"><code>ctx system mark-journal</code><a class="headerlink" href="#ctx-system-mark-journal" title="Permanent link">&para;</a></h4>
 <p>Update processing state for a journal entry. Records the current date
 in <code>.context/journal/.state.json</code>. Used by journal skills to record
 pipeline progress.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>mark-journal<span class="w"> </span>&lt;filename&gt;<span class="w"> </span>&lt;stage&gt;
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>mark-journal<span class="w"> </span>&lt;filename&gt;<span class="w"> </span>&lt;stage&gt;
 </span></code></pre></div>
 <p><strong>Stages</strong>: <code>exported</code>, <code>enriched</code>, <code>normalized</code>, <code>fences_verified</code></p>
 <table>
@@ -2222,9 +2275,9 @@ pipeline progress.</p>
 </tbody>
 </table>
 <p><strong>Example</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>mark-journal<span class="w"> </span><span class="m">2026</span>-01-21-session-abc12345.md<span class="w"> </span>enriched
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ctx<span class="w"> </span>system<span class="w"> </span>mark-journal<span class="w"> </span><span class="m">2026</span>-01-21-session-abc12345.md<span class="w"> </span>normalized
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>ctx<span class="w"> </span>system<span class="w"> </span>mark-journal<span class="w"> </span>--check<span class="w"> </span><span class="m">2026</span>-01-21-session-abc12345.md<span class="w"> </span>fences_verified
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>mark-journal<span class="w"> </span><span class="m">2026</span>-01-21-session-abc12345.md<span class="w"> </span>enriched
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ctx<span class="w"> </span>system<span class="w"> </span>mark-journal<span class="w"> </span><span class="m">2026</span>-01-21-session-abc12345.md<span class="w"> </span>normalized
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>ctx<span class="w"> </span>system<span class="w"> </span>mark-journal<span class="w"> </span>--check<span class="w"> </span><span class="m">2026</span>-01-21-session-abc12345.md<span class="w"> </span>fences_verified
 </span></code></pre></div>
 <h4 id="ctx-system-mark-wrapped-up"><code>ctx system mark-wrapped-up</code><a class="headerlink" href="#ctx-system-mark-wrapped-up" title="Permanent link">&para;</a></h4>
 <p>Suppress context checkpoint nudges after a wrap-up ceremony. Writes a
@@ -2232,7 +2285,7 @@ marker file that <code>check-context-size</code> checks before emitting checkpoi
 boxes. The marker expires after 2 hours.</p>
 <p>Called automatically by <code>/ctx-wrap-up</code> after persisting context
 (<em>not intended for direct use</em>).</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>mark-wrapped-up
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>mark-wrapped-up
 </span></code></pre></div>
 <p>No flags, no arguments. Idempotent: running it again updates the
 marker timestamp.</p>
@@ -2247,14 +2300,14 @@ counterparts to the <code>ctx hook pause</code> / <code>ctx hook resume</code> c
 <h4 id="ctx-system-session-event"><code>ctx system session-event</code><a class="headerlink" href="#ctx-system-session-event" title="Permanent link">&para;</a></h4>
 <p>Records a session lifecycle event (start or end) to the event log.
 Called by editor integrations when a workspace is opened or closed.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>session-event<span class="w"> </span>--type<span class="w"> </span>start<span class="w"> </span>--caller<span class="w"> </span>vscode
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ctx<span class="w"> </span>system<span class="w"> </span>session-event<span class="w"> </span>--type<span class="w"> </span>end<span class="w"> </span>--caller<span class="w"> </span>vscode
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>session-event<span class="w"> </span>--type<span class="w"> </span>start<span class="w"> </span>--caller<span class="w"> </span>vscode
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ctx<span class="w"> </span>system<span class="w"> </span>session-event<span class="w"> </span>--type<span class="w"> </span>end<span class="w"> </span>--caller<span class="w"> </span>vscode
 </span></code></pre></div>
 <h4 id="ctx-system-statusline"><code>ctx system statusline</code><a class="headerlink" href="#ctx-system-statusline" title="Permanent link">&para;</a></h4>
 <p>Renders the Claude Code status line. Claude Code pipes a JSON
 payload to the configured statusLine command after each assistant
 message; this command turns it into one line:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>user@host ~/project | Opus | ctx: 42% | $1.23
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>user@host ~/project | Opus | ctx: 42% | $1.23
 </span></code></pre></div>
 <p><code>ctx init</code> wires it into <code>.claude/settings.local.json</code>, backing up
 any pre-existing statusLine entry to
@@ -2266,7 +2319,7 @@ bounded printable ASCII, and the command always exits zero: a
 non-zero exit would blank the status line. The line is
 informational only; there is no cost gating and no model-switch
 nudging (see <code>specs/statusline.md</code> for the rationale).</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>statusline<span class="w"> </span>&lt;<span class="w"> </span>payload.json
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>statusline<span class="w"> </span>&lt;<span class="w"> </span>payload.json
 </span></code></pre></div>
 <p>Config (<code>.ctxrc</code>): <code>statusline.enabled</code> (default <code>true</code>) and
 <code>statusline.show_cost</code> (render the <code>$</code> segment, default <code>true</code>;

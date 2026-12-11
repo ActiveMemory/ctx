@@ -2180,6 +2180,10 @@
 <td>Cursor IDE</td>
 </tr>
 <tr>
+<td><code>freehand</code></td>
+<td>Microsoft FreeHand (<code>post_turn</code> hook, skills, <code>AGENTS.md</code>)</td>
+</tr>
+<tr>
 <td><code>kiro</code></td>
 <td>Kiro IDE</td>
 </tr>
@@ -2252,6 +2256,35 @@ deployer skips hooks, MCP, and skills (Codex would run them twice) and
 deploys <code>AGENTS.md</code> only. Either way, the hooks do not run until you
 trust them: start <code>codex</code>, run <code>/hooks</code>, and trust the <code>ctx</code> entries.
 See <a href="../../home/codex/"><code>ctx</code> for Codex</a>.</p>
+<p><strong><code>ctx setup freehand</code></strong> without <code>--write</code> prints the integration overview
+and what it detected (<code>freehand</code> binary on <code>PATH</code>, <code>post_turn</code> hook in
+<code>$FREEHAND_HOME/config.json</code> or why <code>--write</code> would refuse that file, and
+folder trust for this repository) without modifying disk. With <code>--write</code> it deploys the FreeHand integration:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$FREEHAND_HOME/config.json</code></td>
+<td>Create (<code>0600</code>, in a <code>$FREEHAND_HOME</code> created <code>0700</code> when missing) or atomically merge <code>hooks.post_turn</code> invoking <code>'/abs/path/to/ctx' system freehand-post-turn</code> (the path is double-quoted on Windows; <code>timeout_s: 5</code>); only <code>hooks.post_turn</code> is rewritten, so foreign hooks and user settings keep their order; <code>ctx</code> must be on <code>PATH</code>. Without <code>ctx</code> on <code>PATH</code>, or with malformed JSON, a non-object root, an unmergeable <code>hooks</code> value, or a <code>config.json</code> that is a symlink or not a regular file, the file is left untouched, and the command exits non-zero without the summary after deploying the other files</td>
+</tr>
+<tr>
+<td><code>AGENTS.md</code></td>
+<td>Marker-merged (<code>&lt;!-- ctx:agents --&gt;</code>, same deployer as <code>ctx setup agents --write</code>) so FreeHand's first-match <code>AGENTS.md</code> / <code>CLAUDE.md</code> check loads <code>ctx</code> instructions</td>
+</tr>
+<tr>
+<td><code>.freehand/skills/ctx-*/SKILL.md</code></td>
+<td>Create (with <code>references/</code>), refresh when stale, skip with a notice when not <code>ctx</code>-managed; exposed as <code>/ctx-*</code> slash commands in trusted repositories</td>
+</tr>
+</tbody>
+</table>
+<p><code>ctx</code> never edits FreeHand's <code>projects</code> trust entries; confirm folder trust
+inside FreeHand on first launch so <code>AGENTS.md</code> and <code>.freehand/skills/</code> load.
+See <a href="../../home/freehand/">FreeHand</a>.</p>
 <p><code>ctx setup opencode</code> deploys the plugin for the OpenCode generation
 it finds, because OpenCode 2 cannot load OpenCode 1 plugins. It
 picks, in order: the <code>CTX_OPENCODE_MAJOR</code> environment variable (<code>1</code>
@@ -2294,8 +2327,13 @@ error comes first:</p>
 </span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>ctx<span class="w"> </span>setup<span class="w"> </span>codex
 </span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>ctx<span class="w"> </span>setup<span class="w"> </span>codex<span class="w"> </span>--write
 </span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>
-</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="c1"># Generate Pi extension, skills, and AGENTS.md</span>
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>ctx<span class="w"> </span>setup<span class="w"> </span>pi<span class="w"> </span>--write
+</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="c1"># Show FreeHand integration state; then configure ~/.freehand/config.json</span>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="c1"># post_turn hook, AGENTS.md, and .freehand/skills/</span>
+</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>ctx<span class="w"> </span>setup<span class="w"> </span>freehand
+</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>ctx<span class="w"> </span>setup<span class="w"> </span>freehand<span class="w"> </span>--write
+</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>
+</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="c1"># Generate Pi extension, skills, and AGENTS.md</span>
+</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>ctx<span class="w"> </span>setup<span class="w"> </span>pi<span class="w"> </span>--write
 </span></code></pre></div>
 
 

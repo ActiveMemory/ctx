@@ -2183,6 +2183,10 @@ have been initialized by <code>ctx init</code> (otherwise commands return
 <td><code>CTX_OPENCODE_MAJOR</code></td>
 <td>OpenCode generation <code>ctx setup opencode</code> deploys for (<code>1</code> or <code>2</code>); overrides detection</td>
 </tr>
+<tr>
+<td><code>FREEHAND_HOME</code></td>
+<td>Override FreeHand's home directory for <code>ctx setup freehand</code> and journal discovery (default: <code>~/.freehand</code>)</td>
+</tr>
 </tbody>
 </table>
 <!-- drift-check: diff <(grep 'yaml:' internal/rc/types.go | grep -oP '"[a-z_]+"' | tr -d '"' | sort) <(sed -n '/Configuration File/,/^##[^#]/p' docs/cli/index.md | grep -oP '`[a-z_]+`' | tr -d '`' | sort -u) -->
@@ -2226,7 +2230,7 @@ have been initialized by <code>ctx init</code> (otherwise commands return
 </span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nudge</span>
 </span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">relay</span>
 </span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">    </span><span class="c1"># - heartbeat            # Every-prompt session-alive signal</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="nt">tool</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w">                     </span><span class="c1"># Active AI tool: claude, cursor, cline, kiro, codex</span>
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="nt">tool</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w">                     </span><span class="c1"># Active AI tool: claude, cursor, cline, kiro, codex, freehand</span>
 </span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="nt">steering</span><span class="p">:</span><span class="w">                    </span><span class="c1"># Steering layer configuration</span>
 </span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">  </span><span class="nt">dir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.context/steering</span><span class="w">     </span><span class="c1"># Steering files directory</span>
 </span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">  </span><span class="nt">default_inclusion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">manual</span><span class="w">  </span><span class="c1"># Default inclusion mode (always, auto, manual)</span>
@@ -2361,7 +2365,7 @@ have been initialized by <code>ctx init</code> (otherwise commands return
 <td><code>tool</code></td>
 <td><code>string</code></td>
 <td><em>(empty)</em></td>
-<td>Active AI tool identifier (<code>claude</code>, <code>cursor</code>, <code>cline</code>, <code>kiro</code>, <code>codex</code>)</td>
+<td>Active AI tool identifier (<code>claude</code>, <code>cursor</code>, <code>cline</code>, <code>kiro</code>, <code>codex</code>, <code>freehand</code>)</td>
 </tr>
 <tr>
 <td><code>steering.dir</code></td>

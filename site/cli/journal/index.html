@@ -2298,8 +2298,8 @@
 
 <p><img alt="ctx" src="../../images/ctx-banner.png" /></p>
 <h3 id="ctx-journal"><code>ctx journal</code><a class="headerlink" href="#ctx-journal" title="Permanent link">&para;</a></h3>
-<p>Browse and search AI session history from Claude Code, Codex, and other
-tools.</p>
+<p>Browse and search AI session history from Claude Code, Codex, FreeHand,
+and other tools.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span>&lt;subcommand&gt;
 </span></code></pre></div>
 <h4 id="ctx-journal-source"><code>ctx journal source</code><a class="headerlink" href="#ctx-journal-source" title="Permanent link">&para;</a></h4>
@@ -2329,7 +2329,7 @@ tools.</p>
 <tr>
 <td><code>--tool</code></td>
 <td><code>-t</code></td>
-<td>Filter by tool (e.g., <code>claude-code</code>, <code>codex</code>)</td>
+<td>Filter by tool (e.g., <code>claude-code</code>, <code>codex</code>, <code>freehand</code>)</td>
 </tr>
 <tr>
 <td><code>--since</code></td>
@@ -2356,6 +2356,7 @@ start time, duration, turn count, and token usage.</p>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--project<span class="w"> </span>ctx
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--tool<span class="w"> </span>claude-code
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--tool<span class="w"> </span>codex
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--tool<span class="w"> </span>freehand
 </span></code></pre></div>
 <h4 id="ctx-journal-source-show"><code>ctx journal source --show</code><a class="headerlink" href="#ctx-journal-source-show" title="Permanent link">&para;</a></h4>
 <p>Show details of a specific session.</p>
@@ -2487,6 +2488,10 @@ parser:</p>
 <td><code>~/.copilot/sessions/*.jsonl</code> (or <code>$COPILOT_HOME/sessions/</code>)</td>
 </tr>
 <tr>
+<td><code>freehand</code></td>
+<td><code>$FREEHAND_HOME/sessions/&lt;id&gt;/log/journal.jsonl</code> (default <code>~/.freehand/sessions/</code>)</td>
+</tr>
+<tr>
 <td><code>markdown</code></td>
 <td><code>.context/sessions/*.md</code> (hand-written or tool-exported Markdown)</td>
 </tr>
@@ -2499,6 +2504,30 @@ a rollout with no real user message is skipped. The Codex <code>SessionEnd</code
 hook runs <code>ctx journal import --all -y</code> with a 3-second cap (Codex's
 limit); because the sweep is incremental, a timeout only defers the
 import to the next sweep.</p>
+<p>FreeHand sessions are matched to the current repository using <code>project</code> in
+<code>session.json</code> (falling back to <code>cwd</code>, so worktree sessions stay linked
+after cleanup). Short IDs for FreeHand journal filenames use the unique
+hex suffix after the last <code>-</code> (preventing same-day collisions across
+timestamp-prefixed session IDs); <code>ctx journal source --show</code> and
+<code>ctx journal import</code> list ambiguous matches by that short ID and accept
+it as the session ID. The parser applies <code>rewind</code> rollbacks,
+strips the leading <code>&lt;context&gt;...&lt;/context&gt;</code> prefix on every user message
+(matching FreeHand's export timeline after rewinds and resumes), reads
+headless <code>freehand -p</code> task prompts from <code>&lt;session&gt;/task.md</code> when
+<code>journal.jsonl</code> carries no opening <code>user</code> event, attaches command output
+from <code>log/outputs/tNNN_cK.txt</code> (resolving symlinked or moved
+<code>$FREEHAND_HOME</code> output paths safely by basename inside
+<code>&lt;session&gt;/log/outputs/</code>, and degrading cleanly if manual <code>freehand gc</code>
+pruned outputs from sessions idle for 30+ days), preserves
+<code>transcript_edit</code> notes, flags non-zero or timed-out <code>bash</code> calls,
+<code>transcript_revert</code> failures, and <code>turn_end</code> error events (recorded as API
+errors), and skips <code>$FREEHAND_HOME/trash/</code>. With
+<code>ctx setup freehand --write</code>, the global <code>post_turn</code> hook invokes
+<code>ctx system freehand-post-turn</code>, which resolves worktree sessions to the main
+repository via <code>session.json</code> and imports only that session in the
+background after every completed interactive turn. Headless <code>freehand -p</code>
+runs and interrupted or failed last turns fire no hook; they are captured
+by the session's next completed turn or the next <code>ctx journal import</code>.</p>
 <p>The <code>journal/</code> directory should be gitignored (like <code>sessions/</code>) since it
 contains raw conversation data.</p>
 <p><strong>Example</strong>:</p>

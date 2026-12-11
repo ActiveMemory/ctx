@@ -120,7 +120,7 @@ write.format-thousands:
 write.hook-agents-summary:
   short: |-
     AGENTS.md is now available for all AI coding tools.
-    Tools that read AGENTS.md natively: Codex, OpenCode,
+    Tools that read AGENTS.md natively: Codex, FreeHand, OpenCode,
     GitHub Copilot CLI. Claude Code reads it when no CLAUDE.md
     exists, or through an @AGENTS.md line in CLAUDE.md
     (ctx init --merge adds one).
@@ -264,6 +264,53 @@ write.hook-copilot-summary:
       1. Follow the ctx instructions in AGENTS.md
       2. Save session summaries to .context/sessions/
       3. Proactively update context during work
+write.hook-freehand-created:
+  short: '  ✓ %s'
+write.hook-freehand-merged:
+  short: '  ✓ %s (merged)'
+write.hook-freehand-skipped:
+  short: '  ○ %s (up to date, skipped)'
+write.hook-freehand-rejected:
+  short: '  ✗ %s (not ctx-managed, skipped)'
+write.hook-freehand-state:
+  short: |-
+    FreeHand status:
+      binary:    %s
+      post_turn: %s
+      trust:     %s
+write.hook-freehand-binary-found:
+  short: freehand found on PATH
+write.hook-freehand-binary-absent:
+  short: freehand not found on PATH (install with `pip install freehand-ai`)
+write.hook-freehand-hook-configured:
+  short: ctx hook configured in config.json
+write.hook-freehand-hook-absent:
+  short: not configured (run `ctx setup freehand --write`)
+write.hook-freehand-hook-blocked:
+  short: 'blocked: %v (resolve this, then run `ctx setup freehand --write`)'
+write.hook-freehand-trust-trusted:
+  short: trusted
+write.hook-freehand-trust-untrusted:
+  short: untrusted
+write.hook-freehand-trust-unset:
+  short: not yet set
+write.hook-freehand-trust-hint:
+  short: |-
+    Note: launch FreeHand in this repository and approve folder trust
+    so AGENTS.md and .freehand/skills/ctx-* slash commands are loaded.
+write.hook-freehand-summary:
+  short: |-
+    FreeHand will now:
+      1. Read AGENTS.md into <project_instructions> at session start (trusted repos)
+      2. Expose /ctx-* slash commands from .freehand/skills/ (trusted repos)
+      3. Auto-import session journals after every interactive turn via post_turn
+
+    Config: ~/.freehand/config.json (or $FREEHAND_HOME/config.json)
+    AGENTS: AGENTS.md
+    Skills: .freehand/skills/
+
+    Launch freehand in this repository and approve folder trust so
+    AGENTS.md and .freehand/skills/ctx-* slash commands are loaded.
 write.hook-unknown-tool:
   short: |
     Unknown tool: %s

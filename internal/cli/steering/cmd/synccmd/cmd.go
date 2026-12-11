@@ -87,6 +87,13 @@ func Run(c *cobra.Command, syncAll bool) error {
 		return nil
 	}
 
+	// FreeHand sees steering only when its agent runs ctx agent;
+	// the skip line says delivery is best-effort.
+	if steering.ConsumesOnDemand(tool) {
+		writeSteering.SyncOnDemand(c, tool)
+		return nil
+	}
+
 	report, syncErr := steering.SyncTool(
 		steeringDir, projectRoot, tool,
 	)

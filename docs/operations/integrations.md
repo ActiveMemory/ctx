@@ -863,6 +863,103 @@ The extension is a single file with no runtime dependencies; no
 
 ---
 
+## Microsoft FreeHand
+
+Microsoft FreeHand ([`microsoft/FreeHand`](https://github.com/microsoft/FreeHand),
+spelled "Freehand" upstream, PyPI `freehand-ai`; tested with 0.1.3) is a
+minimal-prompt, `bash`-centric agent harness spanning Terminal TUI,
+`freehand web`, FreeHand Desktop, and headless (`-p`) modes. Because
+FreeHand forbids repository-defined hooks and MCP servers for security and
+already runs CLI tools directly in `bash`, `ctx` integrates via
+`AGENTS.md`, `.freehand/skills/` slash commands, a single user-global
+`post_turn` hook in `$FREEHAND_HOME/config.json`, and a native session
+parser.
+
+!!! tip "Full Guide: [FreeHand](../home/freehand.md)"
+    The home-page guide covers read-only status detection, folder trust,
+    deliberate omissions (no MCP entry or `pre_bash` blocking hooks),
+    journal import fidelity, and troubleshooting.
+
+### Setup
+
+```bash
+# Inspect FreeHand state (binary on PATH, post_turn hook, folder trust)
+ctx setup freehand
+
+# Configure ~/.freehand/config.json post_turn hook, skills, and AGENTS.md
+ctx setup freehand --write
+
+# Initialize context
+ctx init
+```
+
+### What Gets Created
+
+| File | Purpose |
+|------|---------|
+| `$FREEHAND_HOME/config.json` | User-global `hooks.post_turn` entry (default `~/.freehand/config.json`) invoking `'/abs/path/to/ctx' system freehand-post-turn` (the path is double-quoted on Windows; `timeout_s: 5`) |
+| `AGENTS.md` | Agent instructions (`<!-- ctx:agents -->`), loaded into `<project_instructions>` in trusted repositories (avoids FreeHand's first-match `AGENTS.md` vs `CLAUDE.md` skip) |
+| `.freehand/skills/ctx-*/SKILL.md` | FreeHand project skills tree (with `references/`), exposed as `/ctx-*` slash commands in trusted repositories |
+
+FreeHand loads `AGENTS.md` and discovers `.freehand/skills/` only after you
+approve folder trust for the repository (`projects.<path> = "trusted"` in
+`$FREEHAND_HOME/config.json`). `ctx` inspects trust status without editing
+it.
+
+### How It Works
+
+- **Surfaces**: works across Terminal TUI, `freehand web`, FreeHand Desktop
+  (setup records the absolute path of the `ctx` on your `PATH`, which
+  works even under macOS GUI minimal `PATH`), and headless
+  (`freehand -p`) runs.
+- **Instructions and skills**: in trusted repositories, FreeHand loads
+  `AGENTS.md` into `<project_instructions>` on session start and exposes
+  `.freehand/skills/ctx-*/SKILL.md` as `/ctx-*` slash commands (folder trust
+  gates both). `ctx` deploys from the same embedded Agent Skills mirror as
+  Codex (omitting the four Claude Code-only skills) and skips foreign
+  user-authored skills without overwriting them.
+- **Global `post_turn` hook**: after every completed interactive turn,
+  FreeHand pipes hook JSON to `ctx system freehand-post-turn`. The handler resolves
+  worktree sessions via `$FREEHAND_HOME/sessions/<id>/session.json`
+  `project` so journals import into the main repository (not the
+  temporary worktree), walks upward for `<repoRoot>/.context/`, exits `0`
+  immediately without spawning a child process in non-`ctx` repositories
+  or when the session has no `log/journal.jsonl`, and otherwise spawns a
+  detached background `ctx system freehand-post-turn --session-id <id>` worker
+  anchored to `<repoRoot>`. The worker imports only that session,
+  incrementally (locked and hand-edited entries are left as they are),
+  and reads no other session or tool. This archives command outputs
+  (`log/outputs/tNNN_cK.txt`) in `.context/journal/` ahead of any later
+  manual `freehand gc` run (which prunes outputs of sessions idle for 30+
+  days by default via `--days 30`).
+- **Intentional omissions**: no `mcp_servers.ctx` entry (direct `ctx` CLI
+  calls in `bash` are faster than `freehand mcp call` subprocesses) and no
+  `pre_bash` blocking hooks or runtime nudge injection (FreeHand discards
+  observational hook stdout/stderr by design).
+
+### FreeHand Journal Import
+
+`ctx journal import` scans
+`$FREEHAND_HOME/sessions/<id>/log/journal.jsonl` (default
+`~/.freehand/sessions/`, excluding `trash/`), resolves worktree `project`
+paths from `session.json`, uses the unique hex suffix after the last `-`
+as the journal filename short ID (preventing same-day collisions), reads
+headless `freehand -p` task prompts from `<session>/task.md` when
+`journal.jsonl` carries no opening `user` event, applies `rewind`
+rollbacks, strips the leading `<context>...</context>` prefix on every
+user message, attaches bounded `log/outputs/tNNN_cK.txt` output (resolving
+symlinked or moved `$FREEHAND_HOME` output paths safely by basename inside
+`<session>/log/outputs/` and falling back cleanly if manual `freehand gc`
+reclaimed the file), preserves `transcript_edit` notes, and flags `bash`
+errors, `transcript_revert` failures, and `turn_end` API errors. Headless
+`freehand -p` runs and interrupted or failed last turns do not fire
+`post_turn`; they are captured by the session's next completed turn, a
+manual `ctx journal import --all` or `ctx journal import <session-id>`, or
+a Claude Code or Codex session-end import in the same repository. Filter
+with `ctx journal source --tool freehand`.
+
+---
+
 ## Windsurf IDE
 
 Windsurf supports custom instructions and file-based context.

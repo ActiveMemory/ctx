@@ -41,6 +41,9 @@
 // When the resolved tool consumes steering directly
 // ([steering.ConsumesDirectly]: claude, claude-code,
 // codex) [Run] prints an info line and exits 0
-// without syncing. Both sync paths delegate to
-// [cli/steering/core/sync] for report formatting.
+// without syncing. A tool that sees steering only on
+// demand ([steering.ConsumesOnDemand]: freehand) gets
+// a best-effort info line and exit 0 instead. Both
+// sync paths delegate to [cli/steering/core/sync] for
+// report formatting.
 package synccmd

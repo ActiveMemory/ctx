@@ -9,7 +9,7 @@
 // (`checkpersistence`, `checkcontextsize`, …),
 // lifecycle stages (sessionStart, preToolUse, …),
 // supported AI tool identifiers (`claude`, `cursor`,
-// `cline`, `kiro`, `codex`), category tags
+// `cline`, `kiro`, `codex`, `freehand`), category tags
 // (`Customizable`, `CtxSpecific`), and the per-hook
 // throttling thresholds.
 //
@@ -32,9 +32,9 @@
 //     speak this vocabulary.
 //   - **Tool identifiers**: `ToolClaude`,
 //     `ToolCursor`, `ToolCline`, `ToolKiro`,
-//     `ToolCodex`: the `tool:` field in `.ctxrc`
-//     and the `tools:` filter in steering files
-//     reference these.
+//     `ToolCodex`, `ToolFreeHand`: the `tool:` field
+//     in `.ctxrc` and the `tools:` filter in steering
+//     files reference these.
 //   - **Categories**: `CategoryCustomizable`,
 //     `CategoryCtxSpecific`, used by
 //     [internal/assets/hooks/messages] to label

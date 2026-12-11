@@ -6,7 +6,11 @@
 
 package parser
 
-import "github.com/ActiveMemory/ctx/internal/entity"
+import (
+	"os"
+
+	"github.com/ActiveMemory/ctx/internal/entity"
+)
 
 // Session defines the interface for tool-specific session parsers.
 //
@@ -28,4 +32,21 @@ type Session interface {
 
 	// Tool returns the tool identifier (e.g., "claude-code", "aider").
 	Tool() string
+}
+
+// dirSkipper is an optional [Session] hook for parsers whose tool keeps
+// internal storage directories inside its session tree.
+// [ScanDirectoryWithErrors] skips a directory when any registered
+// parser claims it.
+type dirSkipper interface {
+	// skipDir reports whether the walk should skip the directory.
+	skipDir(path string, info os.FileInfo) bool
+}
+
+// shortIDer is an optional [Session] hook for parsers whose session IDs
+// do not start with a unique run of characters. [ShortID] uses it to
+// derive the short ID.
+type shortIDer interface {
+	// shortID returns the untruncated short ID source for id.
+	shortID(id string) string
 }

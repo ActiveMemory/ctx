@@ -9,6 +9,8 @@ package parser
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/ActiveMemory/ctx/internal/entity"
 )
 
 // ClaudeCode parses Claude Code JSONL session files.
@@ -345,4 +347,149 @@ type codexRawTokenUsage struct {
 	InputTokens       int `json:"input_tokens"`
 	CachedInputTokens int `json:"cached_input_tokens"`
 	OutputTokens      int `json:"output_tokens"`
+}
+
+// FreeHand parses Microsoft FreeHand session transcripts.
+//
+// FreeHand stores one session per directory under
+// `$FREEHAND_HOME/sessions/<id>/` (default `~/.freehand/sessions/`):
+// `log/journal.jsonl` carries append-only session events paired with
+// `session.json`, `config.json`, `.state/meta.json`, and external
+// command outputs under `log/outputs/`.
+type FreeHand struct{}
+
+// freehandRawEvent represents a single JSONL line from FreeHand's
+// `log/journal.jsonl`.
+//
+// Fields:
+//   - Kind: event discriminator (user, assistant, tool_call, ...)
+//   - TS: Unix epoch timestamp in seconds (fractional)
+//   - Text: prose or reasoning text
+//   - Queued: true for queued user messages injected mid-turn
+//   - ContextOnly: true for injected context-only user turns
+//   - Tool: tool name (bash, apply_patch, finish, ...)
+//   - Args: tool arguments as a JSON-encoded object string
+//   - Output: path to tool output file under log/outputs/
+//   - ExitCode: command exit code (nil when absent)
+//   - DurationS: command execution duration in seconds
+//   - Killed: true when command timed out and was killed
+//   - Error: error description (tool_error or transcript_revert)
+//   - Status: terminal turn status (e.g. "error" on turn_end)
+//   - Summary: terminal turn summary or error text on turn_end
+//   - Users: count of user turns kept by a rewind event
+//   - Model: model slug reported by model_call
+//   - InputTokens: prompt tokens reported by model_call
+//   - OutputTokens: completion tokens reported by model_call
+//   - When: timing label (e.g. "between turns" for user edits)
+//   - ItemsBefore: transcript item count before an edit
+//   - ItemsAfter: transcript item count after an edit
+//   - TokensBefore: transcript token count before an edit
+//   - TokensAfterEst: estimated transcript token count after an edit
+//     (nil when the writer had no estimate)
+type freehandRawEvent struct {
+	Kind           string          `json:"kind"`
+	TS             float64         `json:"ts"`
+	Text           string          `json:"text,omitempty"`
+	Queued         bool            `json:"queued,omitempty"`
+	ContextOnly    bool            `json:"context_only,omitempty"`
+	Tool           string          `json:"tool,omitempty"`
+	Args           json.RawMessage `json:"args,omitempty"`
+	Output         string          `json:"output,omitempty"`
+	ExitCode       *int            `json:"exit_code,omitempty"`
+	DurationS      float64         `json:"duration_s,omitempty"`
+	Killed         bool            `json:"killed,omitempty"`
+	Error          string          `json:"error,omitempty"`
+	Status         string          `json:"status,omitempty"`
+	Summary        string          `json:"summary,omitempty"`
+	Users          int             `json:"users,omitempty"`
+	Model          string          `json:"model,omitempty"`
+	InputTokens    int             `json:"input_tokens,omitempty"`
+	OutputTokens   int             `json:"output_tokens,omitempty"`
+	When           string          `json:"when,omitempty"`
+	ItemsBefore    int             `json:"items_before,omitempty"`
+	ItemsAfter     int             `json:"items_after,omitempty"`
+	TokensBefore   int             `json:"tokens_before,omitempty"`
+	TokensAfterEst *int            `json:"tokens_after_est,omitempty"`
+}
+
+// freehandRawSession represents FreeHand's per-session `session.json`.
+//
+// Fields:
+//   - Title: human-readable session title (including "(branch)" forks)
+//   - Project: canonical repository root (preferred over CWD)
+//   - CWD: working directory (may be a temporary worktree path)
+//   - Created: creation timestamp (+0300 or RFC 3339)
+//   - Worktree: optional git worktree metadata
+type freehandRawSession struct {
+	Title    string               `json:"title,omitempty"`
+	Project  string               `json:"project,omitempty"`
+	CWD      string               `json:"cwd,omitempty"`
+	Created  string               `json:"created,omitempty"`
+	Worktree *freehandRawWorktree `json:"worktree,omitempty"`
+}
+
+// freehandRawWorktree holds git worktree details from `session.json`.
+//
+// Fields:
+//   - Branch: active git branch name in the worktree
+type freehandRawWorktree struct {
+	Branch string `json:"branch,omitempty"`
+}
+
+// freehandRawConfig represents FreeHand's per-session `config.json`.
+//
+// Fields:
+//   - Model: configured model identifier
+type freehandRawConfig struct {
+	Model string `json:"model,omitempty"`
+}
+
+// freehandRawMeta represents FreeHand's `.state/meta.json` usage file.
+//
+// Fields:
+//   - InputTokens: cumulative prompt tokens for the session
+//   - OutputTokens: cumulative completion tokens for the session
+type freehandRawMeta struct {
+	InputTokens  int `json:"input_tokens,omitempty"`
+	OutputTokens int `json:"output_tokens,omitempty"`
+}
+
+// freehandPendingCall tracks an open tool_call awaiting its matching
+// tool_result, tool_error, or interrupt event.
+//
+// Fields:
+//   - id: synthetic call correlation ID
+//   - tool: tool name invoked
+//   - bashCmd: extracted shell command for bash header stripping
+type freehandPendingCall struct {
+	id      string
+	tool    string
+	bashCmd string
+}
+
+// freehandBuildState holds mutable replay state during Pass 2 of
+// FreeHand session reconstruction.
+//
+// Fields:
+//   - sess: session entity under construction
+//   - sessionDir: root session directory for safe log/outputs/ reads
+//   - seq: monotonic counter for synthetic tool call IDs
+//   - pending: open tool call awaiting its result
+//   - pendingThinking: accumulated reasoning text for the next reply
+//   - pendingThinkingTS: timestamp of the first pending reasoning line
+//   - firstTS: earliest event timestamp observed
+//   - lastTS: latest event timestamp observed
+//   - fallbackIn: summed model_call input tokens
+//   - fallbackOut: summed model_call output tokens
+type freehandBuildState struct {
+	sess              *entity.Session
+	sessionDir        string
+	seq               int
+	pending           *freehandPendingCall
+	pendingThinking   string
+	pendingThinkingTS time.Time
+	firstTS           time.Time
+	lastTS            time.Time
+	fallbackIn        int
+	fallbackOut       int
 }

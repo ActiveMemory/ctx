@@ -47,6 +47,10 @@ const (
 	// DescKeyWriteSteeringSyncDirect is the info line printed when the
 	// resolved tool consumes steering via ctx agent and sync is a no-op.
 	DescKeyWriteSteeringSyncDirect = "write.steering-sync-direct"
+	// DescKeyWriteSteeringSyncOnDemand is the info line printed when the
+	// resolved tool sees steering only when its agent runs ctx agent
+	// (best-effort) and sync is a no-op.
+	DescKeyWriteSteeringSyncOnDemand = "write.steering-sync-on-demand"
 	// DescKeyWriteSteeringNoFiles is the message when no steering
 	// files exist.
 	DescKeyWriteSteeringNoFiles = "write.steering-no-files"

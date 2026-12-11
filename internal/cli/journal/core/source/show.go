@@ -22,6 +22,7 @@ import (
 	errSession "github.com/ActiveMemory/ctx/internal/err/session"
 	sharedFmt "github.com/ActiveMemory/ctx/internal/format"
 	"github.com/ActiveMemory/ctx/internal/i18n"
+	"github.com/ActiveMemory/ctx/internal/journal/parser"
 	"github.com/ActiveMemory/ctx/internal/parse"
 	writeRecall "github.com/ActiveMemory/ctx/internal/write/journal"
 )
@@ -78,7 +79,7 @@ func RunShow(
 		for _, s := range sessions {
 			if strings.HasPrefix(
 				i18n.Fold(s.ID), q,
-			) || strings.Contains(
+			) || i18n.Fold(parser.ShortID(s)) == q || strings.Contains(
 				i18n.Fold(s.Slug), q,
 			) {
 				matches = append(matches, s)
@@ -91,7 +92,9 @@ func RunShow(
 			lines := srcFmt.SessionMatchLines(matches)
 			writeRecall.AmbiguousSessionMatchWithHint(
 				cmd, showArgs[0], lines,
-				matches[0].ID[:journal.SessionIDHintLen],
+				srcFmt.ShortID(
+					matches[0], journal.SessionIDHintLen,
+				),
 			)
 			return errSession.AmbiguousQuery()
 		}

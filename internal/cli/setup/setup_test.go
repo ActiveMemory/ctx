@@ -10,21 +10,28 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
-	coreCopilot "github.com/ActiveMemory/ctx/internal/cli/setup/core/copilot"
 	"github.com/spf13/cobra"
+
+	coreCopilot "github.com/ActiveMemory/ctx/internal/cli/setup/core/copilot"
+	cfgEnv "github.com/ActiveMemory/ctx/internal/config/env"
+	cfgFreeHand "github.com/ActiveMemory/ctx/internal/config/freehand"
+	errInit "github.com/ActiveMemory/ctx/internal/err/initialize"
 )
 
 // TestSetupCommand tests the setup command.
 func TestSetupCommand(t *testing.T) {
+	t.Setenv(cfgFreeHand.EnvHome, t.TempDir())
 	tests := []struct {
 		tool     string
 		contains string
 	}{
 		{"claude-code", "Claude Code Integration"},
 		{"cursor", "Cursor IDE Integration"},
+		{"freehand", "Microsoft FreeHand Integration"},
 		{"aider", "Aider Integration"},
 		{"copilot", "GitHub Copilot Integration"},
 		{"windsurf", "Windsurf Integration"},
@@ -33,12 +40,134 @@ func TestSetupCommand(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.tool, func(t *testing.T) {
 			setupCmd := Cmd()
+			var buf bytes.Buffer
+			setupCmd.SetOut(&buf)
 			setupCmd.SetArgs([]string{tt.tool})
 
 			if err := setupCmd.Execute(); err != nil {
 				t.Fatalf("setup %s command failed: %v", tt.tool, err)
 			}
 		})
+	}
+}
+
+// putFakeCtxOnPath sets PATH to a fresh directory holding only a fake
+// ctx, so the FreeHand status resolves the hook command the same way on
+// every machine.
+func putFakeCtxOnPath(t *testing.T) {
+	t.Helper()
+	dir := t.TempDir()
+	name, content := "ctx", []byte("#!/bin/sh\nexit 0\n")
+	if runtime.GOOS == cfgEnv.OSWindows {
+		name, content = "ctx.exe", []byte("MZ")
+	}
+	if err := os.WriteFile(
+		filepath.Join(dir, name), content, 0o755,
+	); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir)
+}
+
+// TestSetupCommand_FreeHandReadOnly verifies `ctx setup freehand`
+// prints overview and status without creating config.json.
+func TestSetupCommand_FreeHandReadOnly(t *testing.T) {
+	fhHome := t.TempDir()
+	t.Setenv(cfgFreeHand.EnvHome, fhHome)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", t.TempDir())
+	putFakeCtxOnPath(t)
+
+	setupCmd := Cmd()
+	var buf bytes.Buffer
+	setupCmd.SetOut(&buf)
+	setupCmd.SetErr(&buf)
+	setupCmd.SetArgs([]string{"freehand"})
+
+	if err := setupCmd.Execute(); err != nil {
+		t.Fatalf("setup freehand failed: %v", err)
+	}
+
+	out := buf.String()
+	for _, want := range []string{
+		"Microsoft FreeHand Integration",
+		"FreeHand status:",
+		"post_turn:",
+		"trust:",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("expected %q in output:\n%s", want, out)
+		}
+	}
+
+	cfgFile := filepath.Join(fhHome, cfgFreeHand.FileConfig)
+	if _, statErr := os.Stat(cfgFile); !os.IsNotExist(statErr) {
+		t.Fatalf("read-only setup must not create %s", cfgFile)
+	}
+}
+
+// TestSetupCommand_FreeHandReadOnlyBlockedConfig verifies the status
+// names a config.json that `--write` would refuse instead of telling
+// the user to run `--write`.
+func TestSetupCommand_FreeHandReadOnlyBlockedConfig(t *testing.T) {
+	fhHome := t.TempDir()
+	t.Setenv(cfgFreeHand.EnvHome, fhHome)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", t.TempDir())
+	putFakeCtxOnPath(t)
+	cfgFile := filepath.Join(fhHome, cfgFreeHand.FileConfig)
+	if writeErr := os.WriteFile(
+		cfgFile, []byte("{not valid json"), 0o600,
+	); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+
+	setupCmd := Cmd()
+	var buf bytes.Buffer
+	setupCmd.SetOut(&buf)
+	setupCmd.SetErr(&buf)
+	setupCmd.SetArgs([]string{"freehand"})
+
+	if err := setupCmd.Execute(); err != nil {
+		t.Fatalf("setup freehand failed: %v", err)
+	}
+
+	out := buf.String()
+	if !strings.Contains(out, "post_turn: blocked: ") ||
+		!strings.Contains(out, cfgFile) {
+		t.Errorf("expected a blocked status naming %s:\n%s", cfgFile, out)
+	}
+	if strings.Contains(out, "not configured (run") {
+		t.Errorf("status still tells the user to run --write:\n%s", out)
+	}
+}
+
+// TestSetupCommand_FreeHandReadOnlyCtxNotOnPath verifies the status
+// reports the hook as blocked when ctx is not on PATH, the refusal
+// `--write` would stop on, instead of telling the user to run it.
+func TestSetupCommand_FreeHandReadOnlyCtxNotOnPath(t *testing.T) {
+	t.Setenv(cfgFreeHand.EnvHome, t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("USERPROFILE", t.TempDir())
+	t.Setenv("PATH", t.TempDir())
+
+	setupCmd := Cmd()
+	var buf bytes.Buffer
+	setupCmd.SetOut(&buf)
+	setupCmd.SetErr(&buf)
+	setupCmd.SetArgs([]string{"freehand"})
+
+	if err := setupCmd.Execute(); err != nil {
+		t.Fatalf("setup freehand failed: %v", err)
+	}
+
+	out := buf.String()
+	if !strings.Contains(out, "post_turn: blocked: ") ||
+		!strings.Contains(out, errInit.CtxNotInPath().Error()) {
+		t.Errorf("expected a blocked status naming the PATH error:\n%s", out)
+	}
+	if strings.Contains(out, "not configured (run") {
+		t.Errorf("status still tells the user to run --write:\n%s", out)
 	}
 }
 

@@ -1,0 +1,19 @@
+{
+ "turn": 14,
+ "t0": 1796541300.8213236,
+ "status": "idle",
+ "finish_summary": null,
+ "model_calls": 13,
+ "input_tokens": 61949,
+ "cached_tokens": 43472,
+ "cache_write_tokens": 3098,
+ "output_tokens": 1949,
+ "reasoning_tokens": 59,
+ "cost_usd": 0.106575,
+ "last_context_tokens": 3140,
+ "tool_calls": 8,
+ "bash_calls": 6,
+ "version": "0.1.3",
+ "cost_known": true,
+ "elapsed_s": 713.6
+}
