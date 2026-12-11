@@ -11,8 +11,10 @@ import (
 	"encoding/json"
 
 	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
+	cfgCodex "github.com/ActiveMemory/ctx/internal/config/codex"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	mcpServer "github.com/ActiveMemory/ctx/internal/config/mcp/server"
+	"github.com/ActiveMemory/ctx/internal/config/regex"
 	"github.com/ActiveMemory/ctx/internal/config/token"
 	errParser "github.com/ActiveMemory/ctx/internal/err/parser"
 	errSetup "github.com/ActiveMemory/ctx/internal/err/setup"
@@ -75,6 +77,27 @@ func MergeHooks(existing, embedded []byte) ([]byte, Outcome, error) {
 		return nil, OutcomeSkipped, encodeErr
 	}
 	return out, outcome, nil
+}
+
+// GuardHooks returns a hooks manifest whose every command starts with
+// the ctx-absent guard ([cfgCodex.HookGuard]), so a host without ctx
+// on PATH runs no hook instead of failing every one. Key order and
+// layout are kept.
+//
+// The guard is POSIX shell: it is for the hosts where Antigravity
+// runs hook commands through `sh -c`, not for Windows (`cmd /c`).
+//
+// Parameters:
+//   - manifest: hooks manifest JSON
+//
+// Returns:
+//   - []byte: the manifest with every command guarded
+func GuardHooks(manifest []byte) []byte {
+	return regex.HookCommandKey.ReplaceAllFunc(
+		manifest, func(key []byte) []byte {
+			return []byte(string(key) + cfgCodex.HookGuard)
+		},
+	)
 }
 
 // EnsureMCPConfig registers the ctx MCP server in the Antigravity

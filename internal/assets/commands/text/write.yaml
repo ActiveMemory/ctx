@@ -179,6 +179,11 @@ write.hook-agy-plugin-written:
   short: 'ctx plugin installed in %s: %d written, %d unchanged, %d removed. Start a new Antigravity session to load it.'
 write.hook-agy-plugin-not-enabled:
   short: 'ctx plugin is not enabled; enable it with: agy plugin enable ctx'
+write.hook-agy-unguarded:
+  short: |-
+    warning: on Windows these hooks carry no PATH guard, because Antigravity
+    runs hook commands through cmd /c. Without ctx on PATH every hook fails,
+    and a failed hook can block the tool call it runs before.
 write.hook-codex-created:
   short: '  ✓ %s'
 write.hook-codex-merged:

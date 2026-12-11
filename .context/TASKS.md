@@ -3323,3 +3323,5 @@ Antigravity (`agy`) ships native plugins (`plugin.json`, `hooks.json`, `mcp_conf
 
 - [x] [AGY4] Session transcript parser (Phase 2): `internal/journal/parser/agy.go` (+ `agy_test.go` & fixtures) for `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript.jsonl` + `~/.gemini/antigravity-cli/history.jsonl` workspace resolution, registered in `parser.go` and `query.go`. Spec: specs/agy-integration.md #completed:2026-11-07-030000 #priority:high #session:a005e936 #branch:feat/agy-integration #commit:d56e7c3d #added:2026-11-07-003900
 
+- [ ] [AGY5] ctx-absent guard for the Antigravity hooks on Windows: `ctx setup agy` writes the POSIX guard (`cfgCodex.HookGuard`) on Linux and macOS only, because Antigravity runs hook commands through `cmd /c` on Windows; there the commands stay bare and setup warns. A guard `cmd /c` can run, or one command string both shells accept, would also let a committed `.agents/hooks.json` travel between systems (the Windows gap of CX8). Spec: specs/agy-integration.md #priority:medium #session:2ad45607 #branch:feat/agy-integration #commit:b8645b30 #added:2026-12-11-051136
+

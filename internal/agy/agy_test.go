@@ -19,6 +19,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/assets/read/lookup"
 	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
 	cfgAsset "github.com/ActiveMemory/ctx/internal/config/asset"
+	cfgCodex "github.com/ActiveMemory/ctx/internal/config/codex"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	cfgSetup "github.com/ActiveMemory/ctx/internal/config/setup"
 	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
@@ -832,5 +833,44 @@ func TestSkillManaged(t *testing.T) {
 	foreign := []byte("---\nname: other-skill\n---\nbody\n")
 	if SkillManaged(foreign, "ctx-remember") {
 		t.Fatal("SkillManaged returned true for foreign skill")
+	}
+}
+
+// TestGuardHooks checks that every command of a manifest, at any
+// depth and however its key is spaced, gets the ctx-absent guard, and
+// that nothing else changes: a "command" that is a value stays as it
+// is.
+func TestGuardHooks(t *testing.T) {
+	manifest := `{
+  "ctx": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "ctx system context-load-gate --caller agy"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {"type": "command", "command" : "ctx system qa-reminder --caller agy"}
+        ]
+      }
+    ]
+  }
+}
+`
+	want := strings.ReplaceAll(
+		manifest, `"ctx system`, `"`+cfgCodex.HookGuard+`ctx system`,
+	)
+	got := string(GuardHooks([]byte(manifest)))
+	if got != want {
+		t.Fatalf("GuardHooks:\n%s\nwant:\n%s", got, want)
+	}
+	if !json.Valid([]byte(got)) {
+		t.Fatal("the guarded manifest is not valid JSON")
+	}
+	if n := strings.Count(got, cfgCodex.HookGuard); n != 2 {
+		t.Fatalf("%d guarded commands, want 2:\n%s", n, got)
 	}
 }

@@ -20,10 +20,12 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/agy"
 	"github.com/ActiveMemory/ctx/internal/assets/read/agent"
+	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	coreCodex "github.com/ActiveMemory/ctx/internal/cli/setup/core/codex"
 	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
 	cfgAsset "github.com/ActiveMemory/ctx/internal/config/asset"
 	cfgCodex "github.com/ActiveMemory/ctx/internal/config/codex"
+	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	cfgSetup "github.com/ActiveMemory/ctx/internal/config/setup"
 	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
@@ -94,6 +96,50 @@ func fakeCtxOnPath(t *testing.T) string {
 	return fake
 }
 
+// hostHooks returns the hooks manifest setup deploys on this host and
+// whether its commands carry the ctx-absent guard: everywhere but on
+// Windows, where Antigravity runs hook commands through cmd /c.
+func hostHooks(t *testing.T) ([]byte, bool) {
+	t.Helper()
+	embedded, err := agent.AgyHooksJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		return embedded, false
+	}
+	return agy.GuardHooks(embedded), true
+}
+
+// unguardedWarned reports whether setup output carries the warning
+// about hooks written without the ctx-absent guard.
+func unguardedWarned(out string) bool {
+	return strings.Contains(
+		out, desc.Text(text.DescKeyWriteHookAgyUnguarded),
+	)
+}
+
+// TestGuardHooks_EmbeddedManifest checks the guard against the
+// manifest setup ships: every hook command gets it, so none is left
+// to fail on a host without ctx on PATH.
+func TestGuardHooks_EmbeddedManifest(t *testing.T) {
+	embedded, err := agent.AgyHooksJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.ReplaceAll(
+		string(embedded), `"ctx system `,
+		`"`+cfgCodex.HookGuard+`ctx system `,
+	)
+	if got := string(agy.GuardHooks(embedded)); got != want {
+		t.Fatalf("GuardHooks(embedded):\n%s\nwant:\n%s", got, want)
+	}
+	commands := strings.Count(string(embedded), `"command":`)
+	if n := strings.Count(want, cfgCodex.HookGuard); n == 0 || n != commands {
+		t.Fatalf("%d guards for %d commands", n, commands)
+	}
+}
+
 func TestDeploy_FreshProjectCreatesAllArtifacts(t *testing.T) {
 	withTempProjectDir(t)
 	wantBin := fakeCtxOnPath(t)
@@ -103,12 +149,13 @@ func TestDeploy_FreshProjectCreatesAllArtifacts(t *testing.T) {
 		t.Fatalf("Deploy: %v", err)
 	}
 
-	embedded, err := agent.AgyHooksJSON()
-	if err != nil {
-		t.Fatal(err)
+	wantHooks, guarded := hostHooks(t)
+	if !bytes.Equal(readFile(t, cfgSetup.HooksPathAgy), wantHooks) {
+		t.Fatal("hooks.json is not the embedded manifest for this host")
 	}
-	if !bytes.Equal(readFile(t, cfgSetup.HooksPathAgy), embedded) {
-		t.Fatal("hooks.json is not the embedded manifest")
+	if warned := unguardedWarned(buf.String()); warned == guarded {
+		t.Errorf("guarded=%v, unguarded warning=%v:\n%s",
+			guarded, warned, buf.String())
 	}
 
 	mcpData := readFile(t, mcpConfigPath())
@@ -147,7 +194,11 @@ func TestDeploy_FreshProjectCreatesAllArtifacts(t *testing.T) {
 	if !strings.Contains(out, "Antigravity will now:") {
 		t.Fatalf("summary missing in output:\n%s", out)
 	}
-	if strings.Contains(out, "skipped") || strings.Contains(out, "warning") {
+	// The unguarded warning was checked above; nothing else may warn.
+	rest := strings.ReplaceAll(
+		out, desc.Text(text.DescKeyWriteHookAgyUnguarded), "",
+	)
+	if strings.Contains(rest, "skipped") || strings.Contains(rest, "warning") {
 		t.Fatalf("fresh deploy reported skips or warnings:\n%s", out)
 	}
 }

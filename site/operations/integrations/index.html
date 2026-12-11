@@ -1476,6 +1476,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#hooks-without-ctx-on-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Hooks Without <code>ctx</code> on <code>PATH</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#hook-output-and-upgrades" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2718,6 +2729,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Setup
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hooks-without-ctx-on-path" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Hooks Without <code>ctx</code> on <code>PATH</code>
       </span>
     </span>
   </a>
@@ -4059,7 +4081,8 @@ command after upgrading <code>ctx</code> to refresh it:</p>
 <p>This writes the plugin embedded in the <code>ctx</code> binary to
 <code>~/.gemini/config/plugins/ctx/</code> and prints <code>agy plugin enable ctx</code> when the
 plugin is not enabled. From a local clone of the ctx repository,
-<code>agy plugin install ./internal/assets/agy</code> installs the same files.</p>
+<code>agy plugin install ./internal/assets/agy</code> installs the same files, with
+no <a href="#hooks-without-ctx-on-path"><code>PATH</code> guard</a> on the hooks.</p>
 <p>The plugin brings hooks, MCP, and skills to every project, but no agent
 instructions. Add them to each <code>ctx</code> project:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ctx<span class="w"> </span>setup<span class="w"> </span>agy<span class="w"> </span>--write
@@ -4106,6 +4129,23 @@ both keeps one copy of each skill.</p>
 Antigravity started from a desktop launcher may not see your shell's
 <code>PATH</code>. If you move <code>ctx</code>, re-run <code>ctx setup agy --write</code> to refresh the
 entry. The plugin's MCP entry, like every hook, runs <code>ctx</code> from <code>PATH</code>.</p>
+<h3 id="hooks-without-ctx-on-path">Hooks Without <code>ctx</code> on <code>PATH</code><a class="headerlink" href="#hooks-without-ctx-on-path" title="Permanent link">&para;</a></h3>
+<p>On Linux and macOS, <code>ctx setup agy</code> writes every hook command behind a
+guard, <code>command -v ctx &gt;/dev/null 2&gt;&amp;1 || exit 0;</code>, on both routes. Where
+<code>ctx</code> is not on <code>PATH</code> (a collaborator who opens the project without it,
+an Antigravity started from a desktop launcher, a removed binary), the
+hooks then exit quietly and Antigravity carries on without them.</p>
+<p>On Windows, Antigravity runs hook commands through <code>cmd /c</code>, which cannot
+run that guard. There <code>ctx setup agy</code> writes the commands without it and
+prints a warning: without <code>ctx</code> on <code>PATH</code> every hook fails, and a failed
+hook before a tool call can block that call.</p>
+<p>The two forms do not travel between systems. Under <code>cmd /c</code> a guarded
+command exits 0 without running <code>ctx</code>, so a <code>.agents/hooks.json</code> written
+on Linux or macOS runs no hook on Windows until <code>ctx setup agy --write</code>
+rewrites it there, and a file written on Windows fails on any system that
+has no <code>ctx</code>. Commit <code>.agents/hooks.json</code> only when everyone who opens the
+project uses the kind of system it was written on; otherwise keep it out
+of version control and run <code>ctx setup agy --write</code> on each machine.</p>
 <h3 id="hook-output-and-upgrades">Hook Output and Upgrades<a class="headerlink" href="#hook-output-and-upgrades" title="Permanent link">&para;</a></h3>
 <p>Every hook runs as <code>ctx system &lt;hook&gt; --caller agy</code>. Antigravity reads hook
 output strictly: a hook exits 0 and prints nothing or exactly one JSON object,

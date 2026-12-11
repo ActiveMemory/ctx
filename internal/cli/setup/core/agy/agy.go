@@ -20,7 +20,9 @@ import (
 
 // Deploy generates all project-local Antigravity integration files.
 //
-// Writes .agents/hooks.json (create or merge named group "ctx"),
+// Writes .agents/hooks.json (create or merge named group "ctx"; its
+// commands carry the ctx-absent guard except on Windows, where Deploy
+// warns instead),
 // ~/.gemini/config/mcp_config.json (merge-safe MCP server registration),
 // AGENTS.md (marker merge), and .agents/skills/<name>/SKILL.md (+ references/)
 // for every embedded Codex skill (Codex and Antigravity share that tree).
@@ -63,6 +65,9 @@ func Deploy(cmd *cobra.Command) error {
 
 	if hooksOK {
 		writeSetup.InfoAgySummary(cmd)
+		if !guarded() {
+			writeSetup.InfoAgyUnguarded(cmd)
+		}
 	}
 	return nil
 }

@@ -500,6 +500,15 @@ func InfoAgyPluginWritten(
 		dir, written, unchanged, removed))
 }
 
+// InfoAgyUnguarded warns that the Antigravity hooks just deployed
+// carry no ctx-absent guard, which setup cannot write on Windows.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+func InfoAgyUnguarded(cmd *cobra.Command) {
+	cmd.Println(desc.Text(text.DescKeyWriteHookAgyUnguarded))
+}
+
 // InfoCodexCreated reports that a Codex integration file was created.
 //
 // Parameters:

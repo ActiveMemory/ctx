@@ -371,7 +371,8 @@ ctx setup agy --plugin --write
 This writes the plugin embedded in the `ctx` binary to
 `~/.gemini/config/plugins/ctx/` and prints `agy plugin enable ctx` when the
 plugin is not enabled. From a local clone of the ctx repository,
-`agy plugin install ./internal/assets/agy` installs the same files.
+`agy plugin install ./internal/assets/agy` installs the same files, with
+no [`PATH` guard](#hooks-without-ctx-on-path) on the hooks.
 
 The plugin brings hooks, MCP, and skills to every project, but no agent
 instructions. Add them to each `ctx` project:
@@ -406,6 +407,27 @@ The project-local MCP entry names `ctx` by absolute path, because
 Antigravity started from a desktop launcher may not see your shell's
 `PATH`. If you move `ctx`, re-run `ctx setup agy --write` to refresh the
 entry. The plugin's MCP entry, like every hook, runs `ctx` from `PATH`.
+
+### Hooks Without `ctx` on `PATH`
+
+On Linux and macOS, `ctx setup agy` writes every hook command behind a
+guard, `command -v ctx >/dev/null 2>&1 || exit 0;`, on both routes. Where
+`ctx` is not on `PATH` (a collaborator who opens the project without it,
+an Antigravity started from a desktop launcher, a removed binary), the
+hooks then exit quietly and Antigravity carries on without them.
+
+On Windows, Antigravity runs hook commands through `cmd /c`, which cannot
+run that guard. There `ctx setup agy` writes the commands without it and
+prints a warning: without `ctx` on `PATH` every hook fails, and a failed
+hook before a tool call can block that call.
+
+The two forms do not travel between systems. Under `cmd /c` a guarded
+command exits 0 without running `ctx`, so a `.agents/hooks.json` written
+on Linux or macOS runs no hook on Windows until `ctx setup agy --write`
+rewrites it there, and a file written on Windows fails on any system that
+has no `ctx`. Commit `.agents/hooks.json` only when everyone who opens the
+project uses the kind of system it was written on; otherwise keep it out
+of version control and run `ctx setup agy --write` on each machine.
 
 ### Hook Output and Upgrades
 

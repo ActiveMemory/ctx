@@ -18,6 +18,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/assets/read/agent"
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
+	cfgAsset "github.com/ActiveMemory/ctx/internal/config/asset"
 	"github.com/ActiveMemory/ctx/internal/config/dir"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
@@ -56,10 +57,19 @@ func TestDeployPlugin_PreviewWritesNothing(t *testing.T) {
 func TestDeployPlugin_WritesEmbeddedTreeAndIsIdempotent(t *testing.T) {
 	withTempProjectDir(t)
 	files := embeddedPlugin(t)
-	if err := DeployPlugin(testCmd(&bytes.Buffer{}), true); err != nil {
+	wantHooks, guarded := hostHooks(t)
+	var first bytes.Buffer
+	if err := DeployPlugin(testCmd(&first), true); err != nil {
 		t.Fatalf("first DeployPlugin: %v", err)
 	}
+	if warned := unguardedWarned(first.String()); warned == guarded {
+		t.Errorf("guarded=%v, unguarded warning=%v:\n%s",
+			guarded, warned, first.String())
+	}
 	for rel, want := range files {
+		if rel == cfgAsset.FileHooksJSON {
+			want = wantHooks
+		}
 		got := readFile(t, filepath.Join(installedPluginDir(), rel))
 		if !bytes.Equal(got, want) {
 			t.Errorf("%s differs from the embedded copy", rel)

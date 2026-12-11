@@ -17,6 +17,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/assets/read/agent"
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
+	cfgAsset "github.com/ActiveMemory/ctx/internal/config/asset"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
@@ -33,7 +34,9 @@ import (
 //
 // Unchanged files are skipped, and files under skills/ that the
 // binary no longer ships are removed. config.json, which keeps the
-// user's enable choice, is never touched.
+// user's enable choice, is never touched. The commands of hooks.json
+// carry the ctx-absent guard except on Windows (see [guarded]), where
+// DeployPlugin warns instead.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
@@ -51,6 +54,11 @@ func DeployPlugin(cmd *cobra.Command, write bool) error {
 	files, readErr := agent.AgyPluginFiles()
 	if readErr != nil {
 		return readErr
+	}
+	if guarded() {
+		files[cfgAsset.FileHooksJSON] = agy.GuardHooks(
+			files[cfgAsset.FileHooksJSON],
+		)
 	}
 	pluginDir := filepath.Join(
 		configDir, cfgAgy.DirPlugins, cfgAgy.PluginName,
@@ -103,6 +111,9 @@ func DeployPlugin(cmd *cobra.Command, write bool) error {
 	writeSetup.InfoAgyPluginWritten(
 		cmd, pluginDir, written, len(files)-written, removed,
 	)
+	if !guarded() {
+		writeSetup.InfoAgyUnguarded(cmd)
+	}
 	if !agy.PluginEnabled(configDir) {
 		writeSetup.InfoAgyState(
 			cmd, desc.Text(text.DescKeyWriteHookAgyPluginNotEnabled),

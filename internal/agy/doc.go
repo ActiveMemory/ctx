@@ -13,6 +13,9 @@
 // ~/.gemini/config/plugins/ or project-local configurations under
 // .agents/hooks.json and .agents/skills/. This package provides the
 // inspection and merge primitives needed by ctx setup and ctx system.
+// [GuardHooks] puts the ctx-absent guard in front of every command of
+// a hooks manifest, for the hosts that run hooks through a POSIX
+// shell.
 //
 // Hooks record steps ([AddStep]) or a deny ([Deny]); the hook
 // response written at exit is chosen by the payload's event

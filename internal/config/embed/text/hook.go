@@ -88,6 +88,9 @@ const (
 	// DescKeyWriteHookAgyPluginNotEnabled tells the user to enable an
 	// installed plugin that is not enabled.
 	DescKeyWriteHookAgyPluginNotEnabled = "write.hook-agy-plugin-not-enabled"
+	// DescKeyWriteHookAgyUnguarded warns that hooks written on Windows
+	// carry no ctx-absent guard.
+	DescKeyWriteHookAgyUnguarded = "write.hook-agy-unguarded"
 	// DescKeyWriteHookAgentsSummary is the text key for write hook agents summary
 	// messages.
 	DescKeyWriteHookAgentsSummary = "write.hook-agents-summary"

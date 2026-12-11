@@ -9,11 +9,13 @@ package agy
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/agy"
 	"github.com/ActiveMemory/ctx/internal/assets/read/agent"
+	"github.com/ActiveMemory/ctx/internal/config/env"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	cfgSetup "github.com/ActiveMemory/ctx/internal/config/setup"
 	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
@@ -23,8 +25,20 @@ import (
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
+// guarded reports whether the hooks this host deploys carry the
+// ctx-absent guard ([agy.GuardHooks]). The guard is POSIX shell, and
+// on Windows Antigravity runs hook commands through `cmd /c`, where a
+// guarded command exits 0 without running ctx.
+//
+// Returns:
+//   - bool: false on Windows
+func guarded() bool {
+	return runtime.GOOS != env.OSWindows
+}
+
 // deployHooks creates or merges .agents/hooks.json from the embedded
-// Antigravity hooks manifest.
+// Antigravity hooks manifest, with every command guarded where the
+// host allows it (see [guarded]).
 //
 // Parameters:
 //   - cmd: Cobra command for output messages
@@ -41,6 +55,9 @@ func deployHooks(cmd *cobra.Command) (bool, error) {
 	embedded, assetErr := agent.AgyHooksJSON()
 	if assetErr != nil {
 		return false, assetErr
+	}
+	if guarded() {
+		embedded = agy.GuardHooks(embedded)
 	}
 
 	existing, readErr := ctxIo.SafeReadUserFile(target)
