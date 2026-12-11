@@ -131,6 +131,30 @@ messages that enrichment titles and the user resumes later.
    owned part the render hash of its body after the nav-link rewrite.
    A hand-edited part keeps its old hash and stays protected. A later
    growth sweep completes the owned parts.
+6. **Never take a name another entry holds.** Item 1 maps names that
+   differ only in replaced characters to one filename: the Markdown
+   sessions `fix:auth.md` and `fix-auth.md`, which main writes as
+   `...-fix:auth-fix:auth.md` and `...-fix-auth-fix-auth.md`, both map
+   to the second name. `index.RenameJournalFiles` renames with
+   `os.Rename`, which replaces an existing target, and `state.Rename`
+   replaces the target's state entry. A rename of the first entry onto
+   the second would delete the second's body for good: its session
+   stays recorded in `.state.json`, and the surviving file counts as
+   its entry. `plan.Import` therefore plans a rename only when both
+   hold:
+   - No part's new name is held by another file (`heldByOtherFile`):
+     the name exists and `os.SameFile` says it is not that part's old
+     file. A plain existence check would block a rename that changes
+     only letter case on a case-insensitive file system, where the new
+     name resolves to the old file.
+   - No session planned earlier in the same import takes the name. Its
+     file may not exist yet.
+
+   Otherwise the entry keeps its old name, and its parts are judged
+   and written there. A session that has no entry yet is skipped
+   (`ActionSkip`, reported as `exists`) when a session planned earlier
+   in the same import takes its name; its source is not recorded, so a
+   later import plans it again.
 
 ### Renamed files on re-import
 
@@ -158,7 +182,9 @@ first.
 ## Tests
 
 Each fails before its fix, except `TestRun_ImportAppliesRenames`,
-which guards that a real import still renames:
+which guards that a real import still renames, and
+`TestImport_CaseOnlyRename`, which guards that the collision check of
+item 6 lets a case-only rename through:
 
 - `internal/slug`: `TestForTitle_FallbackSlugIsPathSafe`. In the
   fallback, `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, and control
@@ -207,6 +233,27 @@ which guards that a real import still renames:
   two-part entry whose part 1 is ctx's last write and whose part 2
   was edited by hand; after `Rename`, part 1's hash matches its
   rewritten body and part 2 keeps its old hash.
+- `internal/cli/journal/core/plan`, the name collisions of item 6:
+  - `TestHeldByOtherFile`: a different file under the new name of
+    part 1 or part 2 blocks the rename, also when the old part 2 does
+    not exist; free names and a file past the part count do not.
+  - `TestHeldByOtherFile_SameFile`: the entry's own file under the new
+    name (a name in another letter case, a hard link) does not block
+    it.
+  - `TestImport_RenameOntoAnotherEntry`: the new name is another
+    entry's file; no rename is planned, and the action targets the
+    old name.
+  - `TestImport_CaseOnlyRename`: the old name is the new name in upper
+    case; the rename is planned.
+  - `TestImport_SameNameInOneBatch`: two sessions with one filename,
+    one of them with an entry under an older name. Planned after the
+    session without an entry, the rename is dropped; planned before
+    it, the rename stays, and the other session is skipped without a
+    recorded source.
+- `TestRun_RenameKeepsAnotherEntry` (`internal/cli/journal/cmd/importer`):
+  the name an entry would be renamed to holds another session's
+  entry; after `--all --dry-run` and after `--all --yes` both files
+  have their content, and neither summary reports a rename.
 
 ## Acceptance
 
@@ -218,6 +265,8 @@ which guards that a real import still renames:
   multi-part entry only the links between the parts change.
 - A renamed multi-part entry that ctx still owns is completed when its
   session grows.
+- No import renames an entry onto a file that is not the entry's own,
+  and two sessions imported together never write the same filename.
 - `golangci-lint run` is clean, and there are no new test failures
   against a clean `upstream/main`.
 
@@ -226,3 +275,10 @@ which guards that a real import still renames:
 - Changing how the enriched title or the first prompt become a slug.
 - Sanitizing `s.Slug` in the parsers. `ForTitle` covers every
   producer at once.
+- Distinct filenames for sessions that map to one name. Here the later
+  one keeps its old name or is skipped; #230 names such sessions by
+  their full ID. Across imports, a session without an entry still
+  takes an existing file under its name for its own entry, as on main.
+- A rename whose file move fails. `index.RenameJournalFiles` logs the
+  error, and `plan.Rename` still moves the state, as main does (main
+  for part 1, this change for every part).
