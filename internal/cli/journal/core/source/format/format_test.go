@@ -449,6 +449,27 @@ func TestFormatJournalFilename_WithSlugOverride(t *testing.T) {
 	}
 }
 
+func TestFormatJournalFilename_ShortIDIsPathSafe(t *testing.T) {
+	t.Setenv("TZ", "UTC")
+
+	tests := []struct {
+		id   string
+		want string
+	}{
+		{"fix:auth", "2026-01-15-s-fix-auth.md"},
+		{"a/../../x-uuid", "2026-01-15-s-a-..-..-.md"},
+	}
+	for _, tt := range tests {
+		s := &entity.Session{
+			ID:        tt.id,
+			StartTime: time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC),
+		}
+		if got := JournalFilename(s, "s"); got != tt.want {
+			t.Errorf("JournalFilename(ID %q) = %q, want %q", tt.id, got, tt.want)
+		}
+	}
+}
+
 func TestFormatJournalEntryPart_SessionIDInFrontmatter(t *testing.T) {
 	t.Setenv("TZ", "UTC")
 

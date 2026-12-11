@@ -7,11 +7,9 @@
 package plan
 
 import (
-	"fmt"
 	"path/filepath"
 	"strings"
 
-	"github.com/ActiveMemory/ctx/internal/assets/tpl"
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/index"
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/lock"
 	srcFmt "github.com/ActiveMemory/ctx/internal/cli/journal/core/source/format"
@@ -47,6 +45,10 @@ func Import(
 ) entity.ImportPlan {
 	var plan entity.ImportPlan
 
+	// Entry names planned so far in this batch. Their files may not
+	// exist yet, so a later session cannot see them on disk.
+	planned := make(map[string]bool, len(sessions))
+
 	for _, s := range sessions {
 		// Collect non-empty messages.
 		var nonEmptyMsgs []entity.Message
@@ -66,7 +68,8 @@ func Import(
 
 		// Determine title-based slug.
 		var existingTitle string
-		if oldFile := index.LookupSessionFile(sessionIndex, s.ID); oldFile != "" {
+		oldFile := index.LookupSessionFile(sessionIndex, s.ID)
+		if oldFile != "" {
 			oldPath := filepath.Join(journalDir, oldFile)
 			data, readErr := io.SafeReadUserFile(
 				filepath.Clean(oldPath),
@@ -82,17 +85,52 @@ func Import(
 		baseFilename := srcFmt.JournalFilename(s, slg)
 		baseName := strings.TrimSuffix(baseFilename, file.ExtMarkdown)
 
-		// Detect renames (dedup: old slug → new slug).
-		if oldFile := index.LookupSessionFile(sessionIndex, s.ID); oldFile != "" {
-			oldBase := strings.TrimSuffix(oldFile, file.ExtMarkdown)
-			if oldBase != baseName {
+		// Two sessions can map to one name: names that differ only in
+		// replaced characters give the same file. A session without an
+		// entry is skipped when another session takes its name, planned
+		// earlier in this batch or imported earlier: writing it would
+		// replace that session's entry, and taking the entry for its
+		// own would let its next growth replace the entry's body.
+		if oldFile == "" && (planned[baseFilename] || heldByOtherSession(
+			filepath.Join(journalDir, baseFilename), s.ID,
+		)) {
+			plan.Actions = append(plan.Actions, entity.FileAction{
+				Session:    s,
+				Filename:   baseFilename,
+				Path:       filepath.Join(journalDir, baseFilename),
+				Part:       1,
+				TotalParts: numParts,
+				Action:     entity.ActionSkip,
+				Messages:   nonEmptyMsgs,
+				Slug:       slg,
+				Title:      title,
+				BaseName:   baseName,
+			})
+			plan.SkipCount++
+			continue
+		}
+
+		// Detect renames (dedup: old slug → new slug). Until Run applies
+		// the rename, the existing entry and its state live under curBase,
+		// so every part is judged by that file and written to the new name.
+		// A rename onto a name another entry holds would replace that
+		// entry (os.Rename overwrites), so the session then keeps its
+		// entry under the old name.
+		curBase := baseName
+		if oldFile != "" && oldFile != baseFilename {
+			curBase = strings.TrimSuffix(oldFile, file.ExtMarkdown)
+			if planned[baseFilename] ||
+				heldByOtherFile(journalDir, curBase, baseName, numParts) {
+				baseName = curBase
+			} else {
 				plan.RenameOps = append(plan.RenameOps, entity.RenameOp{
-					OldBase:  oldBase,
+					OldBase:  curBase,
 					NewBase:  baseName,
 					NumParts: numParts,
 				})
 			}
 		}
+		planned[baseName+file.ExtMarkdown] = true
 
 		// Growth detection (session-level). The unit of memory is the
 		// source transcript, not the output file: a session whose
@@ -114,11 +152,10 @@ func Import(
 
 		// Plan each part.
 		for part := 1; part <= numParts; part++ {
-			filename := baseFilename
-			if numParts > 1 && part > 1 {
-				filename = fmt.Sprintf(tpl.RecallPartFilename, baseName, part)
-			}
+			filename := partFilename(baseName, part)
+			cur := partFilename(curBase, part)
 			path := filepath.Join(journalDir, filename)
+			curPath := filepath.Join(journalDir, cur)
 
 			startIdx := (part - 1) * journal.MaxMessagesPerPart
 			endIdx := startIdx + journal.MaxMessagesPerPart
@@ -126,7 +163,7 @@ func Import(
 				endIdx = totalMsgs
 			}
 
-			_, statErr := io.SafeStat(path)
+			_, statErr := io.SafeStat(curPath)
 			fileExists := statErr == nil
 
 			var action entity.ImportAction
@@ -134,13 +171,13 @@ func Import(
 			case !fileExists:
 				action = entity.ActionNew
 				plan.NewCount++
-			case jstate.Locked(filename):
+			case jstate.Locked(cur):
 				action = entity.ActionLocked
 				plan.LockedCount++
-			case lock.HasLocked(path):
+			case lock.HasLocked(curPath):
 				// Frontmatter says locked - promote to state so future
 				// operations skip the file without reparsing.
-				jstate.Mark(filename, session.FrontmatterLocked)
+				jstate.Mark(cur, session.FrontmatterLocked)
 				action = entity.ActionLocked
 				plan.LockedCount++
 			case forceRegen:
@@ -153,7 +190,7 @@ func Import(
 				// re-render is counted as GrownCount, not RegenCount, so it
 				// does not trip the regenerate confirmation prompt: it is a
 				// non-destructive splice that preserves frontmatter.
-				if bodyEdited(path, jstate.RenderHash(filename)) {
+				if bodyEdited(curPath, jstate.RenderHash(cur)) {
 					action = entity.ActionForeignEdit
 					plan.SkipCount++
 				} else {
@@ -171,9 +208,9 @@ func Import(
 				// sweep can re-render it, instead of reading the absent
 				// hash as a hand edit and stranding the growth (a
 				// still-live session imported across the v1→v2 upgrade).
-				if !seen && jstate.RenderHash(filename) == "" {
-					if h := adoptRenderHash(path); h != "" {
-						jstate.SetRenderHash(filename, h)
+				if !seen && jstate.RenderHash(cur) == "" {
+					if h := adoptRenderHash(curPath); h != "" {
+						jstate.SetRenderHash(cur, h)
 					}
 				}
 				action = entity.ActionSkip
@@ -215,4 +252,37 @@ func Import(
 	}
 
 	return plan
+}
+
+// Rename applies a planned rename: it moves the entry's files and the
+// state of every part to the new name. Moving the files rewrites the
+// links between the parts, so each part whose body was still ctx's
+// last write gets the render hash of its rewritten body; a hand-edited
+// part keeps its old hash and stays protected from growth re-renders.
+//
+// Parameters:
+//   - journalDir: absolute path to the journal directory.
+//   - op: the rename to apply.
+//   - jstate: journal processing state to update.
+func Rename(journalDir string, op entity.RenameOp, jstate *state.State) {
+	owned := make([]bool, op.NumParts+1)
+	for p := 1; p <= op.NumParts; p++ {
+		old := partFilename(op.OldBase, p)
+		owned[p] = !bodyEdited(
+			filepath.Join(journalDir, old), jstate.RenderHash(old),
+		)
+	}
+	index.RenameJournalFiles(
+		journalDir, op.OldBase, op.NewBase, op.NumParts,
+	)
+	for p := 1; p <= op.NumParts; p++ {
+		name := partFilename(op.NewBase, p)
+		jstate.Rename(partFilename(op.OldBase, p), name)
+		if !owned[p] {
+			continue
+		}
+		if h := adoptRenderHash(filepath.Join(journalDir, name)); h != "" {
+			jstate.SetRenderHash(name, h)
+		}
+	}
 }

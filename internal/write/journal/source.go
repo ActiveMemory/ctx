@@ -60,6 +60,7 @@ func ImportedFile(cmd *cobra.Command, filename, suffix string) {
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
+//   - renameCount: number of existing entries to rename.
 //   - newCount: number of new files to import.
 //   - grownCount: number of grown sessions completed (self-heal).
 //   - regenCount: number of existing files to regenerate.
@@ -68,7 +69,8 @@ func ImportedFile(cmd *cobra.Command, filename, suffix string) {
 //   - dryRun: when true, uses "Would" instead of "Will".
 func ImportSummary(
 	cmd *cobra.Command,
-	newCount, grownCount, regenCount, skipCount, lockedCount int,
+	renameCount, newCount, grownCount, regenCount, skipCount,
+	lockedCount int,
 	dryRun bool,
 ) {
 	if cmd == nil {
@@ -80,6 +82,11 @@ func ImportSummary(
 		verb = desc.Text(text.DescKeyWriteJournalImportVerbDryRun)
 	}
 	var parts []string
+	if renameCount > 0 {
+		parts = append(parts, fmt.Sprintf(
+			desc.Text(text.DescKeyWriteJournalImportPartRename),
+			renameCount))
+	}
 	if newCount > 0 {
 		parts = append(parts, fmt.Sprintf(
 			desc.Text(text.DescKeyWriteJournalImportPartNew),

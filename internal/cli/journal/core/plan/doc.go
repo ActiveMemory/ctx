@@ -9,17 +9,17 @@
 //
 // When the user runs "ctx journal source", sessions must
 // be matched against existing journal files to decide
-// what to create, regenerate, skip, or rename. This
-// package performs that planning without writing any
-// files.
+// what to create, regenerate, skip, or rename. [Import]
+// plans without writing any files; [Rename] applies a
+// planned rename.
 //
 // # Import Function
 //
-// [Import] is the sole exported function. It accepts a
-// list of sessions, the journal output directory, an
-// index mapping session IDs to existing filenames, the
-// journal processing state, import flags, and a flag
-// indicating single-session mode.
+// [Import] accepts a list of sessions, the journal
+// output directory, an index mapping session IDs to
+// existing filenames, the journal processing state,
+// import flags, and a flag indicating single-session
+// mode.
 //
 // # Planning Algorithm
 //
@@ -33,7 +33,9 @@
 //     existing file for a frontmatter title, falling
 //     back to slug generation.
 //  4. Detects renames when an old slug differs from
-//     the new one, recording a RenameOp.
+//     the new one, recording a RenameOp. The rename is
+//     applied later, so step 5 judges each part by the
+//     file under its old name and targets the new one.
 //  5. Assigns each part an action: ActionNew for files
 //     that do not exist, ActionLocked for entries
 //     locked in state or frontmatter, ActionRegenerate
@@ -42,6 +44,14 @@
 // The result is an ImportPlan containing all FileAction
 // items, RenameOps, and counters (NewCount, LockedCount,
 // RegenCount, SkipCount).
+//
+// # Rename Function
+//
+// [Rename] moves an entry's part files and their state
+// entries to the new name. Moving the files rewrites the
+// links between the parts, so each part whose body was
+// still ctx's last write gets the hash of its rewritten
+// body; a growth sweep can then still complete it.
 //
 // # Connection to Other Layers
 //

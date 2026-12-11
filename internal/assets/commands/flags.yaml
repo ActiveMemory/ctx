@@ -192,7 +192,7 @@ journal.import.all:
 journal.import.all-projects:
   short: Include sessions from all projects
 journal.import.dry-run:
-  short: Show what would be imported without writing files
+  short: Show what would be imported or renamed, without changing files
 journal.import.keep-frontmatter:
   short: Preserve enriched YAML frontmatter during regeneration
 journal.import.regenerate:
