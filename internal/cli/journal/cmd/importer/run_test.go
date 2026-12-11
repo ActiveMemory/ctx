@@ -328,6 +328,58 @@ func writeClaudeSession(t *testing.T, root, id, prompt string, n int) {
 	writeFile(t, filepath.Join(projDir, id+".jsonl"), sb.String())
 }
 
+// TestRun_NameHeldByEarlierImport imports a session whose file name is
+// held by the entry of a session imported earlier: the two IDs share
+// their short ID and the first prompt. The entry keeps its content
+// when the second session arrives and when it grows, and the second
+// session is not recorded as imported.
+func TestRun_NameHeldByEarlierImport(t *testing.T) {
+	root, journalDir := sandbox(t)
+	const first = "c0ffee12-0000-4000-8000-000000000001"
+	const second = "c0ffee12-0000-4000-8000-000000000002"
+	writeClaudeSession(t, root, first, "Same name", 3)
+	runImport(t, "--all", "--yes")
+	entries, globErr := filepath.Glob(
+		filepath.Join(journalDir, "*-same-name-c0ffee12.md"),
+	)
+	if globErr != nil || len(entries) != 1 {
+		t.Fatalf("first import wrote %v (%v)", entries, globErr)
+	}
+	want, readErr := os.ReadFile(entries[0])
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+
+	// The first transcript is gone, so the first session is in no later
+	// batch and only its entry holds the name. The second session
+	// arrives with 3 messages, then grows to 5.
+	if rmErr := os.Remove(filepath.Join(
+		root, dir.Claude, dir.Projects, "proj", first+".jsonl",
+	)); rmErr != nil {
+		t.Fatal(rmErr)
+	}
+	for _, n := range []int{3, 5} {
+		writeClaudeSession(t, root, second, "Same name", n)
+		runImport(t, "--all", "--yes")
+
+		got, gotErr := os.ReadFile(entries[0])
+		if gotErr != nil {
+			t.Fatal(gotErr)
+		}
+		if string(got) != string(want) {
+			t.Errorf("entry after the other session's %d messages =\n%s\nwant\n%s",
+				n, got, want)
+		}
+		st, loadErr := state.Load(journalDir)
+		if loadErr != nil {
+			t.Fatal(loadErr)
+		}
+		if _, ok := st.SessionSource(second); ok {
+			t.Errorf("the other session (%d messages) is recorded as imported", n)
+		}
+	}
+}
+
 // TestRun_RenameMovesPartState renames an unchanged two-part entry:
 // the state of every part, not only the first, follows its file, and
 // its render hash matches the body after the nav-link rewrite, so a
