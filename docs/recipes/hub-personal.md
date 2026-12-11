@@ -123,7 +123,7 @@ touch. Record it in `dotfiles` (since that's your
 
 ```bash
 cd ~/projects/dotfiles
-ctx convention add --share \
+ctx convention add --share --section "Errors" \
   "Error messages: lowercase start, no trailing period, single sentence (follows Go's stdlib style)"
 ```
 
@@ -152,7 +152,7 @@ ctx learning add --share \
   --context "..." --lesson "..." --application "..."
 
 # Afternoon: codify a convention in the "standards" project
-ctx convention add --share "..."
+ctx convention add --share --section "..." "..."
 
 # Evening: nothing. Everything's already propagated.
 ```

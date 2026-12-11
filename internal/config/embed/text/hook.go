@@ -83,6 +83,9 @@ const (
 	// DescKeyWriteHookCopilotCLICreated is the text key for write hook copilot
 	// cli created messages.
 	DescKeyWriteHookCopilotCLICreated = "write.hook-copilot-cli-created"
+	// DescKeyWriteHookCopilotCLIRefreshed is the text key for write hook
+	// copilot cli refreshed messages.
+	DescKeyWriteHookCopilotCLIRefreshed = "write.hook-copilot-cli-refreshed"
 	// DescKeyWriteHookCopilotCLISkipped is the text key for write hook copilot
 	// cli skipped messages.
 	DescKeyWriteHookCopilotCLISkipped = "write.hook-copilot-cli-skipped"

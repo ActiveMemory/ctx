@@ -2622,10 +2622,10 @@ and commit hash from its context, so no manual flags are needed.</p>
 </div>
 <h2 id="tldr">TL;DR<a class="headerlink" href="#tldr" title="Permanent link">&para;</a></h2>
 <p><strong>Manage Tasks</strong>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ctx<span class="w"> </span>task<span class="w"> </span>add<span class="w"> </span><span class="s2">"Fix race condition"</span><span class="w"> </span>--priority<span class="w"> </span>high<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a<span class="w">  </span><span class="c1"># add</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ctx<span class="w"> </span>task<span class="w"> </span>add<span class="w"> </span><span class="s2">"Fix race condition"</span><span class="w"> </span>--section<span class="w"> </span><span class="s2">"Phase 1"</span><span class="w"> </span>--priority<span class="w"> </span>high<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a<span class="w">  </span><span class="c1"># add (high)</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>ctx<span class="w"> </span>task<span class="w"> </span>add<span class="w"> </span><span class="s2">"Write tests"</span><span class="w"> </span>--section<span class="w"> </span><span class="s2">"Phase 2"</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a<span class="w">  </span><span class="c1"># add to phase</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a<span class="w">  </span><span class="c1"># add</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>ctx<span class="w"> </span>task<span class="w"> </span><span class="nb">complete</span><span class="w"> </span><span class="s2">"race condition"</span><span class="w">                      </span><span class="c1"># mark done</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>ctx<span class="w"> </span>task<span class="w"> </span>snapshot<span class="w"> </span><span class="s2">"before-refactor"</span><span class="w">               </span><span class="c1"># backup</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>ctx<span class="w"> </span>task<span class="w"> </span>archive<span class="w">                                  </span><span class="c1"># clean up</span>
@@ -2688,16 +2688,17 @@ or <code>/ctx-task-add</code> from your AI assistant. Tasks should start with a 
 specific enough that someone unfamiliar with the session could act on them.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># High-priority bug found during code review</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>ctx<span class="w"> </span>task<span class="w"> </span>add<span class="w"> </span><span class="s2">"Fix race condition in session cooldown"</span><span class="w"> </span>--priority<span class="w"> </span>high<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>--section<span class="w"> </span><span class="s2">"Phase 2"</span><span class="w"> </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># Medium-priority feature work</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>ctx<span class="w"> </span>task<span class="w"> </span>add<span class="w"> </span><span class="s2">"Add --format json flag to ctx status for CI integration"</span><span class="w"> </span>--priority<span class="w"> </span>medium<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span>--section<span class="w"> </span><span class="s2">"Phase 2"</span><span class="w"> </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1"># Low-priority cleanup</span>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>ctx<span class="w"> </span>task<span class="w"> </span>add<span class="w"> </span><span class="s2">"Remove deprecated --raw flag from ctx load"</span><span class="w"> </span>--priority<span class="w"> </span>low<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span>--section<span class="w"> </span><span class="s2">"Backlog"</span><span class="w"> </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a
 </span></code></pre></div>
+<p><code>--section</code> is required: it names the phase the task goes under (Step 2).</p>
 <p>The <code>/ctx-task-add</code> skill validates your task before recording it. It checks
 that the description is actionable, not a duplicate, and specific enough for
 someone else to pick up.</p>
@@ -2716,30 +2717,33 @@ work context and suggests tasks naturally.</p>
 <p>Phases provide logical groupings that preserve order and enable replay.</p>
 <p>A task does not move between sections. It stays in its phase permanently, and
 status is tracked via checkboxes and inline tags.</p>
-<div class="language-markdown highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="gu">## Phase 1: Core CLI</span>
+<div class="language-markdown highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="gu">### Phase 1: Core CLI</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">- [x]</span> Implement ctx add command
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">- [x]</span> Implement ctx task complete command
 </span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="k">- [ ]</span> Add --section flag to ctx task add <span class="sb">`#priority:medium`</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="gu">## Phase 2: AI Integration</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="gu">### Phase 2: AI Integration</span>
 </span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
 </span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="k">- [ ]</span> Implement ctx agent cooldown <span class="sb">`#priority:high`</span> <span class="sb">`#in-progress`</span>
 </span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="k">- [ ]</span> Add ctx watch XML parsing <span class="sb">`#priority:medium`</span>
 </span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span><span class="k">-</span><span class="w"> </span>Blocked by: Need to finalize agent output format
 </span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="gu">## Backlog</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="gu">### Backlog</span>
 </span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>
 </span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="k">- [ ]</span> Performance optimization for large TASKS.md files <span class="sb">`#priority:low`</span>
 </span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="k">- [ ]</span> Add metrics dashboard to ctx status <span class="sb">`#priority:deferred`</span>
 </span></code></pre></div>
-<p>Use <code>--section</code> when adding a task to a specific phase:</p>
+<p>Every task names its phase with <code>--section</code>; ctx refuses a task without
+one, so it never guesses where a task belongs:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ctx<span class="w"> </span>task<span class="w"> </span>add<span class="w"> </span><span class="s2">"Add ctx watch XML parsing"</span><span class="w"> </span>--priority<span class="w"> </span>medium<span class="w"> </span>--section<span class="w"> </span><span class="se">\</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="s2">"Phase 2: AI Integration"</span><span class="w"> </span><span class="se">\</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a
 </span></code></pre></div>
-<p>Without <code>--section</code>, the task is inserted before the first unchecked task in
-<code>TASKS.md</code>.</p>
+<p>The task goes right under the <code>###</code> heading that starts with the
+<code>--section</code> value (<code>"Phase 2"</code> finds <code>### Phase 2: AI Integration</code>).
+When no heading matches, ctx appends a new <code>### &lt;section&gt;</code> heading
+with the task under it.</p>
 <h3 id="step-3-pick-what-to-work-on">Step 3: Pick What to Work On<a class="headerlink" href="#step-3-pick-what-to-work-on" title="Permanent link">&para;</a></h3>
 <p>At the start of a session, or after finishing a task, use <code>/ctx-next</code> to get
 prioritized recommendations. </p>
@@ -2833,7 +2837,7 @@ marked <code>[x]</code> prematurely.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>ctx task add "Write tests for X" --session-id ID --branch BR --commit HASH</code></td>
+<td><code>ctx task add "Write tests for X" --section "Phase N" --session-id ID --branch BR --commit HASH</code></td>
 <td>"We should add tests for this: track that?"</td>
 </tr>
 <tr>
@@ -2849,7 +2853,7 @@ marked <code>[x]</code> prematurely.</p>
 <td>"<code>TASKS.md</code> is getting long, can you clean it up?"</td>
 </tr>
 <tr>
-<td><code>ctx task add ... --session-id ID --branch BR --commit HASH &amp;&amp; ctx task add ...</code></td>
+<td><code>ctx task add ... --section "Phase N" --session-id ID --branch BR --commit HASH &amp;&amp; ctx task add ...</code></td>
 <td>"Add follow-ups for what we just built."</td>
 </tr>
 </tbody>
@@ -2992,8 +2996,8 @@ The user never typed a <code>ctx</code> command.</p>
 and next-task selection: all from natural conversation.</p>
 </div>
 <h2 id="putting-it-all-together">Putting It All Together<a class="headerlink" href="#putting-it-all-together" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># Add a task</span>
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>ctx<span class="w"> </span>task<span class="w"> </span>add<span class="w"> </span><span class="s2">"Implement rate limiting for API endpoints"</span><span class="w"> </span>--priority<span class="w"> </span>high<span class="w"> </span><span class="se">\</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># Add a task (--section names its phase)</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>ctx<span class="w"> </span>task<span class="w"> </span>add<span class="w"> </span><span class="s2">"Implement rate limiting for API endpoints"</span><span class="w"> </span>--section<span class="w"> </span><span class="s2">"Phase 2"</span><span class="w"> </span>--priority<span class="w"> </span>high<span class="w"> </span><span class="se">\</span>
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">  </span>--session-id<span class="w"> </span>abc12345<span class="w"> </span>--branch<span class="w"> </span>main<span class="w"> </span>--commit<span class="w"> </span>68fbc00a
 </span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
 </span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="c1"># Add to a specific phase</span>

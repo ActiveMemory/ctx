@@ -54,6 +54,8 @@ func FormatContext(event, context string) string {
 
 // ReadInput reads and parses the JSON hook input from r.
 // Returns a zero-value HookInput on any error (graceful degradation).
+// A camelCase sessionId (GitHub Copilot CLI) fills SessionID when
+// session_id is absent.
 //
 // Guards against blocking forever on stdin:
 //   - Terminal (character device): returns immediately
@@ -102,6 +104,9 @@ func ReadInput(r io.Reader) entity.HookInput {
 	if input.ToolInput.Command == "" {
 		input.ToolInput.Command = toolArgsCommand(input.ToolArgs)
 	}
+	if input.SessionID == "" {
+		input.SessionID = input.SessionIDCamel
+	}
 	return input
 }
 
@@ -124,8 +129,9 @@ func ReadID(stdin *os.File) string {
 
 // ResolveID resolves the session ID for interactive or skill-driven
 // commands (`ctx hook pause`, `ctx hook resume`). It checks stdin
-// JSON first, falls back to the session ID OpenCode 2 exports in the
-// shell environment, and last returns cfgSession.IDUnknown.
+// JSON first, falls back to the session ID the calling tool sets in
+// its shell commands (hook.SessionIDEnvVars, first non-empty), and
+// last returns cfgSession.IDUnknown.
 //
 // Parameters:
 //   - stdin: File to read input from
@@ -137,8 +143,10 @@ func ResolveID(stdin *os.File) string {
 	if input.SessionID != "" {
 		return input.SessionID
 	}
-	if id := os.Getenv(hook.EnvOpenCodeSessionID); id != "" {
-		return id
+	for _, name := range hook.SessionIDEnvVars {
+		if id := os.Getenv(name); id != "" {
+			return id
+		}
 	}
 	return cfgSession.IDUnknown
 }

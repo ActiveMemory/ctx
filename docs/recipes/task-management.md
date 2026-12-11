@@ -26,10 +26,10 @@ How do you manage work items that span multiple sessions without losing context?
 **Manage Tasks**:
 
 ```bash
-ctx task add "Fix race condition" --priority high \
-  --session-id abc12345 --branch main --commit 68fbc00a  # add
+ctx task add "Fix race condition" --section "Phase 1" --priority high \
+  --session-id abc12345 --branch main --commit 68fbc00a  # add (high)
 ctx task add "Write tests" --section "Phase 2" \
-  --session-id abc12345 --branch main --commit 68fbc00a  # add to phase
+  --session-id abc12345 --branch main --commit 68fbc00a  # add
 ctx task complete "race condition"                      # mark done
 ctx task snapshot "before-refactor"               # backup
 ctx task archive                                  # clean up
@@ -66,16 +66,18 @@ specific enough that someone unfamiliar with the session could act on them.
 ```bash
 # High-priority bug found during code review
 ctx task add "Fix race condition in session cooldown" --priority high \
-  --session-id abc12345 --branch main --commit 68fbc00a
+  --section "Phase 2" --session-id abc12345 --branch main --commit 68fbc00a
 
 # Medium-priority feature work
 ctx task add "Add --format json flag to ctx status for CI integration" --priority medium \
-  --session-id abc12345 --branch main --commit 68fbc00a
+  --section "Phase 2" --session-id abc12345 --branch main --commit 68fbc00a
 
 # Low-priority cleanup
 ctx task add "Remove deprecated --raw flag from ctx load" --priority low \
-  --session-id abc12345 --branch main --commit 68fbc00a
+  --section "Backlog" --session-id abc12345 --branch main --commit 68fbc00a
 ```
+
+`--section` is required: it names the phase the task goes under (Step 2).
 
 The `/ctx-task-add` skill validates your task before recording it. It checks
 that the description is actionable, not a duplicate, and specific enough for
@@ -103,25 +105,26 @@ A task does not move between sections. It stays in its phase permanently, and
 status is tracked via checkboxes and inline tags.
 
 ```markdown
-## Phase 1: Core CLI
+### Phase 1: Core CLI
 
 - [x] Implement ctx add command
 - [x] Implement ctx task complete command
 - [ ] Add --section flag to ctx task add `#priority:medium`
 
-## Phase 2: AI Integration
+### Phase 2: AI Integration
 
 - [ ] Implement ctx agent cooldown `#priority:high` `#in-progress`
 - [ ] Add ctx watch XML parsing `#priority:medium`
   - Blocked by: Need to finalize agent output format
 
-## Backlog
+### Backlog
 
 - [ ] Performance optimization for large TASKS.md files `#priority:low`
 - [ ] Add metrics dashboard to ctx status `#priority:deferred`
 ```
 
-Use `--section` when adding a task to a specific phase:
+Every task names its phase with `--section`; ctx refuses a task without
+one, so it never guesses where a task belongs:
 
 ```bash
 ctx task add "Add ctx watch XML parsing" --priority medium --section \
@@ -129,8 +132,10 @@ ctx task add "Add ctx watch XML parsing" --priority medium --section \
     --session-id abc12345 --branch main --commit 68fbc00a
 ```
 
-Without `--section`, the task is inserted before the first unchecked task in
-`TASKS.md`.
+The task goes right under the `### ` heading that starts with the
+`--section` value (`"Phase 2"` finds `### Phase 2: AI Integration`).
+When no heading matches, ctx appends a new `### <section>` heading
+with the task under it.
 
 ### Step 3: Pick What to Work On
 
@@ -258,11 +263,11 @@ These conversational prompts replace explicit commands during interactive sessio
 
 | Instead of typing...                   | Just say...                                        |
 |----------------------------------------|----------------------------------------------------|
-| `ctx task add "Write tests for X" --session-id ID --branch BR --commit HASH` | "We should add tests for this: track that?"        |
+| `ctx task add "Write tests for X" --section "Phase N" --session-id ID --branch BR --commit HASH` | "We should add tests for this: track that?"        |
 | `/ctx-next`                            | "What should we work on?"                          |
 | `ctx task complete "rate limiting"`    | "The rate limiter is done, what's next?"           |
 | `ctx task archive`                     | "`TASKS.md` is getting long, can you clean it up?" |
-| `ctx task add ... --session-id ID --branch BR --commit HASH && ctx task add ...` | "Add follow-ups for what we just built."           |
+| `ctx task add ... --section "Phase N" --session-id ID --branch BR --commit HASH && ctx task add ...` | "Add follow-ups for what we just built."           |
 
 The agent translates these into the right `ctx` operations behind the scenes.
 
@@ -417,8 +422,8 @@ Agent: Added the cleanup task as high priority. Next up is "Add --section
 ## Putting It All Together
 
 ```bash
-# Add a task
-ctx task add "Implement rate limiting for API endpoints" --priority high \
+# Add a task (--section names its phase)
+ctx task add "Implement rate limiting for API endpoints" --section "Phase 2" --priority high \
   --session-id abc12345 --branch main --commit 68fbc00a
 
 # Add to a specific phase

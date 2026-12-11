@@ -108,13 +108,19 @@ ctx status
 # Get an AI-ready context packet
 ctx agent --budget 4000
 
-# Add tasks, decisions, learnings
-ctx task add "Implement user authentication"
+# Add tasks, decisions, learnings (provenance flags are required)
+ctx task add "Implement user authentication" --section "Phase 1" \
+  --session-id abc12345 --branch main --commit 68fbc00a
 ctx decision add "Use PostgreSQL for primary database" \
   --context "Need a reliable database for production workloads" \
   --rationale "PostgreSQL offers ACID compliance, JSON support, and team familiarity" \
-  --consequence "Team needs PostgreSQL training; must set up replication"
-ctx learning add "Mock functions must be hoisted in Jest"
+  --consequence "Team needs PostgreSQL training; must set up replication" \
+  --session-id abc12345 --branch main --commit 68fbc00a
+ctx learning add "Mock functions must be hoisted in Jest" \
+  --context "Tests failed with undefined mock errors" \
+  --lesson "Jest hoists jest.mock() calls to the top of the file" \
+  --application "Place jest.mock() calls before the imports they replace" \
+  --session-id abc12345 --branch main --commit 68fbc00a
 ```
 
 ### Knowledge-base workflow (Phase KB)

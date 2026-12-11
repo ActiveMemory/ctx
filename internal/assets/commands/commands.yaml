@@ -20,7 +20,9 @@ convention.add:
     Add a new convention entry to CONVENTIONS.md.
 
     Conventions capture team or project-wide coding patterns and standards.
-    They appear as list items at the end of the file.
+    Each one is a list item under the H2 section that --section names.
+    --section is required (there is no default section); a section that
+    does not exist yet is created.
 
     Content can be provided as:
       - Command argument: ctx convention add "title here"
@@ -28,8 +30,8 @@ convention.add:
       - Stdin: echo "title" | ctx convention add
 
     Examples:
-      ctx convention add "Use camelCase for function names"
-      ctx convention add "All API responses use JSON"
+      ctx convention add "Use camelCase for function names" --section "Naming"
+      ctx convention add "All API responses use JSON" --section "API"
   short: Add a new convention entry to CONVENTIONS.md
 agent:
   long: |-
@@ -979,7 +981,11 @@ pause:
     Pause all context nudge and reminder hooks for the current session.
     Security hooks (dangerous command blocking) and housekeeping hooks still fire.
 
-    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
+    The session ID comes from --session-id, else stdin JSON (same as
+    hooks), else the session-ID variable the agent's tool sets in its
+    shell commands, the first one set of OPENCODE_SESSION_ID,
+    CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID and PI_SESSION_ID. GitHub
+    Copilot CLI sets none; pass --session-id there.
     Resume with: ctx hook resume
   short: Pause context hooks for this session
 permission:
@@ -1168,7 +1174,11 @@ resume:
   long: |-
     Resume context hooks after a pause. Silent no-op if not paused.
 
-    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
+    The session ID comes from --session-id, else stdin JSON (same as
+    hooks), else the session-ID variable the agent's tool sets in its
+    shell commands, the first one set of OPENCODE_SESSION_ID,
+    CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID and PI_SESSION_ID. GitHub
+    Copilot CLI sets none; pass --session-id there.
   short: Resume context hooks for this session
 serve:
   long: |-
@@ -1527,7 +1537,7 @@ system.pause:
     Creates a session-scoped pause marker. While paused, all nudge
     and reminder hooks no-op. Security and housekeeping hooks still fire.
 
-    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
+    The session ID is read from --session-id, else stdin JSON (same as hooks).
   short: Pause context hooks for this session
 system.postcommit:
   long: |-
@@ -1571,7 +1581,7 @@ system.resume:
     Removes the session-scoped pause marker. Hooks resume normal
     behavior. Silent no-op if not paused.
 
-    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
+    The session ID is read from --session-id, else stdin JSON (same as hooks).
   short: Resume context hooks for this session
 system.sessionevent:
   long: |-
@@ -1632,7 +1642,7 @@ task:
     Examples:
       ctx task add "Implement user authentication" \
         --session-id abc12345 --branch main --commit 68fbc00a \
-        --priority high
+        --section "Phase 1" --priority high
       ctx task complete 3
       ctx task archive
   short: Manage TASKS.md entries
@@ -1642,8 +1652,9 @@ task.add:
 
     Provenance flags (--session-id, --branch, --commit) are required;
     they link the task to the AI session and code state that created it.
-    Use --priority to set high/medium/low and --section to target a
-    specific phase header.
+    --section is required too: it names the phase header the task goes
+    under (e.g., --section "Phase 1"), and a header that does not exist
+    yet is created. Use --priority to set high/medium/low.
 
     Content can be provided as:
       - Command argument: ctx task add "title here"
@@ -1653,7 +1664,7 @@ task.add:
     Examples:
       ctx task add "Implement user authentication" \
         --session-id abc12345 --branch main --commit 68fbc00a \
-        --priority high
+        --section "Phase 1" --priority high
       ctx task add "Fix login bug" \
         --session-id abc12345 --branch main --commit 68fbc00a \
         --priority high --section "Phase 1"

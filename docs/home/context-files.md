@@ -144,19 +144,19 @@ inline tags.
 ```markdown
 # Tasks
 
-## Phase 1: Initial Setup
+### Phase 1: Initial Setup
 
 * [x] Set up project structure
 * [x] Configure linting and formatting
 * [ ] Add CI/CD pipeline `#in-progress`
 
-## Phase 2: Core Features
+### Phase 2: Core Features
 
 * [ ] Implement user authentication `#priority:high`
 * [ ] Add API rate limiting `#priority:medium`
   * Blocked by: Need to finalize auth first
 
-## Backlog
+### Backlog
 
 * [ ] Performance optimization `#priority:low`
 * [ ] Add metrics dashboard `#priority:deferred`

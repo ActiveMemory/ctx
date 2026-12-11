@@ -311,6 +311,8 @@ These have priority because other knowledge ingestion projects depend on them.
   guard
   left out of scope. Spec: specs/unknown-subcommand-relay-generalization.md.
 
+- [ ] Copilot CLI `context-load-gate` records a context load the agent never receives: now that `sessionId` is read, the gate runs once per Copilot CLI session (it consumes its `ctx-loaded-<id>` marker, runs the auto-prune, and logs and relays the "context loaded" event), but Copilot CLI's `preToolUse` does not read the `hookSpecificOutput.additionalContext` it prints. The gate also returns the error of a failed relay, so it exits non-zero then; the review of #228 reports that Copilot CLI denies the tool call on such an exit (`preToolUse` is fail-closed). Keep the gate inert for camelCase payloads until it has an output channel, or deliver its content through `sessionStart` `additionalContext`, which Copilot CLI reads. The output shapes of the other tool hooks are in the item "Copilot CLI drops the text ctx tool hooks print". Spec: `specs/fix-copilot-cli-session-id.md` (Problem A, Non-Goals) #priority:medium #branch:fix/copilot-cli-session-id #added:2026-12-09-090143
+
 ## Important
 
 Important things that agent (or human) yeeted to the future.

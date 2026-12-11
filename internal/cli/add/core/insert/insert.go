@@ -110,25 +110,25 @@ func AppendAtEnd(content, entry string) []byte {
 
 // Task inserts a task entry into TASKS.md.
 //
-// When section is explicitly provided, inserts after that section header.
-// When section is empty (default), finds the first unchecked task and
-// inserts before it, so the new task lands among existing pending work.
-// Falls back to appending at the end if neither is found.
+// Inserts after the named section header. Callers always pass a
+// section: entry.Validate refuses a task without one on every path
+// (CLI, MCP, watch). The empty-section branch is a defensive
+// fallback only: it inserts before the first unchecked task, or
+// appends at the end when there is none.
 //
 // Parameters:
 //   - entry: Formatted task entry to insert
 //   - existingStr: Existing file content
-//   - section: Explicit section name, or empty for auto-placement
+//   - section: Section name (required by entry.Validate)
 //
 // Returns:
 //   - []byte: Modified content with task inserted
 func Task(entry, existingStr, section string) []byte {
-	// Explicit section: honor it.
 	if section != "" {
 		return TaskAfterSection(entry, existingStr, section)
 	}
 
-	// Default: insert before the first unchecked task.
+	// Defensive fallback: insert before the first unchecked task.
 	pendingIdx := strings.Index(existingStr, marker.PrefixTaskUndone)
 	if pendingIdx != -1 {
 		return []byte(existingStr[:pendingIdx] + entry +
@@ -145,8 +145,8 @@ func Task(entry, existingStr, section string) []byte {
 // TaskAfterSection inserts a task after a named section header.
 //
 // Normalizes the section name to a Markdown heading, finds it in the
-// content, and inserts the entry immediately after. Falls back to
-// appending at the end if the header is not found.
+// content, and inserts the entry immediately after. When the header
+// is not found, appends it at the end with the entry under it.
 //
 // Parameters:
 //   - entry: Formatted task entry to insert

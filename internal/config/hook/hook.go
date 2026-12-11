@@ -152,10 +152,37 @@ const (
 	// under [KeyMCP] (mcp.servers.<name>). OpenCode 1 keys servers
 	// directly under [KeyMCP].
 	KeyOpenCodeServers = "servers"
+)
+
+// Variables AI tools set in the shell commands they run, naming the
+// session that ran them. `ctx hook pause` and `ctx hook resume`, run
+// from a skill, get no hook input on stdin and read these instead.
+const (
+	// EnvClaudeSessionID is set by Claude Code in its Bash and
+	// PowerShell tool commands; it matches the session_id of its
+	// hook input.
+	EnvClaudeSessionID = "CLAUDE_CODE_SESSION_ID"
+	// EnvCodexThreadID is set by Codex in its shell commands to the
+	// current thread (session) ID.
+	EnvCodexThreadID = "CODEX_THREAD_ID"
 	// EnvOpenCodeSessionID is the variable OpenCode 2 exports to the
 	// shell commands it runs, naming the session that ran them.
 	EnvOpenCodeSessionID = "OPENCODE_SESSION_ID"
+	// EnvPiSessionID is set by Pi in the commands its bash and
+	// powershell tools run.
+	EnvPiSessionID = "PI_SESSION_ID"
 )
+
+// SessionIDEnvVars lists the session-ID variables in the order
+// session.ResolveID reads them; the first non-empty one wins.
+// OpenCode 2 comes first, so an OpenCode session started from
+// another tool's shell keeps the ID it resolved when its variable was
+// the only one read. GitHub Copilot CLI sets none, so a skill there
+// passes --session-id.
+var SessionIDEnvVars = []string{
+	EnvOpenCodeSessionID, EnvClaudeSessionID,
+	EnvCodexThreadID, EnvPiSessionID,
+}
 
 // OpenCode major-version detection. OpenCode 2 cannot load OpenCode 1
 // plugins, so setup probes the installed major version to pick the

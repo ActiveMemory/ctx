@@ -2028,6 +2028,12 @@
 </tr>
 </tbody>
 </table>
+<p>The session is found the same way as for
+<a href="../pause/"><code>ctx hook pause</code></a>, and the command prints the session it
+resumed. Pass the <code>--session-id</code> the pause used: in GitHub Copilot CLI
+the session's ID; in a tool started from another tool's shell its own
+session ID, which for OpenCode 1 is <code>unknown</code>
+(<code>ctx hook resume --session-id unknown</code>).</p>
 <p><strong>Example</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ctx<span class="w"> </span>hook<span class="w"> </span>resume
 </span></code></pre></div>

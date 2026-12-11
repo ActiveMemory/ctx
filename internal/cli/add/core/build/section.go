@@ -26,8 +26,9 @@ import (
 // [validate.RejectPlaceholder] covers both: an empty value yields the
 // flag-empty error, a placeholder the flag-placeholder error.
 //
-// Other nouns are unaffected: tasks resolve their own section default,
-// and decisions/learnings do not group by section at all.
+// Other nouns are unaffected here: tasks need a section too, but
+// entry.Validate enforces that on every path (MCP included), and
+// decisions/learnings do not group by section at all.
 //
 // Parameters:
 //   - noun: the add subcommand's entry type

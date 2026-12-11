@@ -2268,6 +2268,38 @@ error comes first:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>  opencode --version gave no version: exec: "opencode": executable file not found in $PATH
 </span></code></pre></div>
 <p>See <a href="../../home/opencode/#opencode-1-and-opencode-2"><code>ctx</code> for OpenCode</a>.</p>
+<p><strong><code>ctx setup copilot-cli --write</code></strong> deploys:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.github/hooks/ctx-hooks.json</code></td>
+<td>Create; skip when present</td>
+</tr>
+<tr>
+<td><code>.github/agents/ctx.md</code>, <code>.github/instructions/context.instructions.md</code></td>
+<td>Create; skip when present</td>
+</tr>
+<tr>
+<td><code>~/.copilot/mcp-config.json</code> (<code>$COPILOT_HOME/mcp-config.json</code> when set)</td>
+<td>Add the <code>ctx</code> server; skip when registered</td>
+</tr>
+<tr>
+<td><code>.github/skills/ctx-*/SKILL.md</code></td>
+<td>Create; refresh when it differs from the shipped copy, local edits included; stop with an error on a symlink or an unreadable file</td>
+</tr>
+</tbody>
+</table>
+<p>Rerun it after upgrading <code>ctx</code> to refresh the skills: the <code>/ctx-pause</code>
+an older <code>ctx</code> deployed runs a bare <code>ctx hook pause</code>, which pauses no
+Copilot CLI session. A refreshed skill is listed as <code>(refreshed)</code>. The
+refresh replaces any edit made to a <code>ctx-*</code> skill, so keep a customized
+skill under a name of its own.</p>
 <p><strong>Examples</strong>:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># Print hook instructions to stdout</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>ctx<span class="w"> </span>setup<span class="w"> </span>cursor

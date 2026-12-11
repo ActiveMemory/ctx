@@ -29,7 +29,7 @@ add.priority:
 add.rationale:
   short: 'Rationale for decisions: why this choice over alternatives (required for decisions)'
 add.section:
-  short: Target section within file
+  short: Target section within file (required for tasks and conventions)
 add.session-id:
   short: AI session ID for task provenance
 add.share:

@@ -86,6 +86,21 @@ error comes first:
 
 See [`ctx` for OpenCode](../home/opencode.md#opencode-1-and-opencode-2).
 
+**`ctx setup copilot-cli --write`** deploys:
+
+| File | Behavior |
+|------|----------|
+| `.github/hooks/ctx-hooks.json` | Create; skip when present |
+| `.github/agents/ctx.md`, `.github/instructions/context.instructions.md` | Create; skip when present |
+| `~/.copilot/mcp-config.json` (`$COPILOT_HOME/mcp-config.json` when set) | Add the `ctx` server; skip when registered |
+| `.github/skills/ctx-*/SKILL.md` | Create; refresh when it differs from the shipped copy, local edits included; stop with an error on a symlink or an unreadable file |
+
+Rerun it after upgrading `ctx` to refresh the skills: the `/ctx-pause`
+an older `ctx` deployed runs a bare `ctx hook pause`, which pauses no
+Copilot CLI session. A refreshed skill is listed as `(refreshed)`. The
+refresh replaces any edit made to a `ctx-*` skill, so keep a customized
+skill under a name of its own.
+
 **Examples**:
 
 ```bash
