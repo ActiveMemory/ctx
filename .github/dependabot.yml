@@ -1,8 +1,13 @@
 version: 2
 updates:
-  # Go modules (go.mod / go.sum)
+  # Go modules: the ctx binary (/) and the maintainer-only
+  # tools/ctxctl module, both in go.work. Dependabot never updates
+  # go.work.sum: refresh it on the PR with `make check-go-work-sum`
+  # (specs/go-work-sum-sync.md).
   - package-ecosystem: "gomod"
-    directory: "/"              # folder that contains go.mod
+    directories:
+      - "/"
+      - "/tools/ctxctl"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
@@ -11,12 +16,82 @@ updates:
     commit-message:
       prefix: "deps"
 
-  # (GitHub Actions versions in .github/workflows/*
+  # GitHub Actions versions in .github/workflows/*
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "deps"
+
+  # npm: VS Code extension, desktop frontend, and the plugin
+  # typecheck harnesses. With `directories`, a group opens ONE PR
+  # across all five directories: minor and patch bumps land together,
+  # majors arrive one per dependency and directory. The exact pins in
+  # tools/typecheck/opencode-v2 and tools/typecheck/pi are the plugin
+  # API versions the integrations are checked against, so they are
+  # excluded from the group: each bump is its own PR, the signal to
+  # recheck compatibility. Tauri minors are held here and in the cargo
+  # entry. @types/vscode is held because its range must not pass
+  # engines.vscode or `vsce package` fails, and the typescript and
+  # @types/node majors are held because they are toolchain migrations.
+  # The limit fits the grouped PR, both pin PRs and the remaining
+  # majors (specs/dependabot-coverage.md).
+  - package-ecosystem: "npm"
+    directories:
+      - "/editors/vscode"
+      - "/ctx-desktop"
+      - "/tools/typecheck/opencode"
+      - "/tools/typecheck/opencode-v2"
+      - "/tools/typecheck/pi"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    groups:
+      npm-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+        exclude-patterns:
+          - "@opencode/plugin"
+          - "@earendil-works/pi-coding-agent"
+    ignore:
+      # Bumped by hand together with the cargo tauri* crates.
+      - dependency-name: "@tauri-apps/*"
+        update-types: ["version-update:semver-minor"]
+      # Bumped by hand together with engines.vscode.
+      - dependency-name: "@types/vscode"
+      # Toolchain majors are migrations, not bumps.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "deps"
+
+  # Cargo: ctx-desktop (Tauri). Monthly: the Tauri tree moves often
+  # and only affects the desktop build. Tauri minors are held: the
+  # Tauri CLI fails `tauri build` when tauri / @tauri-apps/api, or a
+  # tauri-plugin-* / @tauri-apps/plugin-* pair, differ in major.minor,
+  # so both sides are bumped together by hand.
+  - package-ecosystem: "cargo"
+    directory: "/ctx-desktop/src-tauri"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      cargo-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "tauri*"
+        update-types: ["version-update:semver-minor"]
     labels:
       - "dependencies"
     commit-message:

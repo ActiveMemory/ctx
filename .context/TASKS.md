@@ -315,6 +315,8 @@ These have priority because other knowledge ingestion projects depend on them.
 
 Important things that agent (or human) yeeted to the future.
 
+- [ ] Bump Tauri 2.11 -> 2.13 by hand on both sides in one PR: the @tauri-apps/api, @tauri-apps/cli and @tauri-apps/plugin-* packages in ctx-desktop, and the tauri, tauri-build and tauri-plugin-* crates in ctx-desktop/src-tauri, keeping each pair on the same major.minor. Dependabot holds Tauri minors on both sides (specs/dependabot-coverage.md), so nothing announces them; verify with npm run tauri build, which CI does not run. #priority:medium #session:858e86c7 #branch:ci/dependabot-coverage #commit:61692fa0c #added:2026-12-09-162127
+
 - [ ] Private mode: let `ctx` run in a project without committing anything
   to it. Open-source projects cannot make `ctx` a contributor dependency,
   and today using `ctx` there leaks into tracked files or breaks for

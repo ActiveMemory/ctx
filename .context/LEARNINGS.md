@@ -31,6 +31,16 @@ DO NOT UPDATE FOR:
 -->
 
 
+## [2026-12-09-132039] Dependabot groups with `directories` open one PR across all directories; Tauri npm/cargo pairs must be bumped together
+
+**Context**: PR #223 added a multi-directory npm entry (five roots) with a minor/patch group and documented it as 'one grouped PR per directory'. Review (reading dependabot-core's group update operations) showed a group in a multi-directory entry folds every directory into a single PR; only ungrouped updates go per directory. The same review found npm (weekly) and cargo (monthly) would let Tauri's JS and Rust halves drift: the Tauri CLI fails `tauri build` on a major.minor mismatch between tauri and @tauri-apps/api or a plugin pair, and ctx CI never runs the Tauri CLI, so main would break silently.
+
+**Lesson**: In Dependabot, `directories` plus `groups` means one PR per group for the whole entry, so one failing directory holds back every directory's bumps and a pin's bump hides inside the combined PR. Packages that must move in lockstep across ecosystems cannot be left to independent schedules, and a CI that skips the real build tool will not catch the mismatch.
+
+**Application**: Put deps that need their own review signal (the plugin-API pins) in the group's exclude-patterns, or split into one `directory:` entry per manifest when per-directory PRs are the real intent. Keep Tauri minors ignored on both the npm (@tauri-apps/*) and cargo (tauri*) entries and bump both sides by hand in one PR; patch bumps can flow.
+
+---
+
 ## [2026-12-05-131854] OpenCode 2 moved the shell exit code between 2.2.x and 2.3.0
 
 **Context**: A coworker on OpenCode 2.2.5 reported that the ctx post-commit hook never fired. The plugin read result.output.exitCode, which we had verified live only on 2.4.3. Reading the shell tool source at several tags showed the field was renamed.
