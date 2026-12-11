@@ -384,6 +384,40 @@ func TestAcceptGuardRefusesTrackedTarget(t *testing.T) {
 	}
 }
 
+// TestAcceptArchiveRefusesSourceOutsideScope refuses an archive whose
+// source fails the guards the destination passes: a tracked file, a
+// path that climbs out of ideas/, and a file outside the project all
+// stay where they are, and nothing is recorded.
+func TestAcceptArchiveRefusesSourceOutsideScope(t *testing.T) {
+	root, dreamsDir := fixtureRepo(t)
+	outside := filepath.Join(t.TempDir(), "outside.md")
+	if wrErr := writeFixture(outside, "outside\n"); wrErr != nil {
+		t.Fatalf("write outside file: %v", wrErr)
+	}
+	for _, target := range []string{
+		".gitignore", "ideas/../.gitignore", outside,
+	} {
+		p := dream.Proposal{
+			ID:         "d-009",
+			Targets:    []string{target},
+			Status:     cfgDream.StatusImplemented,
+			Action:     cfgDream.ActionArchive,
+			Confidence: cfgDream.ConfidenceHigh,
+		}
+		if _, err := dream.Accept(root, dreamsDir, p, ""); err == nil {
+			t.Errorf("archive of %q must be refused", target)
+		}
+	}
+	for _, kept := range []string{
+		filepath.Join(root, ".gitignore"), outside,
+	} {
+		if _, statErr := os.Stat(kept); statErr != nil {
+			t.Errorf("%s was moved: %v", kept, statErr)
+		}
+	}
+	assertLedgerEmpty(t, dreamsDir)
+}
+
 // TestBackupSnapshotsSource backs up a source into dreams/ before a
 // destructive mutation, leaving the original intact.
 func TestBackupSnapshotsSource(t *testing.T) {

@@ -131,9 +131,11 @@ func guard(
 }
 
 // archive moves the first target idea file into ideas/done/, a
-// reversible relocation that needs no backup. The destination is
-// guarded before the move, and an existing ideas/done/ file of the
-// same name is refused rather than replaced.
+// reversible relocation that needs no backup. The source and the
+// destination are both guarded before the move, so a target outside
+// ideas/ and dreams/, or one that git tracks, stays where it is. An
+// existing ideas/done/ file of the same name is refused rather than
+// replaced.
 //
 // Parameters:
 //   - projectRoot: absolute path to the project root
@@ -150,10 +152,12 @@ func archive(projectRoot string, p Proposal) error {
 	absSrc := targetPath(projectRoot, src)
 	doneDir := filepath.Join(projectRoot, cfgDir.Ideas, cfgDir.Done)
 	dst := filepath.Join(doneDir, filepath.Base(src))
-	if guardErr := guard(
-		projectRoot, dst, cfgDream.ActionArchive,
-	); guardErr != nil {
-		return guardErr
+	for _, path := range []string{absSrc, dst} {
+		if guardErr := guard(
+			projectRoot, path, cfgDream.ActionArchive,
+		); guardErr != nil {
+			return guardErr
+		}
 	}
 	if _, statErr := ctxIo.SafeStat(dst); statErr == nil {
 		return errDream.ArchiveExists(src, dst)

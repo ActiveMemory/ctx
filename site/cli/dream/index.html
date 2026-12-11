@@ -2280,7 +2280,9 @@ run it under a non-Claude-Code harness.</p>
    content hash, plus its status. Proposals that share an ID are
    merged into the first one. A proposal is dropped with a printed
    reason and kept in the run's <code>proposals.invalid.json</code> when it
-   fails <code>ProposalValid</code>, cites a <code>dreams/episodes/</code> digest that does
+   fails <code>ProposalValid</code> (which rejects a target outside <code>ideas/</code> and
+   <code>dreams/episodes/</code>, such as an absolute path or one that climbs
+   out through <code>..</code>), cites a <code>dreams/episodes/</code> digest that does
    not exist, or falls below the session threshold: at least 2
    distinct session digests, or one digest of a session that was not
    wrapped up and either resolved a friction chain after 3 or more
@@ -2483,8 +2485,10 @@ re-checks them before it writes a <code>promote</code> or <code>promote-*</code>
   enforced and a ledger entry recorded. Mechanical <code>ideas/</code> actions
   (<code>archive</code> and <code>mark-blog</code>) are forbidden on <code>dreams/episodes/</code>
   targets: episode digests are never moved to <code>ideas/done/</code> or edited
-  in place. An <code>archive</code> whose file name <code>ideas/done/</code> already holds is
-  refused, and nothing is moved or recorded.</li>
+  in place. <code>archive</code> checks the file it moves with the same guards
+  as its destination, so it moves no file that is outside <code>ideas/</code>
+  or that git tracks. An <code>archive</code> whose file name <code>ideas/done/</code>
+  already holds is refused, and nothing is moved or recorded.</li>
 <li><strong>Generative actions</strong> write a file, so <code>accept</code> completes them in
   the same step and records the decision in <code>dreams/ledger.md</code> only
   after the completion succeeds. Without its completion flag, a

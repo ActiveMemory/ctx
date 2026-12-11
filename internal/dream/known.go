@@ -88,6 +88,21 @@ func episodeTarget(target string) bool {
 		strings.HasSuffix(norm, cfgToken.Slash+epRoot)
 }
 
+// ideasTarget reports whether target, once cleaned, names a path
+// under ideas/ relative to the project root. An absolute path, and a
+// path that leaves ideas/ through "..", does not.
+//
+// Parameters:
+//   - target: the proposal target path to inspect
+//
+// Returns:
+//   - bool: true when target lies under ideas/
+func ideasTarget(target string) bool {
+	return strings.HasPrefix(
+		normalizeTarget(target), cfgDir.Ideas+cfgToken.Slash,
+	)
+}
+
 // normalizeTarget turns a proposal target into its canonical
 // slash-separated form: backslashes become slashes before path.Clean,
 // so a Windows-style target is judged the same on every OS.
