@@ -40,9 +40,15 @@
 // followed by a blank line. Both are consumed by
 // the agent as VERBATIM relay directives.
 //
-// [Context] and [BlockResponse] print JSON hook
-// response lines. [Content] prints raw hook
-// content. [Separator] prints blank-line dividers.
+// [Context] prints a JSON hook response line that
+// carries additional context, and [Block] prints a
+// block decision. [Content] prints raw hook content.
+// [Separator] prints blank-line dividers.
+//
+// In Antigravity mode [Nudge], [NudgeBlock] and
+// [Context] record steps and [Block] records a
+// deny; [AgyRespond] writes the run's one response
+// when the command returns.
 //
 // [InfoTool] prints a pre-formatted tool section.
 // [InfoUnknownTool] reports an unrecognized tool.

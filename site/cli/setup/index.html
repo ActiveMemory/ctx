@@ -2152,6 +2152,11 @@
 <td><code>-w</code></td>
 <td>Write the generated config to disk (e.g. <code>.github/copilot-instructions.md</code>)</td>
 </tr>
+<tr>
+<td><code>--plugin</code></td>
+<td></td>
+<td><code>agy</code> only: install the <code>ctx</code> plugin embedded in the binary (previews unless <code>--write</code>)</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Supported tools</strong>:</p>
@@ -2166,6 +2171,10 @@
 <tr>
 <td><code>agents</code></td>
 <td>Generic <code>AGENTS.md</code>, the file <code>ctx init</code> also writes (read natively by Codex, OpenCode, and others; Claude Code reads it when no <code>CLAUDE.md</code> exists, or through the <code>@AGENTS.md</code> line <code>ctx init</code> writes into <code>CLAUDE.md</code>)</td>
+</tr>
+<tr>
+<td><code>agy</code></td>
+<td>Google Antigravity CLI (hooks, MCP, skills, <code>AGENTS.md</code>)</td>
 </tr>
 <tr>
 <td><code>claude-code</code></td>
@@ -2218,6 +2227,91 @@
 <p>Claude Code integration is now provided via the <code>ctx</code> plugin.
 Running <code>ctx setup claude-code</code> prints plugin install instructions.</p>
 </div>
+<p><strong><code>ctx setup agy</code></strong> without <code>--write</code> prints the integration overview
+and what it detected (Antigravity binary on PATH, plugin installed, plugin
+enabled). With <code>--write</code> it deploys the project-local integration:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.agents/hooks.json</code></td>
+<td>Create, or merge named group <code>"ctx"</code>, foreign hook groups preserved; each command behind a <code>PATH</code> guard, except on Windows</td>
+</tr>
+<tr>
+<td><code>~/.gemini/config/mcp_config.json</code></td>
+<td>Merge-safe <code>mcpServers.ctx</code> registration with the absolute <code>ctx</code> path; a stale <code>command</code> or <code>args</code> is refreshed, other keys and servers preserved; a new file is created <code>0600</code>, an existing one keeps its permissions</td>
+</tr>
+<tr>
+<td><code>AGENTS.md</code></td>
+<td>Marker-merged (same deployer as <code>ctx setup agents --write</code>)</td>
+</tr>
+<tr>
+<td><code>.agents/skills/ctx-*/SKILL.md</code></td>
+<td>Create, refresh when stale, skip with a warning when not <code>ctx</code>-managed</td>
+</tr>
+</tbody>
+</table>
+<p><code>.agents/skills/</code> is shared with Codex: <code>ctx setup agy</code> and
+<code>ctx setup codex</code> deploy the same skill files, so a project set up for
+both keeps one copy of each skill. A target that is a symlink or not a
+regular file is refused and left unchanged.</p>
+<p>On Linux and macOS every hook command starts with
+<code>command -v ctx &gt;/dev/null 2&gt;&amp;1 || exit 0;</code>, so the hooks do nothing
+where <code>ctx</code> is not on <code>PATH</code>. On Windows the commands are written
+without that guard and the command prints a warning: see
+<a href="../../operations/integrations/#hooks-without-ctx-on-path">Hooks Without <code>ctx</code> on <code>PATH</code></a>
+before you commit <code>.agents/hooks.json</code>.</p>
+<p>When the <code>ctx</code> Antigravity plugin is installed and enabled in
+<code>~/.gemini/config/plugins/ctx/</code>, the deployer skips hooks, MCP, and
+skills and deploys <code>AGENTS.md</code> only. If the plugin's <code>plugin.json</code> or
+<code>~/.gemini/config/config.json</code> cannot be read or parsed, <code>ctx</code> prints
+a warning and treats the plugin as not enabled. If the plugin and a
+project-local <code>.agents/hooks.json</code> <code>"ctx"</code> group are both active, every
+hook runs twice: <code>ctx setup agy</code> reports it, and the session-start hook
+warns once per session.</p>
+<p><strong><code>ctx setup agy --plugin --write</code></strong> installs that plugin: it writes the
+plugin embedded in the <code>ctx</code> binary to <code>~/.gemini/config/plugins/ctx/</code>,
+the same files <code>agy plugin install</code> copies from a ctx checkout, with the
+<code>PATH</code> guard added to the hooks on Linux and macOS. Without
+<code>--write</code> it prints the target and the file count. Unchanged files are
+skipped, and files under <code>skills/</code> that the binary no longer ships are
+removed. It never touches <code>config.json</code>, so a disabled plugin stays
+disabled and the command prints <code>agy plugin enable ctx</code>. It refuses a
+plugin directory that is a symlink, a junction, or a file. Re-run it
+after upgrading <code>ctx</code>. The plugin carries no agent instructions, so run
+<code>ctx setup agy --write</code> in each project to add <code>AGENTS.md</code>.</p>
+<p>To undo either route, see <a href="../../operations/integrations/#uninstall">Uninstall</a>.</p>
+<p><code>ctx</code> looks for Antigravity's files under <code>~/.gemini</code>
+(<code>%USERPROFILE%\.gemini</code> on Windows). Two environment variables point
+it elsewhere:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AGY_HOME</code></td>
+<td><code>~/.gemini</code></td>
+<td><code>ctx journal</code> transcripts (<code>antigravity-cli/brain/</code>) and workspace map (<code>antigravity-cli/history.jsonl</code>); parent of the config directory when <code>AGY_CONFIG_DIR</code> is unset</td>
+</tr>
+<tr>
+<td><code>AGY_CONFIG_DIR</code></td>
+<td><code>$AGY_HOME/config</code></td>
+<td><code>mcp_config.json</code>, the plugin check (<code>plugins/ctx/plugin.json</code>, <code>config.json</code>), and the <code>--plugin</code> target (<code>plugins/ctx/</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Only <code>ctx</code> reads them: they do not move Antigravity's own files, so set
+them to where Antigravity already keeps its data.</p>
 <p><strong><code>ctx setup codex</code></strong> without <code>--write</code> prints the integration overview
 and what it detected (Codex binary on PATH, plugin installed, plugin
 enabled). With <code>--write</code> it deploys the project-local integration:</p>
@@ -2294,8 +2388,16 @@ error comes first:</p>
 </span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a>ctx<span class="w"> </span>setup<span class="w"> </span>codex
 </span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>ctx<span class="w"> </span>setup<span class="w"> </span>codex<span class="w"> </span>--write
 </span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>
-</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="c1"># Generate Pi extension, skills, and AGENTS.md</span>
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a>ctx<span class="w"> </span>setup<span class="w"> </span>pi<span class="w"> </span>--write
+</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="c1"># Show Antigravity integration state; then deploy .agents/hooks.json,</span>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="c1"># mcp_config.json, AGENTS.md, and .agents/skills/</span>
+</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a>ctx<span class="w"> </span>setup<span class="w"> </span>agy
+</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>ctx<span class="w"> </span>setup<span class="w"> </span>agy<span class="w"> </span>--write
+</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a>
+</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="c1"># Install the ctx plugin embedded in the binary (every project)</span>
+</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a>ctx<span class="w"> </span>setup<span class="w"> </span>agy<span class="w"> </span>--plugin<span class="w"> </span>--write
+</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a>
+</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="c1"># Generate Pi extension, skills, and AGENTS.md</span>
+</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a>ctx<span class="w"> </span>setup<span class="w"> </span>pi<span class="w"> </span>--write
 </span></code></pre></div>
 
 

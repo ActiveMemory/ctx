@@ -2203,7 +2203,7 @@ have been initialized by <code>ctx init</code> (otherwise commands return
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="nt">entry_count_decisions</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span><span class="w">    </span><span class="c1"># Drift warning threshold (0 = disable)</span>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="nt">convention_line_count</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200</span><span class="w">   </span><span class="c1"># Line count warning for CONVENTIONS.md (0 = disable)</span>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="nt">injection_token_warn</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15000</span><span class="w">  </span><span class="c1"># Oversize injection warning (0 = disable)</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="nt">context_window</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200000</span><span class="w">       </span><span class="c1"># Auto-detected for Claude Code; override for other tools</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="nt">context_window</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">200000</span><span class="w">       </span><span class="c1"># Auto-detected for Claude Code and Gemini; override for other tools</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="nt">billing_token_warn</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span><span class="w">        </span><span class="c1"># One-shot billing warning at this token count (0 = disabled)</span>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="nt">key_rotation_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">90</span><span class="w">        </span><span class="c1"># Days before key rotation nudge</span>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="nt">auto_prune_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7</span><span class="w">           </span><span class="c1"># Days before stale session-state files are pruned on load (0/neg = default)</span>
@@ -2226,7 +2226,7 @@ have been initialized by <code>ctx init</code> (otherwise commands return
 </span><span id="__span-0-36"><a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nudge</span>
 </span><span id="__span-0-37"><a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">relay</span>
 </span><span id="__span-0-38"><a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">    </span><span class="c1"># - heartbeat            # Every-prompt session-alive signal</span>
-</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="nt">tool</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w">                     </span><span class="c1"># Active AI tool: claude, cursor, cline, kiro, codex</span>
+</span><span id="__span-0-39"><a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="nt">tool</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w">                     </span><span class="c1"># Active AI tool: claude, cursor, cline, kiro, codex, agy</span>
 </span><span id="__span-0-40"><a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="nt">steering</span><span class="p">:</span><span class="w">                    </span><span class="c1"># Steering layer configuration</span>
 </span><span id="__span-0-41"><a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">  </span><span class="nt">dir</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.context/steering</span><span class="w">     </span><span class="c1"># Steering files directory</span>
 </span><span id="__span-0-42"><a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">  </span><span class="nt">default_inclusion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">manual</span><span class="w">  </span><span class="c1"># Default inclusion mode (always, auto, manual)</span>
@@ -2325,7 +2325,7 @@ have been initialized by <code>ctx init</code> (otherwise commands return
 <td><code>context_window</code></td>
 <td><code>int</code></td>
 <td><code>200000</code></td>
-<td>Context window size in tokens. Auto-detected for Claude Code (200k/1M); override for other AI tools</td>
+<td>Context window size in tokens. Auto-detected for Claude (200k/1M) and Gemini (1M); override for other tools</td>
 </tr>
 <tr>
 <td><code>billing_token_warn</code></td>
@@ -2361,7 +2361,7 @@ have been initialized by <code>ctx init</code> (otherwise commands return
 <td><code>tool</code></td>
 <td><code>string</code></td>
 <td><em>(empty)</em></td>
-<td>Active AI tool identifier (<code>claude</code>, <code>cursor</code>, <code>cline</code>, <code>kiro</code>, <code>codex</code>)</td>
+<td>Active AI tool identifier (<code>claude</code>, <code>cursor</code>, <code>cline</code>, <code>kiro</code>, <code>codex</code>, <code>agy</code>)</td>
 </tr>
 <tr>
 <td><code>steering.dir</code></td>

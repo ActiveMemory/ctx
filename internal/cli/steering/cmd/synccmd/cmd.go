@@ -80,8 +80,9 @@ func Run(c *cobra.Command, syncAll bool) error {
 		return errSteering.NoTool()
 	}
 
-	// Claude Code and Codex get steering through ctx agent; a sync
-	// request for them is a documented no-op, not an error.
+	// Claude Code, Codex and Antigravity get steering through ctx
+	// agent; a sync request for them is a documented no-op, not an
+	// error.
 	if steering.ConsumesDirectly(tool) {
 		writeSteering.SyncDirect(c, tool)
 		return nil

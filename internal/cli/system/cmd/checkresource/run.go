@@ -14,6 +14,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	coreCheck "github.com/ActiveMemory/ctx/internal/cli/system/core/check"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
+	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/stats"
@@ -34,9 +35,11 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, _, _, _, ok := coreCheck.FullPreamble(stdin)
+	input, sessionID, _, _, ok := coreCheck.FullPreamble(cmd, stdin)
 	bailSilently := !ok
-	if bailSilently {
+	if bailSilently || !coreSession.AgyTurnStart(
+		hook.CheckResource, sessionID, input.InvocationNum,
+	) {
 		return nil
 	}
 

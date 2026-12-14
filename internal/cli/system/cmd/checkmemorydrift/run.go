@@ -29,7 +29,9 @@ import (
 // Returns:
 //   - error: Non-nil if the drift check encounters an unrecoverable error
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, sessionID, contextDir, stateDir, ok := coreCheck.FullPreamble(stdin)
+	input, sessionID, contextDir, stateDir, ok := coreCheck.FullPreamble(
+		cmd, stdin,
+	)
 	bailSilently := !ok
 	if bailSilently {
 		return nil

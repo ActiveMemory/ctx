@@ -31,10 +31,24 @@ var presenceSkillTrees = []string{
 var mirrorSkillTrees = []string{
 	asset.DirIntegrationsOpenCodeSkill,
 	asset.DirCodexSkills,
+	asset.DirAgySkills,
 }
 
+// splitOverflowFile is the references/ file that receives the
+// tail of an oversized Codex SKILL.md (hack/sync-codex-skills.sh
+// splits it for Antigravity's skill-body cap; the agy tree is a
+// byte copy of the Codex tree).
+const splitOverflowFile = "extended.md"
+
+// splitPointer is the section hack/sync-codex-skills.sh appends
+// to a split SKILL.md in place of the tail it moved out.
+const splitPointer = "\n## Extended Reference\n\n" +
+	"Read `references/extended.md` in this skill directory for " +
+	"the remaining specification and detailed steps.\n"
+
 // claudeOnlySkills mirrors the EXCLUDE lists in
-// hack/sync-opencode-skills.sh and hack/sync-codex-skills.sh:
+// hack/sync-opencode-skills.sh and hack/sync-codex-skills.sh
+// (hack/sync-agy-skills.sh copies the Codex tree):
 // skills whose body only makes sense inside Claude Code. A skill
 // excluded in a script but not here fails the completeness check,
 // so the lists cannot silently drift apart in that direction.
@@ -50,7 +64,8 @@ var claudeOnlySkills = map[string]bool{
 // audit` on developer machines): every skill in a generated tree that
 // has a canonical Claude counterpart must be byte-identical to that
 // counterpart minus `allowed-tools:` lines (the Claude Code-specific
-// frontmatter key the sync scripts strip). Mirror trees are
+// frontmatter key the sync scripts strip), or, in the Codex tree
+// and its agy copy, an intact split of it (see splitIntact). Mirror trees are
 // additionally held to completeness (every canonical skill outside
 // claudeOnlySkills is present), no orphans, and reference parity
 // (every embedded canonical references/ file is a byte-copy,
@@ -107,11 +122,16 @@ func TestSyncedSkillParity(t *testing.T) {
 				t.Errorf("%s: read: %v", generatedPath, genErr)
 				continue
 			}
-			if want := stripAllowedTools(canonical); !bytes.Equal(generated, want) {
+			want := stripAllowedTools(canonical)
+			split := (tree == asset.DirCodexSkills ||
+				tree == asset.DirAgySkills) &&
+				splitIntact(tree, entry.Name(), generated, want)
+			if !split && !bytes.Equal(generated, want) {
 				t.Errorf(
 					"%s: drifted from canonical claude source minus "+
 						"allowed-tools — run 'make sync-opencode-skills "+
-						"sync-codex-skills sync-copilot-skills' and commit",
+						"sync-codex-skills sync-copilot-skills "+
+						"sync-agy-skills' and commit",
 					generatedPath,
 				)
 			}
@@ -216,9 +236,9 @@ func TestAllowedToolsConfinedToFrontmatter(t *testing.T) {
 		}
 		lines := bytes.Split(src, []byte("\n"))
 		fmEnd := -1
-		if len(lines) > 0 && bytes.Equal(lines[0], fence) {
+		if len(lines) > 0 && bytes.Equal(bytes.TrimSpace(lines[0]), fence) {
 			for i := 1; i < len(lines); i++ {
-				if bytes.Equal(lines[i], fence) {
+				if bytes.Equal(bytes.TrimSpace(lines[i]), fence) {
 					fmEnd = i
 					break
 				}
@@ -252,6 +272,38 @@ func TestAllowedToolsConfinedToFrontmatter(t *testing.T) {
 			t.Errorf("%s: %d allowed-tools: lines (want at most 1)", p, count)
 		}
 	}
+}
+
+// splitIntact reports whether a generated SKILL.md and its
+// references/extended.md are an intact split of want: the
+// SKILL.md is a head of want followed by splitPointer, and
+// extended.md is the rest of want byte for byte. Where the split
+// falls is not checked here. Carriage returns are ignored in the
+// pointer only, so a CRLF checkout matches too.
+//
+// Parameters:
+//   - tree: Generated skill tree, e.g. asset.DirCodexSkills
+//   - name: Skill directory name
+//   - generated: Generated SKILL.md content
+//   - want: Canonical SKILL.md content minus allowed-tools lines
+//
+// Returns:
+//   - bool: True if the head and extended.md rebuild want exactly
+func splitIntact(tree, name string, generated, want []byte) bool {
+	overflow, readErr := fs.ReadFile(assets.FS, path.Join(
+		tree, name, asset.DirReferences, splitOverflowFile,
+	))
+	if readErr != nil || len(overflow) == 0 ||
+		!bytes.HasSuffix(want, overflow) {
+		return false
+	}
+	pointer, headOK := bytes.CutPrefix(
+		generated, want[:len(want)-len(overflow)],
+	)
+	return headOK && bytes.Equal(
+		bytes.ReplaceAll(pointer, []byte("\r"), nil),
+		[]byte(splitPointer),
+	)
 }
 
 // stripAllowedTools removes every line starting with

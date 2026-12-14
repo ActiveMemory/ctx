@@ -8,6 +8,7 @@ package parser
 
 import (
 	"encoding/json"
+	"sync"
 	"time"
 )
 
@@ -345,4 +346,88 @@ type codexRawTokenUsage struct {
 	InputTokens       int `json:"input_tokens"`
 	CachedInputTokens int `json:"cached_input_tokens"`
 	OutputTokens      int `json:"output_tokens"`
+}
+
+// Agy parses Antigravity session transcript JSONL files.
+//
+// Antigravity stores sessions as JSONL files in
+// ~/.gemini/antigravity-cli/brain/<conversation-id>/
+// .system_generated/logs/transcript.jsonl
+// with workspace mapping in history.jsonl.
+//
+// Fields:
+//   - mu: guards history
+//   - history: decoded history.jsonl, reused across transcripts
+type Agy struct {
+	mu      sync.Mutex
+	history agyHistoryIndex
+}
+
+// agyHistoryIndex is one decoded history.jsonl. The path, size and
+// modification time identify the file version it was built from.
+//
+// Fields:
+//   - path: history.jsonl the index was built from
+//   - size: file size when decoded
+//   - modTime: file modification time when decoded
+//   - workspaces: conversation ID to its last recorded workspace
+type agyHistoryIndex struct {
+	path       string
+	size       int64
+	modTime    time.Time
+	workspaces map[string]string
+}
+
+// agyRawStep represents a single step in an Antigravity transcript JSONL.
+//
+// Fields:
+//   - StepIndex: ordinal step index in the session
+//   - Source: step origin (USER_EXPLICIT, MODEL, SYSTEM, or SYSTEM_SDK
+//     for hook-injected steps); only USER_EXPLICIT is user prose
+//   - Type: step discriminator (USER_INPUT, PLANNER_RESPONSE, GENERIC,
+//     SYSTEM_MESSAGE)
+//   - Status: step execution status
+//   - CreatedAt: when the step occurred
+//   - Content: step prose or textual content
+//   - Thinking: model chain-of-thought reasoning text
+//   - ToolCalls: tool invocations executed in this step
+//   - InputTokens: prompt tokens for this step
+//   - CacheReadTokens: cached prompt tokens read
+//   - OutputTokens: generated tokens for this step
+type agyRawStep struct {
+	StepIndex       int              `json:"step_index"`
+	Source          string           `json:"source"`
+	Type            string           `json:"type"`
+	Status          string           `json:"status"`
+	CreatedAt       time.Time        `json:"created_at"`
+	Content         string           `json:"content"`
+	Thinking        string           `json:"thinking"`
+	ToolCalls       []agyRawToolCall `json:"tool_calls"`
+	InputTokens     int              `json:"input_tokens"`
+	CacheReadTokens int              `json:"cache_read_tokens"`
+	OutputTokens    int              `json:"output_tokens"`
+}
+
+// agyRawToolCall represents a tool invocation inside an Antigravity step.
+//
+// Fields:
+//   - Name: tool name (e.g. "run_command", "edit_file", "read_file")
+//   - Args: raw JSON parameters passed to the tool
+type agyRawToolCall struct {
+	Name string          `json:"name"`
+	Args json.RawMessage `json:"args"`
+}
+
+// agyRawHistory represents a record in Antigravity's history.jsonl, the
+// CLI's prompt history: one record per prompt typed in an interactive
+// session. Records also carry display, timestamp and an optional type,
+// which the parser ignores. There is no title.
+//
+// Fields:
+//   - ConversationID: conversation identifier (the brain/<id> directory
+//     name); absent on some records
+//   - Workspace: workspace root as a plain absolute path
+type agyRawHistory struct {
+	ConversationID string `json:"conversationId"`
+	Workspace      string `json:"workspace"`
 }

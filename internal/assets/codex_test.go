@@ -566,11 +566,11 @@ func stripAllowedTools(body string) string {
 }
 
 // TestCodexSkillsMirrorClaude asserts the Codex skill tree is the
-// Claude Code skill tree minus the documented exclusions, that
+// Claude Code skill tree minus the documented exclusions, and that
 // every Codex SKILL.md exists and carries no `allowed-tools:`
-// frontmatter, and that each body equals its Claude source after
-// the sync transform (the in-process twin of `make
-// check-codex-skills`).
+// frontmatter. Content parity with the Claude source, including
+// the split form of oversized skills, is TestSyncedSkillParity's
+// (internal/assets/read/skill/parity_test.go).
 func TestCodexSkillsMirrorClaude(t *testing.T) {
 	claudeSkills := skillDirs(t, asset.DirClaudeSkills)
 	codexSkills := skillDirs(t, asset.DirCodexSkills)
@@ -606,18 +606,6 @@ func TestCodexSkillsMirrorClaude(t *testing.T) {
 		}
 		if string(codexBody) != stripAllowedTools(string(codexBody)) {
 			t.Errorf("%s: carries Claude-only `allowed-tools:` frontmatter", codexPath)
-		}
-
-		claudePath := path.Join(asset.DirClaudeSkills, name, asset.FileSKILLMd)
-		claudeBody, claudeErr := FS.ReadFile(claudePath)
-		if claudeErr != nil {
-			continue // already reported by the set comparison
-		}
-		if string(codexBody) != stripAllowedTools(string(claudeBody)) {
-			t.Errorf(
-				"%s is stale relative to %s; run hack/sync-codex-skills.sh",
-				codexPath, claudePath,
-			)
 		}
 	}
 }

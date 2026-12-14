@@ -42,7 +42,9 @@
 // constitution suffix. For a GitHub Copilot CLI envelope
 // (one with toolArgs) the same reason goes out as an
 // [entity.PermissionResponse] with permissionDecision
-// "deny", the keys Copilot CLI's preToolUse reads. On no
+// "deny", the keys Copilot CLI's preToolUse reads; under
+// Antigravity the reason becomes the deny the run writes
+// at exit. On no
 // match: no output.
 //
 // # Delegation
@@ -50,6 +52,8 @@
 // [Cmd] builds the hidden cobra command. [Run] reads
 // stdin via [core/session.ReadInput], tests each regex
 // pattern, loads the variant message via
-// [core/message.Load], and marshals the block response.
+// [core/message.Load], and writes the block through
+// [write/setup.Block], or through [write/setup.Deny] for
+// a GitHub Copilot CLI envelope.
 // Relay notifications go through [core/nudge.Relay].
 package blocknonpathctx

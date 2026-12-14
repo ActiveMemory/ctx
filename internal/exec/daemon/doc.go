@@ -4,8 +4,9 @@
 //   \    Copyright 2026-present Context contributors.
 //                 SPDX-License-Identifier: Apache-2.0
 
-// Package daemon provides process management for
-// background hub server operation.
+// Package daemon starts detached background
+// processes: the hub server and the journal import
+// that the Antigravity Stop hook launches.
 //
 // # Starting a Daemon
 //

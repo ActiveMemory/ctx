@@ -9,10 +9,12 @@ package root
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/ActiveMemory/ctx/internal/agy"
 	"github.com/ActiveMemory/ctx/internal/assets/read/agent"
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	coreCC "github.com/ActiveMemory/ctx/internal/cli/initialize/core/claudecheck"
 	coreAgents "github.com/ActiveMemory/ctx/internal/cli/setup/core/agents"
+	coreAgy "github.com/ActiveMemory/ctx/internal/cli/setup/core/agy"
 	coreCline "github.com/ActiveMemory/ctx/internal/cli/setup/core/cline"
 	coreCodex "github.com/ActiveMemory/ctx/internal/cli/setup/core/codex"
 	coreCopilot "github.com/ActiveMemory/ctx/internal/cli/setup/core/copilot"
@@ -25,6 +27,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/err/config"
+	errSetup "github.com/ActiveMemory/ctx/internal/err/setup"
 	"github.com/ActiveMemory/ctx/internal/i18n"
 	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
@@ -39,11 +42,18 @@ import (
 //   - cmd: Cobra command for output stream
 //   - args: Command arguments; args[0] is the tool name
 //   - writeFile: If true, write the configuration file instead of printing
+//   - installPlugin: If true, install the embedded plugin (agy only)
 //
 // Returns:
 //   - error: Non-nil if the tool is not supported or file write fails
-func Run(cmd *cobra.Command, args []string, writeFile bool) error {
+func Run(
+	cmd *cobra.Command, args []string, writeFile, installPlugin bool,
+) error {
 	tool := i18n.Fold(args[0])
+	if installPlugin && tool != cfgHook.ToolAgy &&
+		tool != cfgHook.ToolAntigravity {
+		return errSetup.PluginFlagUnsupported(tool)
+	}
 
 	switch tool {
 	case cfgHook.ToolAgents:
@@ -57,6 +67,27 @@ func Run(cmd *cobra.Command, args []string, writeFile bool) error {
 			return readErr
 		}
 		writeSetup.Content(cmd, string(content))
+
+	case cfgHook.ToolAgy, cfgHook.ToolAntigravity:
+		if installPlugin {
+			return coreAgy.DeployPlugin(cmd, writeFile)
+		}
+		if writeFile {
+			return coreAgy.Deploy(cmd)
+		}
+		writeSetup.InfoTool(cmd, desc.Text(text.DescKeyHookAgy))
+		switch {
+		case agy.BothRoutes():
+			writeSetup.InfoAgyState(cmd, agy.Detect().String())
+			writeSetup.InfoAgyProjectAlso(cmd)
+		case agy.ProjectConfigured():
+			writeSetup.InfoAgyState(
+				cmd,
+				desc.Text(text.DescKeyWriteHookAgyStateConfigured),
+			)
+		default:
+			writeSetup.InfoAgyState(cmd, agy.Detect().String())
+		}
 
 	case cfgHook.ToolClaudeCode, cfgHook.ToolClaude:
 		coreCC.SetupHint(cmd)

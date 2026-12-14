@@ -2695,6 +2695,42 @@ is emitted suggesting rotation.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># .ctxrc</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nt">key_rotation_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span><span class="w">   </span><span class="c1"># nudge sooner (default: 90)</span>
 </span></code></pre></div>
+<p><code>ctx</code> has no rotate command, so you rotate the key by hand. Every
+project on the machine uses the same key, so each project's encrypted
+files move to the new one:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># 1. Move the old key aside.</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>mv<span class="w"> </span>~/.ctx/.ctx.key<span class="w"> </span>~/.ctx/.ctx.key.old
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="c1"># 2. In each project with a .context/scratchpad.enc: merge the old pad</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1">#    into a new one (the first merge creates the new key), then delete</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="c1">#    the old pad and its undo snapshots, which only the old key reads.</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>mv<span class="w"> </span>.context/scratchpad.enc<span class="w"> </span>scratchpad.old.enc
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>ctx<span class="w"> </span>pad<span class="w"> </span>merge<span class="w"> </span>--key<span class="w"> </span>~/.ctx/.ctx.key.old<span class="w"> </span>scratchpad.old.enc
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>rm<span class="w"> </span>-rf<span class="w"> </span>scratchpad.old.enc<span class="w"> </span>.context/scratchpad.history
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="c1"># 3. In each project with webhook notifications: enter the URL again.</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>ctx<span class="w"> </span>hook<span class="w"> </span>notify<span class="w"> </span>setup
+</span></code></pre></div>
+<p>A project connected to a <code>ctx</code> Hub keeps its client token in
+<code>.context/.connect.enc</code>, which only the old key can read. Before step
+1, revoke that client with
+<code>ctx hub revoke &lt;client-id&gt; --token &lt;admin-token&gt;</code> (the ID
+<code>ctx connection register</code> printed; or set <code>CTX_HUB_ADMIN_TOKEN</code>; ask
+the hub operator if you do not hold the admin token); after step 3,
+register the project again with
+<a href="../../cli/connection/#ctx-connection-register"><code>ctx connection register</code></a>.</p>
+<p>Other machines that share the key
+(see <a href="../../reference/scratchpad/#key-distribution">Key Distribution</a>)
+hold files encrypted with the old key too, and the new key cannot read
+them. A file that arrives re-encrypted through git (a committed
+<code>scratchpad.enc</code> you pull) needs nothing more. Every other encrypted
+file there (in the projects only that machine has, or an uncommitted
+<code>.notify.enc</code> or <code>.connect.enc</code>) needs its step in that project. On
+each such machine, revoke those hub clients as above, move the key
+aside as in step 1 and copy the new key to <code>~/.ctx/.ctx.key</code>; then run
+step 2 for each such scratchpad, step 3 for each such webhook URL, and
+register each revoked project again. Delete <code>~/.ctx/.ctx.key.old</code> on a
+machine only after that. The new key is fresh, so the reminder stops.</p>
 <h2 id="worktrees">Worktrees<a class="headerlink" href="#worktrees" title="Permanent link">&para;</a></h2>
 <p>The webhook URL is encrypted with the same encryption key
 (<code>~/.ctx/.ctx.key</code>). Because the key lives at the user level, it is
@@ -2709,8 +2745,8 @@ results on the main branch after merging.</p>
 in <code>.ctxrc</code>. The event log writes the same payload as webhooks to a local
 JSONL file (<code>.context/state/events.jsonl</code>) that you can query without any
 external service:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ctx<span class="w"> </span>hook<span class="w"> </span>event<span class="w"> </span>--last<span class="w"> </span><span class="m">20</span><span class="w">          </span><span class="c1"># recent hook activity</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>ctx<span class="w"> </span>hook<span class="w"> </span>event<span class="w"> </span>--hook<span class="w"> </span>qa-reminder<span class="w"> </span><span class="c1"># filter by hook</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>ctx<span class="w"> </span>hook<span class="w"> </span>event<span class="w"> </span>--last<span class="w"> </span><span class="m">20</span><span class="w">          </span><span class="c1"># recent hook activity</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>ctx<span class="w"> </span>hook<span class="w"> </span>event<span class="w"> </span>--hook<span class="w"> </span>qa-reminder<span class="w"> </span><span class="c1"># filter by hook</span>
 </span></code></pre></div>
 <p>Webhooks and event logging are independent: you can use either, both, or
 neither. Webhooks give you push notifications and an external audit trail.

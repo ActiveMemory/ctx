@@ -32,6 +32,10 @@ func parseManifest(data []byte) (
 	if topErr := json.Unmarshal(data, &top); topErr != nil {
 		return nil, nil, topErr
 	}
+	if top == nil {
+		// The document was a literal JSON null.
+		top = map[string]json.RawMessage{}
+	}
 	events := map[string][]json.RawMessage{}
 	if raw, hasHooks := top[cfgCodex.KeyHooks]; hasHooks {
 		if hooksErr := json.Unmarshal(raw, &events); hooksErr != nil {

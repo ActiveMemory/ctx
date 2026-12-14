@@ -164,7 +164,7 @@ entry_count_learnings: 30    # Drift warning threshold (0 = disable)
 entry_count_decisions: 20    # Drift warning threshold (0 = disable)
 convention_line_count: 200   # Line count warning for CONVENTIONS.md (0 = disable)
 injection_token_warn: 15000  # Oversize injection warning (0 = disable)
-context_window: 200000       # Auto-detected for Claude Code; override for other tools
+context_window: 200000       # Auto-detected for Claude Code and Gemini; override for other tools
 billing_token_warn: 0        # One-shot billing warning at this token count (0 = disabled)
 key_rotation_days: 90        # Days before key rotation nudge
 auto_prune_days: 7           # Days before stale session-state files are pruned on load (0/neg = default)
@@ -187,7 +187,7 @@ notify:                      # Webhook notification settings
     - nudge
     - relay
     # - heartbeat            # Every-prompt session-alive signal
-tool: ""                     # Active AI tool: claude, cursor, cline, kiro, codex
+tool: ""                     # Active AI tool: claude, cursor, cline, kiro, codex, agy
 steering:                    # Steering layer configuration
   dir: .context/steering     # Steering files directory
   default_inclusion: manual  # Default inclusion mode (always, auto, manual)
@@ -220,13 +220,13 @@ dream:                       # ctx-dream config (opt-in; off by default)
 | `entry_count_decisions` | `int`      | `20`           | Drift warning when `DECISIONS.md` exceeds this count                                                           |
 | `convention_line_count` | `int`      | `200`          | Line count warning for `CONVENTIONS.md`                                                                        |
 | `injection_token_warn`  | `int`      | `15000`        | Warn when auto-injected context exceeds this token count (0 = disable)                                         |
-| `context_window`        | `int`      | `200000`       | Context window size in tokens. Auto-detected for Claude Code (200k/1M); override for other AI tools            |
+| `context_window`        | `int`      | `200000`       | Context window size in tokens. Auto-detected for Claude (200k/1M) and Gemini (1M); override for other tools    |
 | `billing_token_warn`    | `int`      | `0` *(off)*    | One-shot warning when session tokens exceed this threshold (0 = disabled)                                      |
 | `key_rotation_days`     | `int`      | `90`           | Days before encryption key rotation nudge                                                                      |
 | `session_prefixes`      | `[]string` | `["Session:"]` | Recognized Markdown session header prefixes. Extend to parse sessions written in other languages               |
 | `freshness_files`       | `[]object` | *(none)*       | Files to track for staleness (path, desc, optional review_url). Hook warns after 6 months without modification |
 | `notify.events`         | `[]string` | *(all)*        | Event filter for webhook notifications (empty = all)                                                           |
-| `tool`                  | `string`   | *(empty)*      | Active AI tool identifier (`claude`, `cursor`, `cline`, `kiro`, `codex`)                                       |
+| `tool`                  | `string`   | *(empty)*      | Active AI tool identifier (`claude`, `cursor`, `cline`, `kiro`, `codex`, `agy`)                                |
 | `steering.dir`          | `string`   | `.context/steering` | Steering files directory                                                                                  |
 | `steering.default_inclusion` | `string` | `manual`    | Default inclusion mode for new steering files (`always`, `auto`, `manual`)                                     |
 | `steering.default_tools` | `[]string` | *(all)*       | Default tool filter for new steering files (empty = all tools)                                                 |

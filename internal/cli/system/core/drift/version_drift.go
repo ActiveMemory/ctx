@@ -16,7 +16,6 @@ import (
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/message"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	cfgVersion "github.com/ActiveMemory/ctx/internal/config/version"
@@ -31,12 +30,13 @@ import (
 //   - sessionID: Session identifier
 //
 // Returns:
-//   - string: JSON hook response to print, or empty string if no drift
+//   - string: drift nudge text, or empty string if no drift. The
+//     caller wraps it in its tool's hook protocol.
 //   - error: propagated from [nudge.Relay] when the drift-relay event
 //     cannot be logged or its webhook cannot be sent. Callers should
-//     not emit the hook response when this is non-nil: printing a
-//     drift warning whose audit trail failed would claim a check
-//     happened without the log to prove it.
+//     not deliver the nudge when this is non-nil: printing a drift
+//     warning whose audit trail failed would claim a check happened
+//     without the log to prove it.
 func CheckVersion(sessionID string) (string, error) {
 	fileVer := ReadVersionFile()
 	if fileVer == "" {
@@ -70,7 +70,6 @@ func CheckVersion(sessionID string) (string, error) {
 	if msg == "" {
 		return "", nil
 	}
-	response := coreSession.FormatContext(hook.EventPostToolUse, msg)
 
 	ref := notify.NewTemplateRef(hook.VersionDrift, hook.VariantNudge, vars)
 	relayMsg := fmt.Sprintf(
@@ -82,7 +81,7 @@ func CheckVersion(sessionID string) (string, error) {
 		return "", relayErr
 	}
 
-	return response, nil
+	return msg, nil
 }
 
 // ReadVersionFile reads and trims the VERSION file from the project root.

@@ -22,6 +22,10 @@ import "time"
 // Source:
 //   - Tool: Source tool ("claude-code", "aider", "cursor", etc.)
 //   - SourceFile: Original file path
+//   - SourceStat: SourceFile's mtime and size, stat'd just before it
+//     was parsed (nil when not parsed from a file); import records
+//     this instead of a later stat, so bytes appended mid-parse are
+//     seen as growth by the next sweep instead of silently dropped
 //
 // Context:
 //   - CWD: Working directory when session started
@@ -51,8 +55,9 @@ type Session struct {
 	ID   string `json:"id"`
 	Slug string `json:"slug,omitempty"`
 
-	Tool       string `json:"tool"`
-	SourceFile string `json:"source_file"`
+	Tool       string             `json:"tool"`
+	SourceFile string             `json:"source_file"`
+	SourceStat *SourceObservation `json:"-"`
 
 	CWD       string `json:"cwd,omitempty"`
 	Project   string `json:"project,omitempty"`

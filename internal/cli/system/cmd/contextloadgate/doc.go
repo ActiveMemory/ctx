@@ -38,6 +38,17 @@
 // Stale session state files are auto-pruned once per
 // session at startup.
 //
+// # Antigravity
+//
+// With --caller agy the hook runs on SessionStart and
+// PreInvocation and emits the payload as one injected
+// step. It prepends the `ctx agent` packet (the
+// `inclusion: always` steering, default budget), whose
+// tokens count toward the totals and the oversize
+// breakdown. When the ctx plugin and a "ctx" group in
+// the project's .agents/hooks.json are both active, a
+// second step warns that every hook runs twice.
+//
 // # Flags
 //
 // None. The command reads hook JSON from stdin.

@@ -21,6 +21,9 @@ the existing `EnableGlobally()`. Both are gated by the existing
 - Reads existing `settings.local.json` (preserves permissions,
   hooks, and other keys)
 - Adds `enabledPlugins: {"ctx@activememory-ctx": true}`
+- A settings file that holds a literal JSON `null`, or whose
+  `enabledPlugins` is `null`, is treated as empty (same in
+  `EnableGlobally()`)
 - Skips with message if already enabled
 - Prints confirmation with file path when written
 - Non-fatal: warns on error, continues init

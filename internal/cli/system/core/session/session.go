@@ -13,44 +13,20 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/ActiveMemory/ctx/internal/agy"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/state"
+	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
 	"github.com/ActiveMemory/ctx/internal/config/file"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
 	cfgStats "github.com/ActiveMemory/ctx/internal/config/stats"
 	"github.com/ActiveMemory/ctx/internal/config/token"
-	"github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/entity"
 	internalIo "github.com/ActiveMemory/ctx/internal/io"
-	ctxLog "github.com/ActiveMemory/ctx/internal/log/warn"
 	"github.com/ActiveMemory/ctx/internal/parse"
+	"github.com/ActiveMemory/ctx/internal/sanitize"
 )
-
-// FormatContext builds a JSON Response with additionalContext for the
-// given hook event. This is the standard way for non-blocking hooks to inject
-// directives that the agent will actually process (plain text gets ignored).
-//
-// Parameters:
-//   - event: Hook event name
-//   - context: Additional context string
-//
-// Returns:
-//   - string: JSON-encoded hook response
-func FormatContext(event, context string) string {
-	resp := response{
-		Output: &responseOutput{
-			HookEventName:     event,
-			AdditionalContext: context,
-		},
-	}
-	data, marshalErr := json.Marshal(resp)
-	if marshalErr != nil {
-		ctxLog.Warn(warn.Marshal, marshalErr)
-		return ""
-	}
-	return string(data)
-}
 
 // ReadInput reads and parses the JSON hook input from r.
 // Returns a zero-value HookInput on any error (graceful degradation).
@@ -61,16 +37,23 @@ func FormatContext(event, context string) string {
 //
 // Both cases are harmless - hooks degrade gracefully with zero input.
 //
+// An Antigravity caller (see [AgyCaller]) maps the Antigravity fields
+// onto the common ones, sets agy mode and records the payload's
+// hookEventName (see [agy.SetEvent]); any other caller clears both.
 // A GitHub Copilot CLI tool event carries the shell command in
 // toolArgs; it is copied into ToolInput.Command when tool_input has
 // none.
+// The session ID of every host then passes through
+// [sanitize.SessionID], because it becomes part of state file names.
+// ReadInput only parses: it never changes the working directory.
 //
 // Parameters:
 //   - r: Reader to read hook input from
+//   - caller: --caller value of the hook command ("" for none)
 //
 // Returns:
 //   - entity.HookInput: Parsed input or zero value
-func ReadInput(r io.Reader) entity.HookInput {
+func ReadInput(r io.Reader, caller string) entity.HookInput {
 	if f, ok := r.(*os.File); ok {
 		fi, readErr := f.Stat()
 		if readErr == nil && fi.Mode()&os.ModeCharDevice != 0 {
@@ -99,33 +82,57 @@ func ReadInput(r io.Reader) entity.HookInput {
 		}
 	case <-time.After(hook.StdinReadTimeout * time.Second):
 	}
+
+	agyHook := AgyCaller(caller)
+	if agyHook {
+		if input.SessionID == "" && input.ConversationID != "" {
+			input.SessionID = input.ConversationID
+		}
+		if input.Prompt == "" && input.LastUserInput != "" {
+			input.Prompt = input.LastUserInput
+		}
+		if input.ToolName == "" && input.ToolCall.Name != "" {
+			input.ToolName = input.ToolCall.Name
+		}
+		if input.ToolInput.Command == "" &&
+			input.ToolCall.Args.CommandLine != "" {
+			input.ToolInput.Command = input.ToolCall.Args.CommandLine
+		}
+		if input.ToolInput.Command == "" &&
+			input.ToolCall.Args.Command != "" {
+			input.ToolInput.Command = input.ToolCall.Args.Command
+		}
+		if input.ToolInput.FilePath == "" &&
+			input.ToolCall.Args.Path != "" {
+			input.ToolInput.FilePath = input.ToolCall.Args.Path
+		}
+		if input.ToolInput.FilePath == "" &&
+			input.ToolCall.Args.FilePath != "" {
+			input.ToolInput.FilePath = input.ToolCall.Args.FilePath
+		}
+	}
 	if input.ToolInput.Command == "" {
 		input.ToolInput.Command = toolArgsCommand(input.ToolArgs)
+	}
+	// The ID becomes a state file name: strip path syntax.
+	input.SessionID = sanitize.SessionID(input.SessionID)
+	if agyHook {
+		SetAgyMode(
+			true, input.SessionID,
+			input.TranscriptPath, input.ModelName,
+		)
+		agy.SetEvent(input.HookEventName)
+	} else {
+		SetAgyMode(false, "", "", "")
 	}
 	return input
 }
 
-// ReadID reads the session ID from stdin JSON.
-// Returns cfgSession.IDUnknown ("unknown") if stdin is empty or
-// unparseable.
-//
-// Parameters:
-//   - stdin: File to read input from
-//
-// Returns:
-//   - string: Session ID or cfgSession.IDUnknown
-func ReadID(stdin *os.File) string {
-	input := ReadInput(stdin)
-	if input.SessionID == "" {
-		return cfgSession.IDUnknown
-	}
-	return input.SessionID
-}
-
 // ResolveID resolves the session ID for interactive or skill-driven
 // commands (`ctx hook pause`, `ctx hook resume`). It checks stdin
-// JSON first, falls back to the session ID OpenCode 2 exports in the
-// shell environment, and last returns cfgSession.IDUnknown.
+// JSON first, falls back to the session ID OpenCode 2 or the
+// conversation ID Antigravity exports in the shell environment, and
+// last returns cfgSession.IDUnknown.
 //
 // Parameters:
 //   - stdin: File to read input from
@@ -133,18 +140,23 @@ func ReadID(stdin *os.File) string {
 // Returns:
 //   - string: Session ID or cfgSession.IDUnknown
 func ResolveID(stdin *os.File) string {
-	input := ReadInput(stdin)
+	input := ReadInput(stdin, "")
 	if input.SessionID != "" {
 		return input.SessionID
 	}
 	if id := os.Getenv(hook.EnvOpenCodeSessionID); id != "" {
 		return id
 	}
+	if id := os.Getenv(cfgAgy.EnvConversationID); id != "" {
+		return id
+	}
 	return cfgSession.IDUnknown
 }
 
 // LatestPct returns the most recent context window usage percentage
-// from the session stats JSONL. Returns 0 if no stats are available.
+// from the session stats JSONL, and whether that usage is known. A
+// stats line without a token count (the transcript had none yet) is
+// unknown; a known 0 is under 1% of the window.
 // This allows other hooks (e.g., check-persistence) to gate their nudges
 // based on actual context window usage without re-reading the JSONL.
 //
@@ -152,11 +164,13 @@ func ResolveID(stdin *os.File) string {
 //   - sessionID: Session identifier
 //
 // Returns:
-//   - int: Latest context window usage percentage (0-100), or 0 if unknown
-func LatestPct(sessionID string) int {
+//   - int: Latest context window usage percentage (0-100)
+//   - bool: false when there are no stats or the latest line has no
+//     token count
+func LatestPct(sessionID string) (int, bool) {
 	stateDir, dirErr := state.Dir()
 	if dirErr != nil {
-		return 0
+		return 0, false
 	}
 	path := filepath.Join(
 		stateDir,
@@ -164,7 +178,7 @@ func LatestPct(sessionID string) int {
 	)
 	data, readErr := internalIo.SafeReadUserFile(path)
 	if readErr != nil {
-		return 0
+		return 0, false
 	}
 
 	// Scan from the end for the last non-empty line.
@@ -178,9 +192,9 @@ func LatestPct(sessionID string) int {
 		if jsonErr := json.Unmarshal(line, &s); jsonErr != nil {
 			continue
 		}
-		return s.Pct
+		return s.Pct, s.Tokens > 0
 	}
-	return 0
+	return 0, false
 }
 
 // WriteStats appends a JSONL line to .context/state/stats-{sessionID}.jsonl.

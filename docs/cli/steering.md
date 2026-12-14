@@ -141,8 +141,8 @@ ctx steering preview "create a REST API endpoint"
 
 Sync steering files to tool-native formats for tools that
 have a **built-in rules primitive**. Not every tool needs
-this; Claude Code and Codex use a different delivery
-mechanism (see below). For those two, `ctx steering sync`
+this; Claude Code, Codex and Antigravity use a different
+delivery mechanism (see below). For those, `ctx steering sync`
 prints an info line saying the tool consumes steering via
 `ctx agent` and exits 0, whether the tool comes from
 `.ctxrc` (`tool: claude` / `tool: codex`) or from an
@@ -164,6 +164,7 @@ ctx steering sync --tool codex   # info line, exit 0, nothing written
 | Kiro         | `.kiro/steering/`    | Kiro reads the directory natively       |
 | Claude Code  | *(info line, exit 0)* | **Delivered via hook + MCP** (see next section) |
 | Codex        | *(info line, exit 0)* | Same channels; packet arrives at `SessionStart` |
+| Antigravity  | *(info line, exit 0)* | Same channels; packet arrives at `SessionStart` |
 
 For the three native-rules tools, `ctx steering sync` writes
 each matching steering file to the appropriate directory
@@ -211,6 +212,15 @@ server is registered by the plugin's `.mcp.json` or by
 (`ctx setup codex --write`), and `ctx_steering_get` resolves
 `auto`/`manual` files on demand exactly as it does for
 Claude. See [`ctx` for Codex](../home/codex.md).
+
+**Antigravity** (`tool: agy`) works like Codex: its tool hooks
+cannot add context, so `context-load-gate` puts the `ctx agent`
+packet, with the `inclusion: always` files and the same
+8000-token budget, in front of the context it injects at the
+start of each conversation. The `ctx` MCP server comes from the
+plugin or from `ctx setup agy --write`, and `ctx_steering_get`
+resolves `auto`/`manual` files on demand. See
+[Google Antigravity](../operations/integrations.md#google-antigravity-agy).
 
 **Verify the MCP server is registered**:
 

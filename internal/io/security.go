@@ -183,6 +183,36 @@ func SafeUnlock(path string) error {
 	return nil
 }
 
+// SafeTryLockStale is SafeTryLock for a lock whose holder can be
+// killed before SafeUnlock runs: a lock file older than staleAge is
+// removed first, so the caller takes it over. Two callers that find
+// the same stale file at the same moment can both acquire it.
+//
+// Parameters:
+//   - path: lock file path
+//   - perm: file permission bits
+//   - staleAge: age past which an existing lock file is stale
+//
+// Returns:
+//   - bool: true when this call acquired the lock
+//   - error: non-nil on validation, a failed stale-lock removal, or a
+//     non-exist open failure
+func SafeTryLockStale(
+	path string, perm os.FileMode, staleAge time.Duration,
+) (bool, error) {
+	clean, validateErr := cleanAndValidate(path)
+	if validateErr != nil {
+		return false, validateErr
+	}
+	info, statErr := os.Stat(clean)
+	if statErr == nil && time.Since(info.ModTime()) > staleAge {
+		if unlockErr := SafeUnlock(clean); unlockErr != nil {
+			return false, unlockErr
+		}
+	}
+	return SafeTryLock(clean, perm)
+}
+
 // SafeMkdirAll creates a directory tree after cleaning the path and
 // rejecting system directory prefixes.
 //
@@ -293,6 +323,25 @@ func SafeStat(path string) (os.FileInfo, error) {
 		return nil, validateErr
 	}
 	return os.Stat(clean)
+}
+
+// ExistingPerm returns the permission bits of the file at path, or
+// fallback when the file cannot be stat'ed (typically because it does
+// not exist yet). Deployers that rewrite a user's config pass the
+// result to SafeWriteFileAtomic, so a file the user made private
+// keeps its mode and only a new file gets the deployer's default.
+//
+// Parameters:
+//   - path: file to inspect
+//   - fallback: permission bits for a file that does not exist
+//
+// Returns:
+//   - os.FileMode: the existing permission bits, or fallback
+func ExistingPerm(path string, fallback os.FileMode) os.FileMode {
+	if info, statErr := SafeStat(path); statErr == nil {
+		return info.Mode().Perm()
+	}
+	return fallback
 }
 
 // SafeRename renames src to dst after cleaning both paths and

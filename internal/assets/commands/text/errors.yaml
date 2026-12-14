@@ -530,6 +530,12 @@ err.setup.missing-embedded-asset:
   short: 'embedded asset missing: %s'
 err.setup.opencode-major:
   short: 'unsupported %s value %q: want 1 or 2'
+err.setup.plugin-dir:
+  short: '%s is a link or not a plain directory; refusing to write through it'
+err.setup.plugin-flag:
+  short: '--plugin applies to agy only, not %s'
+err.setup.plugin-prune:
+  short: 'remove stale plugin path %s: %w'
 err.setup.sync-steering:
   short: 'sync steering: %w'
 err.skill.create-dest:

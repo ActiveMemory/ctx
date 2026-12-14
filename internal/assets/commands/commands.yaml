@@ -473,6 +473,7 @@ setup:
 
     Supported tools:
       agents       - AGENTS.md (universal agent instructions)
+      agy          - Google Antigravity CLI (hooks, MCP, skills)
       claude-code  - Anthropic's Claude Code CLI (use plugin instead)
       codex        - OpenAI Codex CLI (hooks, MCP, skills)
       cursor       - Cursor IDE
@@ -482,11 +483,17 @@ setup:
       copilot      - GitHub Copilot (VS Code extension)
       copilot-cli  - GitHub Copilot CLI (terminal agent)
       opencode     - OpenCode terminal AI agent
+      pi           - Pi coding-agent CLI (pi.dev)
       windsurf     - Windsurf IDE
 
     Use --write to generate the configuration file directly:
+      ctx setup agy --write        # Creates .agents/hooks.json, .agents/skills/, AGENTS.md
       ctx setup copilot --write    # Creates .github/copilot-instructions.md
       ctx setup codex --write      # Creates .codex/, .agents/skills/, AGENTS.md
+
+    Use --plugin with agy to install the ctx plugin embedded in this
+    binary into Antigravity's plugins directory (every project):
+      ctx setup agy --plugin --write
 
     Example:
       ctx setup cursor
@@ -979,7 +986,8 @@ pause:
     Pause all context nudge and reminder hooks for the current session.
     Security hooks (dangerous command blocking) and housekeeping hooks still fire.
 
-    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
+    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID,
+    ANTIGRAVITY_CONVERSATION_ID, or --session-id flag.
     Resume with: ctx hook resume
   short: Pause context hooks for this session
 permission:
@@ -1168,7 +1176,8 @@ resume:
   long: |-
     Resume context hooks after a pause. Silent no-op if not paused.
 
-    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
+    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID,
+    ANTIGRAVITY_CONVERSATION_ID, or --session-id flag.
   short: Resume context hooks for this session
 serve:
   long: |-
@@ -1337,7 +1346,8 @@ system.checkcontextsize:
   short: Context size checkpoint hook
 system.checkjournal:
   long: |-
-    Detects unimported Claude Code sessions and unenriched journal entries,
+    Detects unimported sessions (Claude Code, Antigravity, Codex,
+    Copilot Chat and Copilot CLI) and unenriched journal entries,
     then prints actionable commands. Throttled to once per day.
 
     Hook event: UserPromptSubmit
@@ -1423,14 +1433,19 @@ system.checktaskcompletion:
   short: Task completion nudge after edits
 system.checkversion:
   long: |-
-    Compares the ctx binary version against the embedded plugin version.
-    Warns when the binary is older than the plugin expects, which happens
-    when the marketplace plugin updates but the binary hasn't been
-    reinstalled. Throttled to once per day. Skipped for dev builds.
+    Compares the ctx binary version against the embedded plugin version
+    (under Antigravity, the installed plugin's) and warns when their
+    major.minor differ, which happens when the plugin updates but the
+    binary hasn't been reinstalled. Dev builds skip the comparison.
+    Then, whatever the comparison found, checks the age of the
+    encryption key and reminds to rotate it when it is older than
+    key_rotation_days (default 90). Throttled to once per day.
 
     Hook event: UserPromptSubmit
-    Output: VERBATIM relay with reinstall command, silent otherwise
-    Silent when: versions match, dev build, or already checked today
+    Output: VERBATIM relays: a version warning with the reinstall
+    command and/or a key rotation reminder, silent otherwise
+    Silent when: already checked today, or no version mismatch and no
+    key older than key_rotation_days
   short: Binary/plugin version drift detection hook
 system.contextloadgate:
   long: |-
@@ -1527,7 +1542,8 @@ system.pause:
     Creates a session-scoped pause marker. While paused, all nudge
     and reminder hooks no-op. Security and housekeeping hooks still fire.
 
-    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
+    The session ID is read from the --session-id flag, or else from stdin JSON
+    (same as hooks).
   short: Pause context hooks for this session
 system.postcommit:
   long: |-
@@ -1571,12 +1587,17 @@ system.resume:
     Removes the session-scoped pause marker. Hooks resume normal
     behavior. Silent no-op if not paused.
 
-    The session ID is read from stdin JSON (same as hooks), OPENCODE_SESSION_ID, or --session-id flag.
+    The session ID is read from the --session-id flag, or else from stdin JSON
+    (same as hooks).
   short: Resume context hooks for this session
 system.sessionevent:
   long: |-
     Records a session lifecycle event (start or end) to the event log.
     Called by editor integrations when a workspace is opened or closed.
+
+    With --caller agy (the Antigravity Stop hook, which fires once per
+    turn) it records nothing: --type end starts a detached
+    "ctx journal import --all --yes" in the workspace and prints nothing.
 
     Examples:
       ctx system session-event --type start --caller vscode
@@ -1585,9 +1606,10 @@ system.sessionevent:
 system.specsnudge:
   long: |-
     Emits a directive reminding the agent to save plans to specs/
-    for release tracking. Fires on EnterPlanMode tool use.
+    for release tracking. Fires on plan-mode tool use.
 
-    Hook event: PreToolUse (EnterPlanMode)
+    Hook event: PreToolUse (EnterPlanMode; Codex: update_plan;
+    Antigravity: enter_plan_mode)
     Output: agent directive (always, when .context/ is initialized)
     Silent when: .context/ not initialized
   short: Plan-to-specs directory nudge

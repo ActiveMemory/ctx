@@ -99,7 +99,7 @@ func Import(
 		// recorded mtime/size still match is Unchanged (skip); one that
 		// grew is re-rendered part by part, guarded so a hand-edited
 		// body is never clobbered.
-		mtime, size, statOK := sourceStat(s.SourceFile)
+		mtime, size, statOK := sourceStat(s)
 		rec, seen := jstate.SessionSource(s.ID)
 		forceRegen := singleSession || opts.Regenerate ||
 			opts.DiscardFrontmatter()
@@ -111,6 +111,12 @@ func Import(
 		grown := seen && statOK &&
 			(rec.SourceFile != s.SourceFile ||
 				rec.SourceMtime != mtime || rec.SourceSize != size)
+		// The same transcript got smaller: the append-only premise is
+		// broken and the re-render drops content the entry holds, so it
+		// is a rewrite (RegenCount, confirmed interactively), not growth.
+		// Trailing parts beyond the new part count are left untouched.
+		rewritten := grown && rec.SourceFile == s.SourceFile &&
+			size < rec.SourceSize
 
 		// Plan each part.
 		for part := 1; part <= numParts; part++ {
@@ -153,10 +159,14 @@ func Import(
 				// re-render is counted as GrownCount, not RegenCount, so it
 				// does not trip the regenerate confirmation prompt: it is a
 				// non-destructive splice that preserves frontmatter.
-				if bodyEdited(path, jstate.RenderHash(filename)) {
+				switch {
+				case bodyEdited(path, jstate.RenderHash(filename)):
 					action = entity.ActionForeignEdit
 					plan.SkipCount++
-				} else {
+				case rewritten:
+					action = entity.ActionRegenerate
+					plan.RegenCount++
+				default:
 					action = entity.ActionRegenerate
 					plan.GrownCount++
 				}

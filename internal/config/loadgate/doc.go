@@ -42,6 +42,8 @@
 //     each context injection.
 //   - ContextLoadSeparatorChar / Width: visual
 //     separator for the injected block.
+//   - AgentPacketEntry: label of the Antigravity
+//     `ctx agent` packet in the oversize breakdown.
 //   - JSONKeyTimestamp: JSON key used to extract
 //     timestamps from event log lines.
 package loadgate

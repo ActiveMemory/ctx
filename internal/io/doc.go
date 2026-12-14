@@ -37,6 +37,8 @@
 //     deny-list check.
 //   - [SafeStat] returns file info after deny-list
 //     check.
+//   - [ExistingPerm] returns an existing file's
+//     permission bits, or a fallback for a new file.
 //   - [TouchFile] creates or updates an empty marker
 //     file (best-effort, errors logged).
 //   - [AppendBytes] appends data in append mode with

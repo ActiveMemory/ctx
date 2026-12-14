@@ -27,6 +27,9 @@ const (
 	VariantUnenriched = "unenriched"
 	// VariantWarning selects the generic warning variant.
 	VariantWarning = "warning"
+	// VariantAgyMismatch selects the Antigravity plugin version mismatch
+	// variant.
+	VariantAgyMismatch = "agy-mismatch"
 	// VariantAlert selects the alert variant.
 	VariantAlert = "alert"
 	// VariantBilling selects the billing threshold variant.

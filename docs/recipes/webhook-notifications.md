@@ -209,6 +209,47 @@ is emitted suggesting rotation.
 key_rotation_days: 30   # nudge sooner (default: 90)
 ```
 
+`ctx` has no rotate command, so you rotate the key by hand. Every
+project on the machine uses the same key, so each project's encrypted
+files move to the new one:
+
+```bash
+# 1. Move the old key aside.
+mv ~/.ctx/.ctx.key ~/.ctx/.ctx.key.old
+
+# 2. In each project with a .context/scratchpad.enc: merge the old pad
+#    into a new one (the first merge creates the new key), then delete
+#    the old pad and its undo snapshots, which only the old key reads.
+mv .context/scratchpad.enc scratchpad.old.enc
+ctx pad merge --key ~/.ctx/.ctx.key.old scratchpad.old.enc
+rm -rf scratchpad.old.enc .context/scratchpad.history
+
+# 3. In each project with webhook notifications: enter the URL again.
+ctx hook notify setup
+```
+
+A project connected to a `ctx` Hub keeps its client token in
+`.context/.connect.enc`, which only the old key can read. Before step
+1, revoke that client with
+`ctx hub revoke <client-id> --token <admin-token>` (the ID
+`ctx connection register` printed; or set `CTX_HUB_ADMIN_TOKEN`; ask
+the hub operator if you do not hold the admin token); after step 3,
+register the project again with
+[`ctx connection register`](../cli/connection.md#ctx-connection-register).
+
+Other machines that share the key
+(see [Key Distribution](../reference/scratchpad.md#key-distribution))
+hold files encrypted with the old key too, and the new key cannot read
+them. A file that arrives re-encrypted through git (a committed
+`scratchpad.enc` you pull) needs nothing more. Every other encrypted
+file there (in the projects only that machine has, or an uncommitted
+`.notify.enc` or `.connect.enc`) needs its step in that project. On
+each such machine, revoke those hub clients as above, move the key
+aside as in step 1 and copy the new key to `~/.ctx/.ctx.key`; then run
+step 2 for each such scratchpad, step 3 for each such webhook URL, and
+register each revoked project again. Delete `~/.ctx/.ctx.key.old` on a
+machine only after that. The new key is fresh, so the reminder stops.
+
 ## Worktrees
 
 The webhook URL is encrypted with the same encryption key

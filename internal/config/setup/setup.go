@@ -71,3 +71,13 @@ const (
 	// SkillsPathCodex is the deployed skills directory.
 	SkillsPathCodex = ".agents/skills/"
 )
+
+// Antigravity configuration paths (project-local route).
+const (
+	// HooksPathAgy is the deployed hooks manifest path.
+	HooksPathAgy = ".agents/hooks.json"
+	// SkillsPathAgy is the deployed skills directory. It is shared
+	// with Codex and other Agent Skills readers, so every writer
+	// deploys the same embedded tree (the Codex skills).
+	SkillsPathAgy = SkillsPathCodex
+)

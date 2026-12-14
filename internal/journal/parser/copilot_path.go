@@ -70,18 +70,14 @@ func fileURIToPath(uri string) string {
 		return ""
 	}
 
+	// url.Parse already decoded the path (e.g., %3A -> :). Decoding
+	// again corrupts a literal % in a name (%2541 -> %41 -> A).
 	path := parsed.Path
 
-	// URL-decode the path (e.g., %3A -> :)
-	decoded, unescapeErr := url.PathUnescape(path)
-	if unescapeErr != nil {
-		decoded = path
-	}
-
 	// On Windows, file URIs have /G:/...; strip the leading slash
-	if runtime.GOOS == env.OSWindows && len(decoded) > 2 && decoded[0] == '/' {
-		decoded = decoded[1:]
+	if runtime.GOOS == env.OSWindows && len(path) > 2 && path[0] == '/' {
+		path = path[1:]
 	}
 
-	return filepath.FromSlash(decoded)
+	return filepath.FromSlash(path)
 }

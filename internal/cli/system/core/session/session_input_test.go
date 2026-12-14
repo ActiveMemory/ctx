@@ -49,7 +49,7 @@ func TestReadInput_ToolCommand(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := ReadInput(stdinWith(t, tc.stdin)).ToolInput.Command
+			got := ReadInput(stdinWith(t, tc.stdin), "").ToolInput.Command
 			if got != tc.want {
 				t.Fatalf("command = %q, want %q", got, tc.want)
 			}

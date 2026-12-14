@@ -504,7 +504,7 @@ func TestCodexParser_RegistryDispatch(t *testing.T) {
 }
 
 func TestCodexParser_ScanNestedSessionsDir(t *testing.T) {
-	// Rollouts nest as sessions/YYYY/MM/DD; ScanDirectory must find
+	// Rollouts nest as sessions/YYYY/MM/DD; ScanDirectoryWithErrors must find
 	// them through CodexSessionDirs' single root.
 	home := t.TempDir()
 	day := filepath.Join(home, cfgCodex.DirSessions, "2026", "08", "23")
@@ -518,11 +518,11 @@ func TestCodexParser_ScanNestedSessionsDir(t *testing.T) {
 	if len(dirs) != 1 {
 		t.Fatalf("CodexSessionDirs() = %v", dirs)
 	}
-	sessions, scanErr := ScanDirectory(dirs[0])
+	sessions, _, scanErr := ScanDirectoryWithErrors(dirs[0])
 	if scanErr != nil {
-		t.Fatalf("ScanDirectory: %v", scanErr)
+		t.Fatalf("ScanDirectoryWithErrors: %v", scanErr)
 	}
 	if len(sessions) != 1 || sessions[0].Tool != session.ToolCodex {
-		t.Errorf("ScanDirectory found %+v", sessions)
+		t.Errorf("ScanDirectoryWithErrors found %+v", sessions)
 	}
 }

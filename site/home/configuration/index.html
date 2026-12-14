@@ -2260,7 +2260,7 @@ See <a href="../contributing/#configuration-profiles">Contributing: Configuratio
 </span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># entry_count_decisions: 20</span>
 </span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="c1"># convention_line_count: 200</span>
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="c1"># injection_token_warn: 15000</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># context_window: 200000      # auto-detected for Claude Code; override for other tools</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># context_window: 200000      # auto-detected for Claude Code and Gemini; override for other tools</span>
 </span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="c1"># billing_token_warn: 0       # one-shot warning at this token count (0 = disabled)</span>
 </span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="c1">#</span>
 </span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="c1"># stale_age_days: 30      # days before drift flags a context file as stale (0 = disabled)</span>
@@ -2280,7 +2280,7 @@ See <a href="../contributing/#configuration-profiles">Contributing: Configuratio
 </span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="c1">#     - nudge</span>
 </span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="c1">#     - relay</span>
 </span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="c1">#</span>
-</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="c1"># tool: ""              # Active AI tool: claude, cursor, cline, kiro, codex (claude/codex: steering sync is a no-op)</span>
+</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="c1"># tool: ""              # Active AI tool: claude, cursor, cline, kiro, codex, agy (claude/codex/agy: steering sync is a no-op)</span>
 </span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="c1">#</span>
 </span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="c1"># steering:             # Steering layer configuration</span>
 </span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="c1">#   dir: .context/steering</span>
@@ -2381,7 +2381,7 @@ See <a href="../contributing/#configuration-profiles">Contributing: Configuratio
 <td><code>context_window</code></td>
 <td><code>int</code></td>
 <td><code>200000</code></td>
-<td>Context window size in tokens. Auto-detected for Claude Code (200k/1M); override for other AI tools</td>
+<td>Context window size in tokens. Auto-detected for Claude Code (200k/1M) and Gemini (1M); override for other AI tools</td>
 </tr>
 <tr>
 <td><code>billing_token_warn</code></td>
@@ -2423,7 +2423,7 @@ See <a href="../contributing/#configuration-profiles">Contributing: Configuratio
 <td><code>tool</code></td>
 <td><code>string</code></td>
 <td><em>(empty)</em></td>
-<td>Active AI tool identifier (<code>claude</code>, <code>cursor</code>, <code>cline</code>, <code>kiro</code>, <code>codex</code>). Used by steering sync and hook dispatch; for <code>claude</code> and <code>codex</code>, <code>ctx steering sync</code> prints an info line and exits 0</td>
+<td>Active AI tool identifier (<code>claude</code>, <code>cursor</code>, <code>cline</code>, <code>kiro</code>, <code>codex</code>, <code>agy</code>). Used by steering sync and hook dispatch; for <code>claude</code>, <code>codex</code>, and <code>agy</code>, <code>ctx steering sync</code> prints an info line and exits 0</td>
 </tr>
 <tr>
 <td><code>steering.dir</code></td>

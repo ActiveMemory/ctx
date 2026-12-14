@@ -4,18 +4,25 @@
 //   \    Copyright 2026-present Context contributors.
 //                 SPDX-License-Identifier: Apache-2.0
 
-// Package version parses semantic versions and checks
-// encryption key age for the check-version hook. It
-// provides helpers that the hook layer calls to build
-// nudge boxes when action is needed.
+// Package version compares the binary and plugin
+// versions and checks encryption key age for the
+// check-version hook. It provides helpers that the hook
+// layer calls to build nudge boxes when action is needed.
 //
 // # Semantic Version Parsing
 //
 // [ParseMajorMinor] extracts the major and minor version
 // numbers from a semver string like "1.2.3". Returns
-// ok=false for unparseable versions. The hook layer uses
-// this to compare the running version against the latest
-// available release.
+// ok=false for unparseable versions.
+//
+// # Version Mismatch Check
+//
+// [CheckMismatch] compares the binary's major.minor with
+// the plugin's: the embedded plugin manifest, or under
+// Antigravity the installed plugin copy that fired the
+// hook. When they differ it prints a mismatch nudge and
+// emits a relay notification. Dev builds and unparsable
+// versions are not compared.
 //
 // # Key Rotation Check
 //

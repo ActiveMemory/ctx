@@ -156,12 +156,19 @@ Both channels activate when you run
 `ctx setup claude-code --write`. After that, steering just
 works for Claude Code.
 
+**Antigravity** is in this family too, but its tool hooks
+cannot add context, so its `always` files arrive once per
+conversation: the `SessionStart` hook injects the
+`ctx agent` packet, at the same 8000-token budget, with the
+rest of the session context. `ctx_steering_get` resolves
+`auto` and `manual` files on demand.
+
 **Practical takeaway**:
 
 - Using Cursor/Cline/Kiro only? Run `ctx steering sync`
   after edits.
-- Using Claude Code or Codex only? Never run `sync`; the
-  hook+MCP pipeline handles it.
+- Using Claude Code, Codex or Antigravity only? Never run
+  `sync`; the hook+MCP pipeline handles it.
 - Using both? Run `sync` for the native-rules tools; the
   hook+MCP pipeline covers Claude Code automatically.
 

@@ -95,6 +95,7 @@ const (
 	Out             = "out"
 	Output          = "output"
 	Path            = "path"
+	Plugin          = "plugin"
 	Prepend         = "prepend"
 	Project         = "project"
 	Prompt          = "prompt"

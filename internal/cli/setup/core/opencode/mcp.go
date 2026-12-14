@@ -10,11 +10,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 
 	"github.com/spf13/cobra"
 
+	mcpDeploy "github.com/ActiveMemory/ctx/internal/cli/setup/core/mcp"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	mcpServer "github.com/ActiveMemory/ctx/internal/config/mcp/server"
@@ -36,26 +36,13 @@ import (
 // working directory, so the OpenCode-chosen CWD is sufficient
 // project context; no env-var wrapper or shell layer is needed.
 // The binary path is resolved to an absolute path at setup time
-// via exec.LookPath so OpenCode can spawn the MCP child regardless
+// (see mcp.Binary) so OpenCode can spawn the MCP child regardless
 // of the PATH inherited by non-interactive shells.
 //
 // Returns:
 //   - []string: argv suitable for OpenCode's McpLocalConfig.command.
 func launchCommand() []string {
-	bin := mcpServer.Command
-	if resolved, err := exec.LookPath(bin); err == nil {
-		if abs, absErr := filepath.Abs(resolved); absErr == nil {
-			bin = abs
-		}
-	} else if self, selfErr := os.Executable(); selfErr == nil {
-		// ctx is not on PATH (setup invoked as ./ctx or via an
-		// absolute path before installation). Writing the bare
-		// name would make OpenCode's spawn fail ENOENT under its
-		// non-interactive PATH, so fall back to the running
-		// binary's own path.
-		bin = self
-	}
-	return append([]string{bin}, mcpServer.Args()...)
+	return append([]string{mcpDeploy.Binary()}, mcpServer.Args()...)
 }
 
 // globalConfigPath returns the path to the OpenCode global config
@@ -128,12 +115,8 @@ func ensureMCPConfig(cmd *cobra.Command) error {
 	}
 	out = append(out, token.NewlineLF...)
 
-	perm := os.FileMode(fs.PermFile)
-	if info, statErr := os.Stat(target); statErr == nil {
-		perm = info.Mode().Perm()
-	}
 	if writeFileErr := ctxIo.SafeWriteFileAtomic(
-		target, out, perm,
+		target, out, ctxIo.ExistingPerm(target, fs.PermFile),
 	); writeFileErr != nil {
 		return errFs.FileWrite(target, writeFileErr)
 	}

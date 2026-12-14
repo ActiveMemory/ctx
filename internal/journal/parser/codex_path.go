@@ -17,8 +17,8 @@ import (
 // CodexSessionDirs returns the directory where Codex rollouts are
 // stored: `$CODEX_HOME/sessions`, or `~/.codex/sessions` when the
 // variable is unset. Rollouts nest as `YYYY/MM/DD/rollout-*.jsonl`
-// beneath it; [ScanDirectory] walks recursively, so the root alone
-// is returned.
+// beneath it; [ScanDirectoryWithErrors] walks recursively, so the
+// root alone is returned.
 //
 // Returns:
 //   - []string: the sessions directory, or nil when it does not exist

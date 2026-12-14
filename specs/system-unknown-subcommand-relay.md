@@ -52,7 +52,9 @@ that intercepts the unknown-subcommand case:
   by a hook), it *also* records a relay event — event-log append
   then webhook — via the same `nudge.Relay` path the `check-*`
   hooks use, so the skew is captured for out-of-band/autonomous
-  alerting, not just the live session.
+  alerting, not just the live session. Under Antigravity
+  (`--caller agy`) the box is queued instead and ctx exits 0; see
+  the Antigravity row under Edge Cases.
 
 The behavior attaches to `system.Cmd()` after it is built by the
 shared `parent.Cmd(...)`. The shared `parent.Cmd` is **not**
@@ -81,18 +83,22 @@ preconditions. Verify this holds during implementation.
    `ctx system check-anchor-drift`.
 2. Cobra finds no `check-anchor-drift` subcommand; the arg falls
    through to `system`'s `RunE` as `args = ["check-anchor-drift"]`.
-3. The handler renders a verbatim-relay box to **stdout**:
+3. The handler first reads the hook input from stdin
+   (`check.ReadInput`, which is TTY-safe and timeout-guarded; the
+   input also selects the output protocol, see the Antigravity row
+   under Edge Cases), then renders a verbatim-relay box to
+   **stdout**:
    - names the unknown subcommand,
    - states the likely cause (a hook referencing a command this
      binary no longer ships — version skew between the installed
      plugin's `hooks.json` and the on-PATH `ctx` binary),
    - gives the recovery (align plugin and binary to the same
      release).
-4. Best-effort: the handler reads the session ID from stdin
-   (`session.ReadID`, which is TTY-safe and timeout-guarded). If a
-   real session ID is present, it calls `nudge.Relay` to append a
-   relay event to the local event log and fire the relay webhook
-   (log-first: webhook only on a successful append).
+4. Best-effort: if that input carries a real session ID, the
+   handler calls `nudge.Relay` to append a relay event to the local
+   event log and fire the relay webhook (log-first: webhook only on
+   a successful append). A missing session ID falls back to
+   `IDUnknown`, which skips the relay.
 5. The handler sets `cmd.SilenceUsage = true` and returns a
    non-nil error.
 6. The harness surfaces the stdout box to the user/agent; the
@@ -110,9 +116,10 @@ preconditions. Verify this holds during implementation.
 | Multiple leftover args (`ctx system foo bar`) | Treated as unknown; relay names the first token (`foo`). Exit non-zero. |
 | Unknown verb that is a prefix of a real one (`ctx system check`) | No exact match → unknown; relay names `check`. (Cobra prefix-matching is not enabled.) |
 | `ctx system --help` | Cobra's help flag short-circuits before `RunE`; prints help, exit 0. Unchanged. |
-| Manual `ctx system typo` at a terminal (stdin is a TTY) | `session.ReadID` detects the char device and returns `IDUnknown` immediately — **no hang**. Stdout box + exit non-zero; relay leg (event log + webhook) is skipped (no session context to attribute it to). |
-| Hook stdin present but blank/garbage session JSON | `ReadID` returns `IDUnknown` within the 2s timeout; relay leg skipped; stdout box + exit non-zero still happen. |
+| Manual `ctx system typo` at a terminal (stdin is a TTY) | `check.ReadInput` detects the char device and returns no session immediately (`IDUnknown`), so there is **no hang**. Stdout box + exit non-zero; relay leg (event log + webhook) is skipped (no session context to attribute it to). |
+| Hook stdin present but blank/garbage session JSON | The read yields no session within the 2s timeout (`IDUnknown`); relay leg skipped; stdout box + exit non-zero still happen. |
 | Hook runs the dead command under a non-`UserPromptSubmit` event | Stdout may not be injected for every event, but the non-zero exit + stderr error + event-log/webhook relay still beat a silent exit-0 help dump; no regression. |
+| Antigravity hook (`--caller agy`, hook input on stdin) | Antigravity reads hook stdout as one JSON object or nothing, and on `PreToolUse` any object is a decision (`{}` denies the call). It also discards a failed hook's stdout and fails a `PreToolUse` hook closed. So the handler records the box like any Antigravity nudge; the run fails, so it writes no response and the box goes to the pending queue for the next `PreInvocation`/`PostInvocation` drain (in an initialized project); the error goes to stderr and ctx exits 0. The relay leg is unchanged. A terminal stdin never enters Antigravity mode, so a manual typo still prints the box and exits non-zero. Other hosts keep the stdout box and the non-zero exit. |
 
 ### Validation Rules
 
@@ -146,6 +153,9 @@ ctx system             # unchanged: help, exit 0
 ctx system bootstrap   # unchanged: runs bootstrap
 ```
 
+Under Antigravity the relay box is queued and the exit is 0 (see
+Edge Cases).
+
 ## Implementation
 
 ### Files to Create/Modify
@@ -172,13 +182,22 @@ func Handler(cmd *cobra.Command, args []string) error {
         return cmd.Help() // bare `ctx system`: unchanged
     }
     verb := args[0]
+
+    // Read stdin before writing: the hook input selects the output
+    // protocol. The read is TTY-safe and timeout-guarded, so a manual
+    // typo at a terminal yields no session without blocking.
+    sid := check.ReadInput(cmd, os.Stdin).SessionID
+    if sid == "" {
+        sid = cfgSession.IDUnknown
+    }
+
     box := message.NudgeBox(relayPrefix, title, bodyFor(verb))
-    fmt.Fprintln(cmd.OutOrStdout(), box)
+    // Antigravity: recorded, and queued when the failed run returns
+    // (stdout stays empty: see Edge Cases).
+    writeSetup.Nudge(cmd, box)
 
     // Best-effort relay leg: only when a hook supplied a session.
-    // ReadID is TTY-safe and timeout-guarded, so a manual typo at a
-    // terminal returns IDUnknown without blocking.
-    if sid := session.ReadID(os.Stdin); sid != cfgSession.IDUnknown {
+    if sid != cfgSession.IDUnknown {
         ref := entity.NewTemplateRef(hook.System, variantUnknownSub, nil)
         if relayErr := nudge.Relay(relayMsgFor(verb), sid, ref); relayErr != nil {
             logWarn.Warn(warn.RelayUnknownSubcommand, relayErr) // log, don't mask
@@ -202,9 +221,15 @@ a suitable pair already exists.
 - `message.NudgeBox(relayPrefix, title, content)` — the same
   verbatim-box framing the `check-*` hooks use
   (`internal/cli/system/core/message`).
-- `session.ReadID(os.Stdin)` — TTY-safe, timeout-guarded session-ID
-  read from hook stdin; returns `cfgSession.IDUnknown` when absent
-  (`internal/cli/system/core/session`).
+- `check.ReadInput(cmd, os.Stdin)`: TTY-safe, timeout-guarded read
+  of the hook input that also applies the hook's `--caller`
+  protocol; the handler maps a missing session ID to
+  `cfgSession.IDUnknown` (`internal/cli/system/core/check`).
+- `writeSetup.Nudge(cmd, box)`: prints the box; in Antigravity mode
+  it records the box for the run's one response
+  (`writeSetup.AgyRespond`), which hands a failed run's steps to the
+  pending queue that the next `PreInvocation`/`PostInvocation` hook
+  drains (`internal/write/setup`).
 - `nudge.Relay(msg, sessionID, ref)` — log-first event-log append +
   relay webhook (`internal/cli/system/core/nudge`).
 - `entity.NewTemplateRef(hook, variant, vars)` — relay event ref for
@@ -232,14 +257,21 @@ None. No `.ctxrc` keys, env vars, or settings.
 - **Routing:** assert a known subcommand name resolves to its own
   command (e.g. `system.Cmd().Find([]string{"bootstrap"})` returns
   `bootstrap`), proving the handler is bypassed for valid verbs.
-- **Relay leg — fired:** with a stdin carrying a real session ID,
+- **Relay leg (fired):** with a stdin carrying a real session ID,
   assert `nudge.Relay` records an event (event-log append observed
   in a temp state dir) for the unknown verb. Assert a relay failure
   is logged but the handler still returns the `UnknownSubcommand`
   error (relay failure does not mask it).
-- **Relay leg — skipped:** with a TTY/blank stdin (`ReadID` →
+- **Relay leg (skipped):** with a TTY/blank stdin (no session, so
   `IDUnknown`), assert no relay event is recorded and the call does
   not block; stdout box + error still happen.
+- **Antigravity:** with `--caller agy` and a stdin carrying a
+  `conversationId` and an initialized workspace, assert stdout is
+  empty, the box is in the pending queue, the relay records the
+  conversation ID, and the error is still returned. With a TTY
+  stdin, assert the box is printed (no Antigravity mode); with a
+  blank stdin or no `conversationId`, assert nothing is printed
+  and no relay is recorded.
 - **Scope:** assert `parent.Cmd` is unchanged — another group built
   from `parent.Cmd` (e.g. `ctx hook`) still exits 0 on an unknown
   subcommand. This documents the intentional scoping and will flag

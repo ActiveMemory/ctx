@@ -62,7 +62,7 @@
     },
     "context_window": {
       "type": "integer",
-      "description": "Context window size in tokens. Auto-detected for Claude Code users. Default: 200000.",
+      "description": "Context window size in tokens. Auto-detected for Claude Code and for Gemini models in Antigravity. Default: 200000.",
       "minimum": 1
     },
     "event_log": {
@@ -210,7 +210,7 @@
     },
     "tool": {
       "type": "string",
-      "description": "Active AI tool identifier (e.g., claude, cursor, cline, kiro, codex)."
+      "description": "Active AI tool identifier (e.g., claude, cursor, cline, kiro, codex, agy)."
     },
     "steering": {
       "type": "object",

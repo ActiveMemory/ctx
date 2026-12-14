@@ -37,7 +37,7 @@ func TestCheckSteeringTools(t *testing.T) {
 		{
 			name: "valid tool identifiers",
 			files: map[string]string{
-				"api.md": "---\nname: api\ntools: [claude, cursor]\n---\nBody\n",
+				"api.md": "---\nname: api\ntools: [claude, cursor, agy]\n---\nBody\n",
 			},
 			wantWarnings: 0,
 			wantPassed:   true,
@@ -370,8 +370,20 @@ func TestCheckRCTool(t *testing.T) {
 			wantPassed:   true,
 		},
 		{
+			name:         "valid agy tool",
+			rcContent:    "tool: agy\n",
+			wantWarnings: 0,
+			wantPassed:   true,
+		},
+		{
 			name:         "invalid tool",
 			rcContent:    "tool: vscode\n",
+			wantWarnings: 1,
+			wantPassed:   false,
+		},
+		{
+			name:         "antigravity alias is not an identifier",
+			rcContent:    "tool: antigravity\n",
 			wantWarnings: 1,
 			wantPassed:   false,
 		},

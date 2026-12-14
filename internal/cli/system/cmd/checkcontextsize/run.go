@@ -24,6 +24,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/dir"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/event"
+	"github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/config/stats"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
@@ -48,6 +49,8 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
+	input := check.ReadInput(cmd, stdin)
+
 	initialized, initErr := state.Initialized()
 	if initErr != nil {
 		logWarn.Warn(warn.StateInitializedProbe, initErr)
@@ -56,10 +59,22 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	if !initialized {
 		return nil
 	}
-	input := coreSession.ReadInput(stdin)
+
 	sessionID := input.SessionID
 	if sessionID == "" {
 		sessionID = session.IDUnknown
+	}
+
+	if coreSession.Agy() {
+		pending := coreSession.DrainPendingAgy()
+		for _, p := range pending {
+			coreSession.AddAgyStep(p)
+		}
+	}
+	if !coreSession.AgyTurnStart(
+		hook.CheckContextSize, sessionID, input.InvocationNum,
+	) {
+		return nil
 	}
 
 	// Pause check: this hook is the designated single emitter
@@ -93,10 +108,7 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	info, _ := coreSession.ReadTokenInfo(sessionID)
 	tokens := info.Tokens
 	windowSize := coreSession.EffectiveContextWindow(info.Model)
-	pct := 0
-	if windowSize > 0 && tokens > 0 {
-		pct = tokens * stats.PercentMultiplier / windowSize
-	}
+	pct := coreSession.UsagePct(tokens, windowSize)
 
 	// Billing threshold: one-shot warning when tokens exceed the
 	// user-configured billing_token_warn. Independent of all other

@@ -17,7 +17,6 @@ import (
 	coreCheck "github.com/ActiveMemory/ctx/internal/cli/system/core/check"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/message"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	cfgGit "github.com/ActiveMemory/ctx/internal/config/git"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
@@ -38,7 +37,7 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, _, _, _, ok := coreCheck.FullPreamble(stdin)
+	input, _, _, _, ok := coreCheck.FullPreamble(cmd, stdin)
 	bailSilently := !ok
 	if bailSilently {
 		return nil
@@ -58,7 +57,7 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 		return appendErr
 	}
 
-	writeSetup.Context(cmd, coreSession.FormatContext(hook.EventPreToolUse, msg))
+	writeSetup.Context(cmd, hook.EventPreToolUse, msg)
 
 	ref := notify.NewTemplateRef(hook.QAReminder, hook.VariantGate, nil)
 	return nudge.Relay(fmt.Sprintf(desc.Text(text.DescKeyRelayPrefixFormat),

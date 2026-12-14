@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/state"
+	"github.com/ActiveMemory/ctx/internal/config/agy"
 	"github.com/ActiveMemory/ctx/internal/config/claude"
 	"github.com/ActiveMemory/ctx/internal/config/file"
 	"github.com/ActiveMemory/ctx/internal/config/stats"
@@ -64,6 +65,16 @@ func TestModelContextWindow(t *testing.T) {
 			model: "claude-sonnet-4-6[1M]",
 			want:  claude.ContextWindow1M,
 		},
+		{
+			name:  "gemini model id",
+			model: "gemini-3.1-pro-high",
+			want:  agy.ContextWindowGemini,
+		},
+		{
+			name:  "gemini display name",
+			model: "Gemini 3 Pro (High)",
+			want:  agy.ContextWindowGemini,
+		},
 	}
 
 	for _, tt := range tests {
@@ -84,21 +95,17 @@ func TestLatestSessionPct(t *testing.T) {
 
 	sessionID := "test-session-pct"
 
-	t.Run("no stats file returns 0", func(t *testing.T) {
-		got := LatestPct("nonexistent-session")
-		if got != 0 {
-			t.Errorf("LatestPct(nonexistent) = %d, want 0", got)
+	t.Run("no stats file is unknown", func(t *testing.T) {
+		got, known := LatestPct("nonexistent-session")
+		if got != 0 || known {
+			t.Errorf("LatestPct(nonexistent) = %d, %v, want 0, false",
+				got, known)
 		}
 	})
 
-	t.Run("reads latest pct from stats JSONL", func(t *testing.T) {
-		path := filepath.Join(tmpDir, stats.FilePrefix+sessionID+file.ExtJSONL)
-
-		// Write two stats entries; the second should win.
-		entries := []entity.Stats{
-			{Pct: 5, Prompt: 1, Event: "silent"},
-			{Pct: 12, Prompt: 2, Event: "silent"},
-		}
+	writeEntries := func(t *testing.T, id string, entries []entity.Stats) {
+		t.Helper()
+		path := filepath.Join(tmpDir, stats.FilePrefix+id+file.ExtJSONL)
 		f, createErr := os.Create(path)
 		if createErr != nil {
 			t.Fatal(createErr)
@@ -115,12 +122,76 @@ func TestLatestSessionPct(t *testing.T) {
 		if closeErr := f.Close(); closeErr != nil {
 			t.Fatal(closeErr)
 		}
+	}
 
-		got := LatestPct(sessionID)
-		if got != 12 {
-			t.Errorf("LatestPct(%q) = %d, want 12", sessionID, got)
+	t.Run("reads latest pct from stats JSONL", func(t *testing.T) {
+		// Write two stats entries; the second should win.
+		writeEntries(t, sessionID, []entity.Stats{
+			{Tokens: 10_000, Pct: 5, Prompt: 1, Event: "silent"},
+			{Tokens: 24_000, Pct: 12, Prompt: 2, Event: "silent"},
+		})
+
+		got, known := LatestPct(sessionID)
+		if got != 12 || !known {
+			t.Errorf("LatestPct(%q) = %d, %v, want 12, true",
+				sessionID, got, known)
 		}
 	})
+
+	t.Run("a line without tokens is unknown", func(t *testing.T) {
+		id := sessionID + "-unknown"
+		writeEntries(t, id, []entity.Stats{
+			{Tokens: 24_000, Pct: 12, Prompt: 1, Event: "silent"},
+			{Tokens: 0, Pct: 0, Prompt: 2, Event: "silent"},
+		})
+
+		got, known := LatestPct(id)
+		if got != 0 || known {
+			t.Errorf("LatestPct(%q) = %d, %v, want 0, false", id, got, known)
+		}
+	})
+
+	t.Run("under 1% of the window is a known 0", func(t *testing.T) {
+		id := sessionID + "-tiny"
+		writeEntries(t, id, []entity.Stats{{
+			Tokens: 5_000, Pct: 0, WindowSize: agy.ContextWindowGemini,
+			Prompt: 1, Event: "silent",
+		}})
+
+		got, known := LatestPct(id)
+		if got != 0 || !known {
+			t.Errorf("LatestPct(%q) = %d, %v, want 0, true", id, got, known)
+		}
+	})
+}
+
+func TestUsagePct(t *testing.T) {
+	tests := []struct {
+		name   string
+		tokens int
+		window int
+		want   int
+	}{
+		{name: "unknown tokens", tokens: 0, window: 200_000, want: 0},
+		{name: "unknown window", tokens: 1_000, window: 0, want: 0},
+		{name: "half", tokens: 100_000, window: 200_000, want: 50},
+		{
+			name:   "under 1% of a Gemini window",
+			tokens: 5_000, window: agy.ContextWindowGemini, want: 0,
+		},
+		{
+			name:   "clamped past a misdetected window",
+			tokens: 487_000, window: 100_000, want: 100,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := UsagePct(tt.tokens, tt.window); got != tt.want {
+				t.Errorf("UsagePct(%d, %d) = %d, want %d",
+					tt.tokens, tt.window, got, tt.want)
+			}
+		})
+	}
 }
 
 // TestFindJSONLPathDoesNotMaterializeContext verifies that calling

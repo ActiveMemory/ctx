@@ -215,6 +215,54 @@ func TestImportCycle_FailedWriteDoesNotAdvanceSource(t *testing.T) {
 	}
 }
 
+// TestImportCycle_GrowthDuringParseIsNotLost: a live transcript gains
+// a line after the parser read it but before the import recorded its
+// stat. The recorded stat must be the parse-time one, so the next sweep
+// sees growth and renders the tail instead of skipping it forever.
+func TestImportCycle_GrowthDuringParseIsNotLost(t *testing.T) {
+	jdir := t.TempDir()
+	src := filepath.Join(t.TempDir(), "sess.jsonl")
+	writeAll(t, src, "line one\n")
+
+	s := &entity.Session{
+		ID: "cycle-race", Tool: "claude-code", Project: "proj",
+		SourceFile: src, SourceStat: statSource(t, src),
+		StartTime: time.Date(2026, 1, 15, 10, 30, 0, 0, time.UTC),
+		Messages:  []entity.Message{{Role: "user", Text: "first message"}},
+	}
+	writeAll(t, src, "line one\nline two\n") // grows mid-import
+	opts := entity.ImportOpts{All: true, KeepFrontmatter: true}
+	st, err := state.Load(jdir)
+	if err != nil {
+		t.Fatalf("state load: %v", err)
+	}
+	p := plan.Import([]*entity.Session{s}, jdir, map[string]string{}, st, opts, false)
+	execute.Import(discardCmd(), p, st, opts)
+
+	// The next sweep parses both lines.
+	s.SourceStat = statSource(t, src)
+	s.Messages = append(s.Messages,
+		entity.Message{Role: "assistant", Text: "second message"},
+	)
+	p = plan.Import([]*entity.Session{s}, jdir, map[string]string{}, st, opts, false)
+	if p.Actions[0].Action != entity.ActionRegenerate {
+		t.Fatalf("next sweep action = %v, want ActionRegenerate (tail unrendered)",
+			p.Actions[0].Action)
+	}
+}
+
+// statSource mimics the parser: the stat it takes just before reading.
+func statSource(t *testing.T, path string) *entity.SourceObservation {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &entity.SourceObservation{
+		SourceFile: path, Mtime: info.ModTime().Unix(), Size: info.Size(),
+	}
+}
+
 func discardCmd() *cobra.Command {
 	cmd := &cobra.Command{}
 	cmd.SetOut(io.Discard)

@@ -43,9 +43,13 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	_, sessionID, contextDir, tmpDir, ok := coreCheck.FullPreamble(stdin)
+	input, sessionID, contextDir, tmpDir, ok := coreCheck.FullPreamble(
+		cmd, stdin,
+	)
 	bailSilently := !ok
-	if bailSilently {
+	if bailSilently || !coreSession.AgyTurnStart(
+		hook.CheckPersistence, sessionID, input.InvocationNum,
+	) {
 		return nil
 	}
 	stateFile := filepath.Join(tmpDir, nudge.PersistencePrefix+sessionID)
@@ -85,8 +89,10 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 
 	// Gate persistence nudges behind checkpoint percentage threshold.
 	// Below 60%, the session is not deep enough to warrant nudging.
-	pct := coreSession.LatestPct(sessionID)
-	if pct > 0 && pct < stats.ContextCheckpointPct {
+	// An unknown usage (no token count yet) falls back to the
+	// prompt-count schedule below.
+	pct, known := coreSession.LatestPct(sessionID)
+	if known && pct < stats.ContextCheckpointPct {
 		log.Message(logFile, sessionID, fmt.Sprintf(
 			desc.Text(text.DescKeyCheckPersistenceSuppressedLogFormat),
 			pct, stats.ContextCheckpointPct, ps.Count))

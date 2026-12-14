@@ -97,6 +97,11 @@ Read the session ID from stdin JSON (same as hooks) or pass
 Records a session lifecycle event (start or end) to the event log.
 Called by editor integrations when a workspace is opened or closed.
 
+With `--caller agy` it records nothing. Antigravity runs
+`session-event --type end` on `Stop`, once per turn, because it has no
+session-end event; the command starts a detached
+`ctx journal import --all --yes` in the workspace and prints nothing.
+
 ```bash
 ctx system session-event --type start --caller vscode
 ctx system session-event --type end --caller vscode
@@ -155,7 +160,11 @@ PreToolUse hooks: `context-load-gate`, `block-non-path-ctx`,
 PostToolUse hooks: `post-commit`, `check-task-completion`.
 
 See [AI Tools](../operations/integrations.md#plugin-hooks) for the
-Claude Code manifest and
+Claude Code manifest,
 [OpenAI Codex](../operations/integrations.md#codex-hooks) for the Codex
 manifest (same handlers; `SessionStart` carries `ctx agent`, the
-planning matcher is `update_plan`, file edits match `apply_patch`).
+planning matcher is `update_plan`, file edits match `apply_patch`), and
+[Google Antigravity](../operations/integrations.md#google-antigravity-agy)
+for the Antigravity hooks (the prompt checks run on `PreInvocation`,
+`heartbeat` on `PostInvocation`, the planning matcher is
+`enter_plan_mode`).

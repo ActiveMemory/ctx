@@ -17,6 +17,7 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/state"
+	"github.com/ActiveMemory/ctx/internal/config/agy"
 	"github.com/ActiveMemory/ctx/internal/config/claude"
 	"github.com/ActiveMemory/ctx/internal/config/dir"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
@@ -110,17 +111,43 @@ func FindJSONLPath(sessionID string) (string, error) {
 		return "", globErr
 	}
 
-	if len(matches) == 0 {
-		return "", nil
+	if len(matches) > 0 {
+		// Cache the result for subsequent calls this session.
+		if writeErr := internalIo.SafeWriteFile(
+			cacheFile, []byte(matches[0]), fs.PermSecret,
+		); writeErr != nil {
+			ctxLog.Warn(warn.Write, cacheFile, writeErr)
+		}
+		return matches[0], nil
 	}
 
-	// Cache the result for subsequent calls this session.
-	if writeErr := internalIo.SafeWriteFile(
-		cacheFile, []byte(matches[0]), fs.PermSecret,
-	); writeErr != nil {
-		ctxLog.Warn(warn.Write, cacheFile, writeErr)
+	agyPath := AgyTranscriptPath()
+	if agyPath != "" {
+		if _, statErr := os.Stat(agyPath); statErr == nil {
+			if writeErr := internalIo.SafeWriteFile(
+				cacheFile, []byte(agyPath), fs.PermSecret,
+			); writeErr != nil {
+				ctxLog.Warn(warn.Write, cacheFile, writeErr)
+			}
+			return agyPath, nil
+		}
 	}
-	return matches[0], nil
+
+	agyDefault := filepath.Join(
+		home, agy.DirGemini, agy.DirAntigravityCLI,
+		agy.DirBrain, sessionID, agy.DirSystemGenerated,
+		agy.DirLogs, agy.FileTranscriptJSONL,
+	)
+	if _, statErr := os.Stat(agyDefault); statErr == nil {
+		if writeErr := internalIo.SafeWriteFile(
+			cacheFile, []byte(agyDefault), fs.PermSecret,
+		); writeErr != nil {
+			ctxLog.Warn(warn.Write, cacheFile, writeErr)
+		}
+		return agyDefault, nil
+	}
+
+	return "", nil
 }
 
 // ParseLastUsageAndModel reads the tail of a JSONL file and extracts the
@@ -173,10 +200,9 @@ func ParseLastUsageAndModel(path string) (entity.TokenInfo, error) {
 		}
 
 		// Quick check: skip lines that can't contain usage data
-		if !bytes.Contains(line, []byte(claude.FieldUsage)) {
-			continue
-		}
-		if !bytes.Contains(line, []byte(claude.FieldInputTokens)) {
+		hasUsage := bytes.Contains(line, []byte(claude.FieldUsage))
+		hasInputTokens := bytes.Contains(line, []byte(claude.FieldInputTokens))
+		if !hasInputTokens {
 			continue
 		}
 
@@ -185,26 +211,50 @@ func ParseLastUsageAndModel(path string) (entity.TokenInfo, error) {
 			continue
 		}
 
-		if msg.Message.Role != claude.RoleAssistant {
-			continue
+		if hasUsage && msg.Message.Role == claude.RoleAssistant {
+			u := msg.Message.Usage
+			total := u.InputTokens + u.CacheCreationInputTokens +
+				u.CacheReadInputTokens
+			if total > 0 {
+				return entity.TokenInfo{
+					Tokens: total,
+					Model:  msg.Message.Model,
+				}, nil
+			}
 		}
 
-		u := msg.Message.Usage
-		total := u.InputTokens + u.CacheCreationInputTokens + u.CacheReadInputTokens
-		if total > 0 {
-			return entity.TokenInfo{
-				Tokens: total,
-				Model:  msg.Message.Model,
-			}, nil
+		// Antigravity reports input_tokens and cache_read_tokens as
+		// separate buckets (its own usage totals add them), so the sum
+		// is the prompt size. The step's model is the one that ran; the
+		// hook's modelName can be a selection such as "auto".
+		if msg.Type == agy.StepTypePlannerResponse || msg.InputTokens > 0 {
+			total := msg.InputTokens + msg.CacheReadTokens
+			if total > 0 {
+				model := msg.Model
+				if model == "" {
+					model = AgyModelName()
+				}
+				return entity.TokenInfo{
+					Tokens: total,
+					Model:  model,
+				}, nil
+			}
 		}
+	}
+
+	if agyModel := AgyModelName(); agyModel != "" {
+		return entity.TokenInfo{
+			Model: agyModel,
+		}, nil
 	}
 
 	return entity.TokenInfo{}, nil
 }
 
-// ModelContextWindow returns the context window size for a known model ID.
-// Returns 0 if the model is not recognized, signaling callers to fall back
-// to other detection tiers.
+// ModelContextWindow returns the context window size for a known model:
+// Claude model IDs and Gemini models (Antigravity). Returns 0 if the
+// model is not recognized, signaling callers to fall back to other
+// detection tiers.
 //
 // Parameters:
 //   - model: Model ID string from the JSONL (e.g., "claude-opus-4-6-20260205")
@@ -216,11 +266,17 @@ func ModelContextWindow(model string) int {
 		return 0
 	}
 
+	lower := i18n.Fold(model)
+
+	// Gemini: Antigravity may report a display name instead of an ID,
+	// so the family is matched anywhere in the name.
+	if strings.Contains(lower, agy.ModelGemini) {
+		return agy.ContextWindowGemini
+	}
+
 	if !strings.HasPrefix(model, claude.ModelPrefix) {
 		return 0
 	}
-
-	lower := i18n.Fold(model)
 
 	// 1M models: explicit [1m] suffix OR families that are always 1M
 	// (Opus 4.6+, Sonnet 5+, and the Claude 5 Mythos-class:
@@ -243,6 +299,7 @@ func ModelContextWindow(model string) int {
 //
 //  1. JSONL model ID: actual model running the session (ground truth)
 //  2. Claude Code ~/.claude/settings.json: configured model selection
+//     (skipped in Antigravity mode: it describes Claude Code sessions)
 //  3. Explicit .ctxrc context_window: manual override / escape hatch
 //  4. rc.ContextWindow() default (200k)
 //
@@ -257,7 +314,7 @@ func EffectiveContextWindow(model string) int {
 		return w
 	}
 	// Tier 2: auto-detect from Claude Code settings.
-	if ClaudeSettingsHas1M() {
+	if !Agy() && ClaudeSettingsHas1M() {
 		return claude.ContextWindow1M
 	}
 	// Tier 3: explicit .ctxrc override (fallback for non-Claude tools).
@@ -266,6 +323,25 @@ func EffectiveContextWindow(model string) int {
 	}
 	// Tier 4: default.
 	return rc.ContextWindow()
+}
+
+// UsagePct returns how much of the context window the tokens fill, in
+// percent, clamped to 100 so a misdetected window never reports more
+// than a full window. Returns 0 when either count is unknown.
+//
+// Parameters:
+//   - tokens: Prompt size in tokens
+//   - window: Context window size in tokens
+//
+// Returns:
+//   - int: Usage percentage (0-100)
+func UsagePct(tokens, window int) int {
+	if tokens <= 0 || window <= 0 {
+		return 0
+	}
+	return min(
+		tokens*stats.PercentMultiplier/window, stats.PercentMultiplier,
+	)
 }
 
 // ClaudeSettingsHas1M reads ~/.claude/settings.json and returns true if the

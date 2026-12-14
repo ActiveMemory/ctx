@@ -12,6 +12,9 @@ package flag
 // prune, resource, stats) live in their own per-command files in
 // this package since those commands were promoted to top-level.
 const (
+	// DescKeySystemCaller is the description key for the hidden
+	// persistent --caller flag of ctx system.
+	DescKeySystemCaller = "system.caller"
 	// DescKeySystemCheckKnowledgeReport is the description key for the system
 	// check-knowledge --report flag.
 	DescKeySystemCheckKnowledgeReport = "system.checkknowledge.report"

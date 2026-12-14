@@ -138,6 +138,20 @@ setup hint print this; the docs repeat it.
    `rollout-*.jsonl`, matches sessions to the current project by
    `session_meta.cwd` / git origin, and imports them with
    `tool: codex`.
+2. `ctx system check-journal` (`UserPromptSubmit`, at most one nudge
+   a day) adds the `.jsonl` files under `CodexSessionDirs()` newer
+   than the newest journal entry to its unimported count, as it does
+   for Claude Code, Antigravity, Copilot Chat
+   (`CopilotSessionDirs()`) and Copilot CLI
+   (`CopilotCLISessionDirs()`) sessions. It stays silent only when
+   none of those session directories exists, so a Codex-only user
+   gets the reminder. `CopilotCLI.Matches` accepts any path under a
+   directory `CopilotCLISessionDirs()` lists (it used to require
+   `.copilot` in the path, which left out a `$COPILOT_HOME` without it
+   and the Windows `%LOCALAPPDATA%\GitHub Copilot CLI` directories),
+   so the import can clear every Copilot CLI session the count
+   reports. It compares path prefixes only and resolves each root's
+   symlinks once per scan.
 
 ### Edge Cases
 
@@ -146,6 +160,8 @@ setup hint print this; the docs repeat it.
 | `codex` binary absent | `ctx setup codex` still writes files (`--write`) and hints how to install Codex; no error |
 | `.codex/hooks.json` exists with foreign hooks | Merge: foreign matcher groups preserved byte-for-byte in meaning (re-serialized), ctx groups replaced/added; top-level `description` preserved |
 | `.codex/hooks.json` is not valid JSON | Refuse to touch it; warn with the path; continue with the other deploy steps |
+| `.codex/hooks.json` holds a literal JSON `null` | Merged like an empty object: the ctx groups are written |
+| Existing `.codex/hooks.json` or `.codex/config.toml` is updated | The file keeps its permission bits (`config.toml` can hold tokens; a `0600` file stays `0600`); a new file is created `0644` |
 | `.codex/config.toml` exists without `[mcp_servers.ctx]` | Append a newline-separated `[mcp_servers.ctx]` table at EOF (valid TOML regardless of prior content); never rewrite existing bytes |
 | `.codex/config.toml` has `[mcp_servers.ctx]` | Skip (no comparison of body — the user owns it) |
 | `.agents/skills/<name>/SKILL.md` exists, identical | Skip |
@@ -158,11 +174,11 @@ setup hint print this; the docs repeat it.
 | `~/.codex/sessions` absent | Parser contributes no sessions; no error |
 | Rollout file with `session_meta` but zero user messages | Session skipped (same rule as the Claude parser) |
 | Rollout with injected `<environment_context>` / `<user_instructions>` / `# AGENTS.md instructions for <path>` user items | Filtered out of the message list (not user prose). The AGENTS.md marker is anchored on the full `... instructions for ` form so a user prompt that merely opens with `# AGENTS.md instructions` survives |
-| Rollout line over 4 MB (parser buffer) | `ParseFile` errors and the file is skipped by the directory scan; 4 MB matches the schema checker's ceiling and exceeds Codex's observed line sizes |
+| Rollout line over 4 MB (parser buffer) | `ParseFile` errors and the directory scan skips the file with a stderr warning naming it; 4 MB matches the schema checker's ceiling and exceeds Codex's observed line sizes |
 | `[mcp_servers.ctx]` (or the plugin table header) appearing inside a TOML multi-line string | Accepted limitation of the never-parse-TOML design: detection is a trimmed-line scan, so such a file is treated as already configured (skip). Contrived input; recoverable by adding the table manually |
 | `.ctxrc` `tool: codex` + `ctx steering sync` (no `--tool`) | Info line: codex consumes steering via `ctx agent`; exit 0 (same for `claude`) |
 | `ctx steering sync --tool codex` (explicit) | Same polite skip, exit 0 |
-| SessionEnd import exceeds 3 s | Codex reports a hook failure; the import resumes on the next `UserPromptSubmit` `check-journal` nudge / next session end. Documented. |
+| SessionEnd import exceeds 3 s | Codex reports a hook failure; the next session end resumes the import, and the daily `UserPromptSubmit` `check-journal` nudge counts the rollouts not yet imported. Documented. |
 | Windows | No `commandWindows` override shipped (parity with the Claude manifest); hooks require a POSIX shell with `git` on PATH. Documented as a known limitation. |
 
 ### Validation Rules
@@ -184,6 +200,12 @@ setup hint print this; the docs repeat it.
   `internal/assets/claude/skills/` by `hack/sync-codex-skills.sh`
   (strip `allowed-tools:`; exclude the Claude-only list);
   `make check-codex-skills` fails when stale.
+- A generated `SKILL.md` over 22,000 bytes is split at the last `## `
+  heading outside a code fence that keeps it within that size; the
+  rest moves to `references/extended.md`, behind an
+  `## Extended Reference` pointer (today `ctx-architecture` and
+  `ctx-kb-ingest`). Antigravity reads the same `.agents/skills/` and
+  caps a skill body at 24,000 bytes.
 - Deploy targets are validated to stay inside the project root
   (`validate.ManagedTarget` in `internal/validate`).
 
@@ -241,6 +263,8 @@ Codex invokes them as `$ctx-remember` etc.; skill bodies that say
 | `internal/assets/commands/text/hooks.yaml`, `write.yaml`, `ui.yaml`, `commands.yaml` | text keys; supported-tools lists; `ctx setup --help` tool list |
 | `internal/journal/parser/codex.go`, `codex_types.go`, `codex_path.go`, tests, `testdata/codex/*.jsonl` | rollout parser |
 | `internal/journal/parser/parser.go`, `query.go` | register parser; scan `CodexSessionDirs()` |
+| `internal/cli/system/cmd/checkjournal/run.go` + tests | count sessions under `CodexSessionDirs()`, `CopilotSessionDirs()` and `CopilotCLISessionDirs()` |
+| `internal/journal/parser/copilot_cli.go`, `copilot_cli_root.go`, `copilot_cli_test.go` | `CopilotCLI.Matches` accepts every `CopilotCLISessionDirs()` root |
 | `internal/steering/sync.go` + `internal/cli/steering/cmd/synccmd/run.go` | polite skip for `claude`/`codex` |
 | `hack/sync-codex-skills.sh`, `Makefile` (`sync-codex-skills`, `check-codex-skills`, `codex-plugin-install`), `hack/build-all.sh`, `hack/release.sh` | generation + version sync |
 | `internal/assets/plugin_test.go`, `internal/assets/codex_test.go`, `internal/assets/read/skill/frontmatter_test.go`, `internal/compliance/hooks_wiring_test.go`, `internal/compliance/ctxctl_isolation_test.go` | guards |
@@ -287,7 +311,9 @@ func CodexSessionDirs() []string                // $CODEX_HOME/sessions or ~/.co
   states under a fake `CODEX_HOME`, parser on fixture rollouts
   (messages, tool calls, token totals, filtered injected items,
   zero-user-message skip), `CodexSessionDirs` with/without
-  `CODEX_HOME`.
+  `CODEX_HOME`, `check-journal` counting a new rollout (and a new
+  Copilot Chat or Copilot CLI session) with no other session source
+  present.
 - **Compliance**: Codex manifest wiring guard; no `check-audit`;
   plugin version sync; skill frontmatter; `check-codex-skills`.
 - **Live** (manual, recorded in the PR): `ctx setup codex --write` in

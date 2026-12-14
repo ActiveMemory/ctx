@@ -38,4 +38,12 @@
 // If the steering directory does not exist, the
 // function prints a message and returns nil without
 // error.
+//
+// # Binary
+//
+// [Binary] returns the ctx binary an MCP entry should
+// launch: the absolute path found on PATH, else the
+// running binary. OpenCode and Antigravity write it
+// into their global MCP configs, because a tool started
+// from a desktop launcher may not see the shell's PATH.
 package mcp

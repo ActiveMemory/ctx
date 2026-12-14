@@ -18,7 +18,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/message"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
 	corePC "github.com/ActiveMemory/ctx/internal/cli/system/core/postcommit"
-	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
+	"github.com/ActiveMemory/ctx/internal/config/agy"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/regex"
@@ -41,9 +41,17 @@ import (
 // Returns:
 //   - error: Always nil (hook errors are non-fatal)
 func Run(cmd *cobra.Command, stdin *os.File) error {
-	input, sessionID, _, _, ok := coreCheck.FullPreamble(stdin)
+	input, sessionID, _, _, ok := coreCheck.FullPreamble(cmd, stdin)
 	bailSilently := !ok
 	if bailSilently {
+		return nil
+	}
+	if input.ToolError != "" {
+		return nil
+	}
+	if input.ToolName != "" &&
+		input.ToolName != hook.ToolBash &&
+		input.ToolName != agy.ToolRunCommand {
 		return nil
 	}
 
@@ -69,10 +77,7 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 	if appendErr != nil {
 		return appendErr
 	}
-	writeSetup.Context(
-		cmd,
-		coreSession.FormatContext(hook.EventPostToolUse, msg),
-	)
+	writeSetup.Context(cmd, hook.EventPostToolUse, msg)
 
 	ref := notify.NewTemplateRef(hookName, variant, nil)
 	if relayErr := nudge.Relay(
@@ -86,12 +91,12 @@ func Run(cmd *cobra.Command, stdin *os.File) error {
 		return relayErr
 	}
 
-	driftResponse, driftErr := drift.CheckVersion(sessionID)
+	driftMsg, driftErr := drift.CheckVersion(sessionID)
 	if driftErr != nil {
 		return driftErr
 	}
-	if driftResponse != "" {
-		writeSetup.Context(cmd, driftResponse)
+	if driftMsg != "" {
+		writeSetup.Context(cmd, hook.EventPostToolUse, driftMsg)
 	}
 
 	if violations := corePC.ScoreCommitViolations(); violations != "" {

@@ -7,6 +7,8 @@
 package bootstrap
 
 import (
+	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -296,6 +298,38 @@ func TestInitGuard_AllowsHiddenCommand(t *testing.T) {
 
 	if execErr := cmd.Execute(); execErr != nil {
 		t.Fatalf("hidden command should succeed: %v", execErr)
+	}
+}
+
+// TestHiddenCommandErrorSkipsUsage keeps hook stdout machine-readable:
+// cobra prints the usage text on stdout, so a hidden (hook) command's
+// RunE error must not append it. A flag-parse error happens before
+// the init guard runs and keeps the usage.
+func TestHiddenCommandErrorSkipsUsage(t *testing.T) {
+	run := func(args ...string) string {
+		t.Helper()
+		cmd := RootCmd()
+		cmd.AddCommand(&cobra.Command{
+			Use:    "dummy",
+			Hidden: true,
+			RunE: func(*cobra.Command, []string) error {
+				return errors.New("hook failed")
+			},
+		})
+		var out bytes.Buffer
+		cmd.SetOut(&out)
+		cmd.SetErr(&out)
+		cmd.SetArgs(args)
+		if execErr := cmd.Execute(); execErr == nil {
+			t.Fatalf("%v: want an error", args)
+		}
+		return out.String()
+	}
+	if out := run("dummy"); strings.Contains(out, "Usage:") {
+		t.Errorf("RunE error printed the usage text:\n%s", out)
+	}
+	if out := run("dummy", "--nope"); !strings.Contains(out, "Usage:") {
+		t.Errorf("flag-parse error lost the usage text:\n%s", out)
 	}
 }
 

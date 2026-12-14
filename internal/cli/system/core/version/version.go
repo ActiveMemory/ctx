@@ -13,9 +13,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/spf13/cobra"
+
+	"github.com/ActiveMemory/ctx/internal/agy"
+	"github.com/ActiveMemory/ctx/internal/assets/read/claude"
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/message"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
+	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	cfgTime "github.com/ActiveMemory/ctx/internal/config/time"
@@ -23,6 +28,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/version"
 	"github.com/ActiveMemory/ctx/internal/notify"
 	"github.com/ActiveMemory/ctx/internal/rc"
+	writeSetup "github.com/ActiveMemory/ctx/internal/write/setup"
 )
 
 // ParseMajorMinor extracts major and minor version numbers from a semver
@@ -49,6 +55,89 @@ func ParseMajorMinor(ver string) (major, minor int, ok bool) {
 		return 0, 0, false
 	}
 	return m, n, true
+}
+
+// CheckMismatch compares the binary version with the plugin version
+// and prints a version mismatch nudge when their major.minor differ.
+//
+// The plugin version comes from the embedded plugin manifest; under
+// Antigravity, from the installed plugin copy that fired the hook.
+// Dev builds and unparsable versions are not compared. When the
+// embedded manifest cannot be read, a warning is printed instead.
+//
+// Parameters:
+//   - cmd: Cobra command for output; its root carries the binary
+//     version
+//   - sessionID: session identifier for the relay notification
+//
+// Returns:
+//   - error: relay failure after a mismatch nudge; nil otherwise
+func CheckMismatch(cmd *cobra.Command, sessionID string) error {
+	binaryVer := cmd.Root().Version
+
+	// Skip check for dev builds
+	if binaryVer == version.DevBuild {
+		return nil
+	}
+
+	variant := hook.VariantMismatch
+	fallbackKey := text.DescKeyCheckVersionFallback
+	var pluginVer string
+	if coreSession.Agy() {
+		// Antigravity runs an installed copy of the plugin: compare
+		// against that copy, not the embedded manifest.
+		pluginVer = agy.InstalledPluginVersion()
+		variant = hook.VariantAgyMismatch
+		fallbackKey = text.DescKeyCheckVersionAgyFallback
+	} else {
+		var pluginErr error
+		pluginVer, pluginErr = claude.PluginVersion()
+		if pluginErr != nil {
+			msg := fmt.Sprintf(
+				desc.Text(text.DescKeyCheckVersionPluginReadError), pluginErr,
+			)
+			writeSetup.Nudge(cmd, msg)
+			return nil
+		}
+	}
+
+	bMajor, bMinor, bOK := ParseMajorMinor(binaryVer)
+	pMajor, pMinor, pOK := ParseMajorMinor(pluginVer)
+
+	if !bOK || !pOK {
+		return nil
+	}
+
+	if bMajor == pMajor && bMinor == pMinor {
+		return nil
+	}
+
+	// Version mismatch - emit warning
+	fallback := fmt.Sprintf(desc.Text(fallbackKey), binaryVer, pluginVer)
+	content := message.Load(hook.CheckVersion, variant,
+		map[string]any{
+			version.VarBinary: binaryVer,
+			version.VarPlugin: pluginVer,
+		}, fallback)
+	if content == "" {
+		return nil
+	}
+
+	boxTitle := desc.Text(text.DescKeyCheckVersionBoxTitle)
+	relayPrefix := desc.Text(text.DescKeyCheckVersionRelayPrefix)
+
+	writeSetup.Nudge(cmd, message.NudgeBox(relayPrefix, boxTitle, content))
+
+	ref := notify.NewTemplateRef(hook.CheckVersion, variant,
+		map[string]any{
+			version.VarBinary: binaryVer,
+			version.VarPlugin: pluginVer,
+		})
+	versionMsg := fmt.Sprintf(desc.Text(text.DescKeyRelayPrefixFormat),
+		hook.CheckVersion, fmt.Sprintf(
+			desc.Text(text.DescKeyCheckVersionMismatchRelayFormat),
+			binaryVer, pluginVer))
+	return nudge.EmitAndRelay(versionMsg, sessionID, ref)
 }
 
 // CheckKeyAge builds a nudge when the encryption key is older than the

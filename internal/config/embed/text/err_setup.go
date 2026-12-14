@@ -24,4 +24,13 @@ const (
 	// DescKeyErrSetupOpenCodeMajor is the text key for an unsupported
 	// OpenCode major-version override.
 	DescKeyErrSetupOpenCodeMajor = "err.setup.opencode-major"
+	// DescKeyErrSetupPluginFlag is the text key for --plugin used
+	// with a tool other than agy.
+	DescKeyErrSetupPluginFlag = "err.setup.plugin-flag"
+	// DescKeyErrSetupPluginDir is the text key for a plugin
+	// directory that is a link or not a plain directory.
+	DescKeyErrSetupPluginDir = "err.setup.plugin-dir"
+	// DescKeyErrSetupPluginPrune is the text key for a failure to
+	// remove a stale plugin file or directory.
+	DescKeyErrSetupPluginPrune = "err.setup.plugin-prune"
 )

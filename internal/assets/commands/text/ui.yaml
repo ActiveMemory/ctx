@@ -189,7 +189,7 @@ drift.stale-header:
 drift.check-template-header:
   short: All context file headers match templates
 drift.invalid-tool:
-  short: 'unsupported tool identifier %q (supported: claude, cursor, cline, kiro, codex)'
+  short: 'unsupported tool identifier %q (supported: claude, cursor, cline, kiro, codex, agy)'
 drift.hook-no-exec:
   short: 'hook script missing executable permission bit'
 drift.stale-sync-file:

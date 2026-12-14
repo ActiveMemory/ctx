@@ -48,7 +48,7 @@ import (
 //   - error: nil on intentional silence; propagated from the
 //     nudge emit on a real relay-log or webhook failure
 func Run(cmd *cobra.Command, stdin *os.File, s Strings) error {
-	input, _, paused := coreCheck.Preamble(stdin)
+	input, _, paused := coreCheck.Preamble(cmd, stdin)
 
 	coreProv.Emit(cmd, input.SessionID)
 

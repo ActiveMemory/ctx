@@ -41,6 +41,16 @@
 // The command is a no-op when the context directory
 // is not initialized.
 //
+// # Antigravity
+//
+// With --caller agy the command records nothing and
+// prints nothing. Antigravity has no session-end event
+// and runs "--type end" on Stop, once per turn, so
+// the command starts a detached
+// "ctx journal import --all --yes" in the workspace
+// instead (core/journal.StartImport), and a failed
+// start is only a stderr warning.
+//
 // # Output
 //
 // Prints a one-line confirmation of the recorded
@@ -50,5 +60,6 @@
 //
 // Event logging uses log/event. Notifications use
 // the notify package. Output formatting uses
-// write/session.
+// write/session. The detached import uses
+// core/journal.
 package sessionevent

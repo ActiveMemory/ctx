@@ -35,6 +35,7 @@ var supportedTools = []string{
 	cfgHook.ToolCline,
 	cfgHook.ToolKiro,
 	cfgHook.ToolCodex,
+	cfgHook.ToolAgy,
 }
 
 // checkSteeringTools validates that all steering files reference only

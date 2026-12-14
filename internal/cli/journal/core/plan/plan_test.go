@@ -8,6 +8,7 @@ package plan
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -296,5 +297,43 @@ func TestImport_UnreadableSourceDegradesToSkip(t *testing.T) {
 	got := planOnce(s, dir, st)
 	if got.Action != entity.ActionSkip {
 		t.Errorf("Action = %v, want ActionSkip (unreadable source)", got.Action)
+	}
+}
+
+// TestImport_ShrinkIsRewrite: the same transcript got smaller, so the
+// re-render drops content the entry holds. It is a rewrite, counted as
+// RegenCount (the interactive sweep confirms), never as growth.
+func TestImport_ShrinkIsRewrite(t *testing.T) {
+	dir := t.TempDir()
+	src := filepath.Join(dir, "sess-s.jsonl")
+	mtime, size := writeSource(t, src, "line one\n")
+	s := buildSession(t, "sess-s", src)
+
+	st := &state.State{
+		Version:  state.CurrentVersion,
+		Entries:  map[string]state.File{},
+		Sessions: map[string]state.Source{},
+	}
+	fa := planOnce(s, dir, st)
+
+	body := "the rendered body"
+	if err := os.WriteFile(fa.Path, []byte(body), fs.PermFile); err != nil {
+		t.Fatal(err)
+	}
+	st.Entries[fa.Filename] = state.File{
+		Exported: "2026-01-15", RenderHash: state.HashRender(body),
+	}
+	st.Sessions["sess-s"] = state.Source{
+		SourceFile: src, SourceMtime: mtime - 100, SourceSize: size + 5,
+	}
+
+	p := Import(
+		[]*entity.Session{s}, dir, emptyIndex(), st, keepOpts(), false,
+	)
+	if p.Actions[0].Action != entity.ActionRegenerate ||
+		p.RegenCount != 1 || p.GrownCount != 0 {
+		t.Errorf("shrink: Action=%v RegenCount=%d GrownCount=%d, "+
+			"want ActionRegenerate, 1, 0",
+			p.Actions[0].Action, p.RegenCount, p.GrownCount)
 	}
 }

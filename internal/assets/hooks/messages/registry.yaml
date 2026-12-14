@@ -120,6 +120,12 @@
   vars: [AlertMessages]
 
 - hook: check-version
+  variant: agy-mismatch
+  category: ctx-specific
+  description: Binary/Antigravity plugin version mismatch
+  vars: [BinaryVersion, PluginVersion]
+
+- hook: check-version
   variant: key-rotation
   category: ctx-specific
   description: Encryption key rotation nudge

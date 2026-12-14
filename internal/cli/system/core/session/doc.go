@@ -20,20 +20,18 @@
 //
 //   - **[ReadInput]**: decodes the JSON envelope Claude
 //     Code writes to a hook's stdin. Returns a typed
-//     [HookInput] regardless of which event fired.
-//   - **[ReadID]**: convenience; pulls just the
-//     session ID from the envelope.
+//     [HookInput] regardless of which event fired. The
+//     hook's --caller value selects the Antigravity
+//     mapping ([AgyCaller]); the session ID of every host
+//     is sanitized for use in state file names.
 //   - **[ResolveID]**: resolves the session ID from the
 //     stdin envelope, falling back to the host session
-//     environment variable.
-//   - **[FormatContext](payload)**: formats a JSON
-//     payload as the canonical "context block" that
-//     hooks emit on stdout to inject content into the
-//     agent's next prompt.
-//   - **[LatestPct](contextDir)**: returns the most
-//     recent context-window-usage percentage written by
-//     the agent CLI. Used by the size-checkpoint hook
-//     to decide whether to nudge.
+//     environment variables (OpenCode 2, Antigravity).
+//   - **[LatestPct](sessionID)**: returns the most
+//     recent context-window-usage percentage that
+//     check-context-size recorded, and whether it is
+//     known. Used by check-persistence to decide
+//     whether to nudge.
 //   - **[WriteStats](sessionID, stats)**: atomically
 //     updates the per-session stats file. Each `check_*`
 //     hook owns a slice of the stats struct.

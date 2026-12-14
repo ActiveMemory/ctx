@@ -21,9 +21,11 @@ import (
 // for session files, applying an optional filter.
 //
 // It checks ~/.claude/projects/ (Claude Code default), the Copilot and
-// Codex session directories, and any additional directories provided.
+// Codex session directories, the canonical Antigravity transcripts
+// [AgyTranscripts] lists, and any additional directories provided.
 // Results are deduplicated by session ID and sorted by start time
-// (newest first).
+// (newest first). A directory or file that cannot be read or parsed
+// is skipped with a stderr warning naming it.
 //
 // Parameters:
 //   - filter: Optional function to filter sessions (nil includes all)
@@ -31,7 +33,7 @@ import (
 //
 // Returns:
 //   - []*entity.Session: Deduplicated, filtered sessions sorted by start time
-//   - error: Currently always nil (errors are silently ignored)
+//   - error: Currently always nil (errors are logged as warnings)
 func findSessionsWithFilter(
 	filter func(*entity.Session) bool, additionalDirs ...string,
 ) ([]*entity.Session, error) {
@@ -49,9 +51,12 @@ func findSessionsWithFilter(
 		}
 		if info, statErr := os.Stat(resolved); statErr == nil && info.IsDir() {
 			scannedDirs[resolved] = true
-			sessions, scanErr := ScanDirectory(resolved)
+			sessions, parseErrs, scanErr := ScanDirectoryWithErrors(resolved)
 			if scanErr != nil {
 				logWarn.Warn(cfgWarn.JournalScanDir, resolved, scanErr)
+			}
+			for _, parseErr := range parseErrs {
+				logWarn.Warn(cfgWarn.JournalScanDirFile, parseErr)
 			}
 			allSessions = append(allSessions, sessions...)
 		}
@@ -76,6 +81,19 @@ func findSessionsWithFilter(
 	// Check Codex rollout directory (~/.codex/sessions or $CODEX_HOME)
 	for _, sessionDir := range CodexSessionDirs() {
 		scanOnce(sessionDir)
+	}
+
+	// Parse Antigravity's canonical transcripts ($AGY_HOME or ~/.gemini).
+	// The brain tree also holds Markdown artifacts and transcript
+	// copies, so it is not walked with every parser.
+	agyParser := NewAgy()
+	for _, path := range AgyTranscripts() {
+		sessions, parseErr := parseStamped(agyParser, path)
+		if parseErr != nil {
+			logWarn.Warn(cfgWarn.JournalScanFile, path, parseErr)
+			continue
+		}
+		allSessions = append(allSessions, sessions...)
 	}
 
 	// Check .context/sessions/ in the current working directory

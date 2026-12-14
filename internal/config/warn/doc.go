@@ -38,6 +38,8 @@
 //     with a "using defaults" note.
 //   - [CloseResponse]: HTTP response body close.
 //   - [CopilotClose]: Copilot CLI file close.
+//   - [AgyAnchor]: Antigravity hook that cannot move
+//     into a workspace directory.
 //
 // # Context Identifiers
 //

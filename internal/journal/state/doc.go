@@ -60,5 +60,9 @@
 //
 // File reads are scoped per call. Writes from the
 // importer use the atomic-rename pattern so a partial
-// write never produces a malformed JSON file.
+// write never produces a malformed JSON file. The
+// importer holds the .import.lock file in the journal
+// directory from [Load] to [State.Save], so a second
+// import cannot save state it loaded before the first
+// one saved.
 package state

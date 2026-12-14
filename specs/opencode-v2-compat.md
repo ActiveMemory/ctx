@@ -132,11 +132,11 @@ skill, get no envelope and used to file their marker under
 "unknown", which the plugin's hooks (now on the real id) would never
 find; interactive session-id resolution (`session.ResolveID`)
 therefore falls back to `OPENCODE_SESSION_ID`, which OpenCode 2
-exports to the shell commands it runs (`session.ReadID` stays
-stdin-only for hook-envelope callers such as the unknown-subcommand
-relay). And `ctx prune` recognized session-scoped state files by
-UUID only; it now also recognizes OpenCode 2's `ses_` ids, so those
-files are pruned alongside UUID-named ones instead of accumulating.
+exports to the shell commands it runs (hook-envelope callers such
+as the unknown-subcommand relay read only stdin). And `ctx prune`
+recognized session-scoped state files by UUID only; it now also
+recognizes OpenCode 2's `ses_` ids, so those files are pruned
+alongside UUID-named ones instead of accumulating.
 
 The plugin runs ctx with `windowsHide`, because OpenCode 2's
 background service has no console and each call would otherwise open

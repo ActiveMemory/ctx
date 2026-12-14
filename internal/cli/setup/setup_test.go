@@ -13,7 +13,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ActiveMemory/ctx/internal/agy"
+	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	coreCopilot "github.com/ActiveMemory/ctx/internal/cli/setup/core/copilot"
+	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
+	cfgAsset "github.com/ActiveMemory/ctx/internal/config/asset"
+	"github.com/ActiveMemory/ctx/internal/config/embed/text"
+	cfgSetup "github.com/ActiveMemory/ctx/internal/config/setup"
 	"github.com/spf13/cobra"
 )
 
@@ -67,6 +73,69 @@ func TestSetupCopilotPrintNamesAgentsMd(t *testing.T) {
 	want := "ctx setup agents --write"
 	if !strings.Contains(out.String(), want) {
 		t.Errorf("print mode lacks %q:\n%s", want, out.String())
+	}
+}
+
+// TestSetupCommandPluginFlag checks that --plugin is refused for
+// every tool but agy, and that agy --plugin without --write only
+// previews.
+func TestSetupCommandPluginFlag(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv(cfgAgy.EnvHome, t.TempDir())
+	t.Setenv(cfgAgy.EnvConfigDir, "")
+
+	codex := Cmd()
+	codex.SetOut(new(bytes.Buffer))
+	codex.SetArgs([]string{"codex", "--plugin", "--write"})
+	if err := codex.Execute(); err == nil {
+		t.Error("setup codex --plugin should fail")
+	}
+	if _, err := os.Stat(".codex"); !os.IsNotExist(err) {
+		t.Errorf("setup codex --plugin wrote .codex (stat err %v)", err)
+	}
+
+	preview := Cmd()
+	preview.SetOut(new(bytes.Buffer))
+	preview.SetArgs([]string{"agy", "--plugin"})
+	if err := preview.Execute(); err != nil {
+		t.Fatalf("setup agy --plugin: %v", err)
+	}
+	plugins := filepath.Join(agy.ConfigDir(), cfgAgy.DirPlugins)
+	if _, err := os.Stat(plugins); !os.IsNotExist(err) {
+		t.Errorf("preview created %s (stat err %v)", plugins, err)
+	}
+}
+
+// TestSetupAgyStatusReportsBothRoutes checks that `ctx setup agy`
+// warns when the enabled plugin and the project-local hooks would
+// both run every ctx hook.
+func TestSetupAgyStatusReportsBothRoutes(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cfgDir := t.TempDir()
+	t.Setenv(cfgAgy.EnvConfigDir, cfgDir)
+	for path, body := range map[string]string{
+		filepath.Join(cfgDir, cfgAgy.DirPlugins, cfgAgy.PluginName,
+			cfgAsset.FilePluginJSON): `{"name":"ctx"}`,
+		cfgSetup.HooksPathAgy: `{"ctx":{}}`,
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	status := Cmd()
+	out := new(bytes.Buffer)
+	status.SetOut(out)
+	status.SetArgs([]string{"agy"})
+	if err := status.Execute(); err != nil {
+		t.Fatalf("setup agy: %v", err)
+	}
+	want := desc.Text(text.DescKeyWriteHookAgyProjectAlso)
+	if !strings.Contains(out.String(), want) {
+		t.Errorf("setup agy output lacks the double-route warning:\n%s", out)
 	}
 }
 

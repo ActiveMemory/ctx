@@ -28,6 +28,12 @@
 //     outputs), `event_msg` lines (token counts, UI mirrors), and
 //     `turn_context` lines (model). Codex-injected developer and
 //     `<environment_context>`-style user items are filtered out.
+//   - **Antigravity** writes session transcripts under
+//     `~/.gemini/antigravity-cli/brain/<id>/`
+//     `.system_generated/logs/transcript.jsonl`
+//     (overridable via `$AGY_HOME`) with workspace mapping resolved
+//     from `history.jsonl`. `<USER_REQUEST>` blocks are extracted and
+//     system notification messages are skipped.
 //   - **MarkdownSession** is the round-trip format ctx itself
 //     produces when an enriched journal entry is *re-imported*; it
 //     parses the YAML frontmatter + body that
@@ -40,21 +46,19 @@
 //
 // # Public Surface
 //
-// Three entry points cover the common use cases:
+// Two entry points cover the common use cases:
 //
 //   - [ParseFile](path):                parse one file; returns all
 //     sessions it contains (a JSONL file may interleave many).
-//   - [ScanDirectory](dir):             recursively walk a tree,
+//   - [ScanDirectoryWithErrors](dir):   recursively walk a tree,
 //     parse every parseable file, return sessions sorted
-//     newest-first; per-file errors are swallowed so one bad file
-//     does not abort the scan.
-//   - [ScanDirectoryWithErrors](dir):   same walk, but also
-//     returns a slice of (path, err) pairs for every parse failure
-//     so callers can surface them to the user.
+//     newest-first, plus one error per file that failed to parse
+//     (each names its file), so one bad file does not abort the
+//     scan and callers can surface it to the user.
 //
 // Tool-specific constructors ([NewClaudeCode], [NewCopilot],
-// [NewCopilotCLI], [NewCodex], [NewMarkdownSession]) are exported for callers
-// that need to operate on a known format directly (tests, format
+// [NewCopilotCLI], [NewCodex], [NewAgy], [NewMarkdownSession]) are exported
+// for callers that need to operate on a known format directly (tests, format
 // converters, the schema validator).
 //
 // # Dispatch Mechanism
@@ -66,16 +70,20 @@
 // parser whether it `Matches(path)`. Implementations may check
 // extension, directory shape, or peek at the first line; order in
 // the slice matters when a file could plausibly match more than one
-// (in practice, the five formats are disjoint: Codex rollouts are
+// (in practice, the formats are disjoint: Codex rollouts are
 // claimed by the `rollout-` basename prefix or a leading
-// `session_meta` line, which no other format produces).
+// `session_meta` line, and Antigravity transcripts are claimed by
+// their canonical brain/<id>/.system_generated/logs/transcript.jsonl
+// path and their step types/sources).
 //
 // **Adding a new tool**: implement the four interface methods on a
 // new type, then append a constructor call to `registeredParsers`
 // in `parser.go`. If the tool keeps sessions in its own home tree,
 // also add a `<Tool>SessionDirs()` helper and scan it in
 // `findSessionsWithFilter` (query.go), as [CodexSessionDirs] and
-// [CopilotCLISessionDirs] do.
+// [CopilotCLISessionDirs] do. A home tree that holds other files
+// lists its transcripts instead, as [AgyTranscripts] does for
+// Antigravity's brain/ tree, so no other parser sees them.
 //
 // # Output Shape
 //
@@ -88,7 +96,7 @@
 //   - rollups: TurnCount, FirstUserMsg (preview, truncated at
 //     [config/session.PreviewMaxLen])
 //
-// [ScanDirectory] sorts the aggregated slice by `StartTime`
+// [ScanDirectoryWithErrors] sorts the aggregated slice by `StartTime`
 // descending so the most recent session lands at index 0, the
 // invariant the journal CLI and site generator both rely on.
 //
@@ -101,16 +109,19 @@
 //     the file. Callers should treat this as "skip", not "fail";
 //     the directory may legitimately contain unrelated files.
 //   - **Per-file parse errors**: malformed JSON, truncated stream,
-//     unexpected schema. [ScanDirectory] swallows these silently;
-//     [ScanDirectoryWithErrors] surfaces them paired with the path
-//     for the caller to log.
+//     unexpected schema, a line past the scanner limit.
+//     [ScanDirectoryWithErrors] returns these, each naming its
+//     file, and `findSessionsWithFilter` logs each to stderr. A
+//     failed `Matches` peek is not an error: every file is probed
+//     by every parser.
 //   - **Filesystem errors**: walk-time IO errors (permission,
-//     device) are returned directly from the Scan functions and
-//     terminate the walk.
+//     device) are returned directly from [ScanDirectoryWithErrors]
+//     and terminate the walk.
 //
 // # Concurrency
 //
 // Parsers are stateless; the `registeredParsers` slice is read-only
 // after package init. A single parser instance is reused across all
-// calls. Concurrent [ParseFile] / [ScanDirectory] calls are safe.
+// calls. Concurrent [ParseFile] / [ScanDirectoryWithErrors] calls
+// are safe.
 package parser

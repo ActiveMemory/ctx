@@ -62,10 +62,12 @@
 // # Encryption Key
 //
 // The encryption key is shared by both `ctx pad` and
-// `ctx hook notify`. Rotating it (every
-// `key_rotation_days`, default 90) requires re-running
-// `ctx pad init` *and* `ctx hook notify setup`. The
-// rotation nudge fires from
+// `ctx hook notify`. Rotating it is manual (see the Key
+// Rotation section of docs/recipes/webhook-notifications.md):
+// each project's scratchpad is re-encrypted with
+// `ctx pad merge --key <old key>` and the webhook URL with
+// `ctx hook notify setup`. The rotation nudge (every
+// `key_rotation_days`, default 90) fires from
 // `internal/cli/system/cmd/checkversion`.
 //
 // # Concurrency

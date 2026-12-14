@@ -23,11 +23,18 @@ const (
 	// Rename is the format for file rename failures.
 	Rename = "rename %s: %v"
 
+	// Read is the format for file read failures.
+	Read = "read %s: %v"
+
 	// Walk is the format for directory walk failures.
 	Walk = "walk %s: %v"
 
 	// Getwd is the format for working directory resolution failures.
 	Getwd = "getwd: %v"
+
+	// AgyAnchor is the format for an Antigravity hook that cannot
+	// move into a workspace directory named on stdin.
+	AgyAnchor = "agy: cannot anchor to %s: %v"
 
 	// Marshal is the format for JSON marshal failures. Takes (error).
 	Marshal = "marshal: %v"
@@ -40,6 +47,14 @@ const (
 
 	// ParseConfig is the format for config file parse failures.
 	ParseConfig = "warning: failed to parse %s: %v (using defaults)"
+
+	// AgyPluginState is the format for an Antigravity plugin.json or
+	// config.json that cannot be read or parsed. Takes (path, error).
+	// The ctx plugin's enabled state is then unknown, so detection
+	// fails closed and `ctx setup agy --write` deploys the
+	// project-local hooks.
+	AgyPluginState = "warning: failed to load %s: %v " +
+		"(treating the ctx Antigravity plugin as not enabled)"
 
 	// CopilotClose is the format for Copilot CLI file close failures.
 	CopilotClose = "copilot-cli: close %s: %v"
@@ -101,6 +116,23 @@ const (
 	// directory scan during journal querying. One unreadable dir
 	// should not silently drop its sessions from the result.
 	JournalScanDir = "scan journal dir %s: %v"
+
+	// JournalScanFile is the stderr format for a journal file read
+	// that stopped early: an I/O error or a line past the scanner
+	// limit. Takes (path, error). Without it the file's sessions,
+	// or the workspace they map to, drop out unseen.
+	JournalScanFile = "scan journal file %s: %v"
+
+	// JournalScanDirFile is the stderr format for a session file that
+	// a parser claimed but could not parse during a journal directory
+	// scan. Takes the error, which already names the file, so the
+	// line reads like [JournalScanFile].
+	JournalScanDirFile = "scan journal file %v"
+
+	// JournalImportStart is the stderr format for a detached journal
+	// import that could not be started from the Antigravity Stop
+	// hook. The hook still succeeds; the next import catches up.
+	JournalImportStart = "start journal import: %v"
 
 	// DriftReload is the stderr format for a failed context reload
 	// during the drift post-fix re-check. On failure the prior

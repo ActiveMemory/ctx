@@ -215,6 +215,7 @@ them, but `edit` will warn you first.
 | block-non-path-ctx       | go-run               | Block go run invocation        |
 | check-reminders          | reminders            | Pending reminders relay        |
 | check-resources          | alert                | Resource pressure alert        |
+| check-version            | agy-mismatch         | Antigravity plugin mismatch    |
 | check-version            | key-rotation         | Key rotation nudge             |
 | check-version            | mismatch             | Version mismatch               |
 
@@ -237,6 +238,7 @@ them, but `edit` will warn you first.
 | check-persistence        | nudge                  | `{{.PromptsSinceNudge}}`                       |
 | check-reminders          | reminders              | `{{.ReminderList}}`                            |
 | check-resources          | alert                  | `{{.AlertMessages}}`                           |
+| check-version            | agy-mismatch           | `{{.BinaryVersion}}`, `{{.PluginVersion}}`     |
 | check-version            | key-rotation           | `{{.KeyAgeDays}}`                              |
 | check-version            | mismatch               | `{{.BinaryVersion}}`, `{{.PluginVersion}}`     |
 | post-commit              | nudge                  | *(none)*                                       |

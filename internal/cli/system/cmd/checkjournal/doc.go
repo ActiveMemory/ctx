@@ -13,11 +13,15 @@
 //
 // The hook checks two sources of journal backlog:
 //
-//  1. **Unimported sessions**: counts Claude Code
-//     session files (.jsonl) in the projects directory
-//     that are newer than the most recent journal entry,
+//  1. **Unimported sessions**: counts the session files
+//     (.jsonl) of Claude Code (the projects directory),
+//     Codex, Copilot Chat and Copilot CLI (the parser's
+//     *SessionDirs helpers) and the Antigravity
+//     conversations whose canonical transcript.jsonl is
+//     newer than the most recent journal entry,
 //     indicating sessions that have not been imported
-//     into the journal yet.
+//     into the journal yet. The hook stays silent when
+//     no session source directory exists.
 //  2. **Unenriched entries**: counts journal entries
 //     (.md) that lack frontmatter enrichment (tags,
 //     summary, metadata).

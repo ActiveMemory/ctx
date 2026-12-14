@@ -7,18 +7,26 @@
 package setup
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/spf13/cobra"
 
+	"github.com/ActiveMemory/ctx/internal/agy"
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
+	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
+	"github.com/ActiveMemory/ctx/internal/config/hook"
+	"github.com/ActiveMemory/ctx/internal/config/warn"
+	"github.com/ActiveMemory/ctx/internal/entity"
+	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
 )
 
 // Nudge prints a pre-built nudge box to stdout.
 //
 // Used by system hooks to emit nudge messages through the write layer
-// rather than calling cmd.Println directly.
+// rather than calling cmd.Println directly. In Antigravity mode the
+// box is recorded for [AgyRespond].
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
@@ -27,11 +35,16 @@ func Nudge(cmd *cobra.Command, nudgeBox string) {
 	if cmd == nil {
 		return
 	}
+	if agy.Active() {
+		agy.AddStep(nudgeBox)
+		return
+	}
 	cmd.Println(nudgeBox)
 }
 
 // NudgeBlock prints a nudge box followed by an empty line.
-// Empty box or nil cmd is a no-op.
+// Empty box or nil cmd is a no-op. In Antigravity mode the box is
+// recorded for [AgyRespond].
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
@@ -40,32 +53,132 @@ func NudgeBlock(cmd *cobra.Command, nudgeBox string) {
 	if cmd == nil || nudgeBox == "" {
 		return
 	}
+	if agy.Active() {
+		agy.AddStep(nudgeBox)
+		return
+	}
 	cmd.Println(nudgeBox)
 	cmd.Println()
 }
 
-// Context prints a JSON hook response line. Nil cmd is a no-op.
+// Context delivers a message the agent must process. Nil cmd is a
+// no-op.
+//
+// Claude Code and Codex get one JSON hook response line carrying
+// msg as additionalContext (plain text would be ignored). In
+// Antigravity mode msg is recorded for [AgyRespond].
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-//   - response: JSON-encoded hook response.
-func Context(cmd *cobra.Command, response string) {
+//   - event: Claude hook event name, such as hook.EventPostToolUse
+//   - msg: message text
+func Context(cmd *cobra.Command, event, msg string) {
 	if cmd == nil {
 		return
 	}
-	cmd.Println(response)
+	if agy.Active() {
+		agy.AddStep(msg)
+		return
+	}
+	data, marshalErr := json.Marshal(response{
+		Output: &responseOutput{HookEventName: event, AdditionalContext: msg},
+	})
+	if marshalErr != nil {
+		logWarn.Warn(warn.Marshal, marshalErr)
+		return
+	}
+	cmd.Println(string(data))
 }
 
-// BlockResponse prints a JSON block response line. Nil cmd is a no-op.
+// Block blocks the tool call the hook checks. Nil cmd is a no-op.
+//
+// Claude Code gets a block response line at once. In Antigravity
+// mode the deny is recorded for [AgyRespond].
 //
 // Parameters:
 //   - cmd: Cobra command for output. Nil is a no-op.
-//   - response: JSON-encoded block response.
-func BlockResponse(cmd *cobra.Command, response string) {
+//   - reason: explanation shown to the agent
+func Block(cmd *cobra.Command, reason string) {
 	if cmd == nil {
 		return
 	}
-	cmd.Println(response)
+	if agy.Active() {
+		agy.Deny(reason)
+		return
+	}
+	data, marshalErr := json.Marshal(entity.BlockResponse{
+		Decision: hook.DecisionBlock, Reason: reason,
+	})
+	if marshalErr != nil {
+		logWarn.Warn(warn.Marshal, marshalErr)
+		return
+	}
+	cmd.Println(string(data))
+}
+
+// Deny denies the tool call of a GitHub Copilot CLI tool event. Nil
+// cmd is a no-op.
+//
+// Copilot CLI's preToolUse reads permissionDecision and not the keys
+// of a block response, so it gets an [entity.PermissionResponse]
+// line. In Antigravity mode the deny is recorded for [AgyRespond],
+// as in [Block].
+//
+// Parameters:
+//   - cmd: Cobra command for output. Nil is a no-op.
+//   - reason: explanation shown to the agent
+func Deny(cmd *cobra.Command, reason string) {
+	if cmd == nil {
+		return
+	}
+	if agy.Active() {
+		agy.Deny(reason)
+		return
+	}
+	data, marshalErr := json.Marshal(entity.PermissionResponse{
+		Decision: hook.DecisionDeny, Reason: reason,
+	})
+	if marshalErr != nil {
+		logWarn.Warn(warn.Marshal, marshalErr)
+		return
+	}
+	cmd.Println(string(data))
+}
+
+// AgyRespond writes the one Antigravity response of a hook run, when
+// the `ctx system` command returns (error paths included). Outside
+// Antigravity mode it does nothing.
+//
+// A recorded deny is written as a decision, also after a failed run,
+// so a blocked call never fails open. Otherwise the recorded steps
+// become injectSteps when the run succeeded and the payload's event
+// accepts them ([cfgAgy.InjectEvents]). Stdout stays empty in every
+// other case: Antigravity reads that as no opinion, whereas `{}`
+// would deny a PreToolUse call.
+//
+// Parameters:
+//   - cmd: Cobra command for output. Nil is a no-op.
+//   - runErr: error the hook run returned, or nil
+//
+// Returns:
+//   - []string: recorded steps that were not written, for the caller
+//     to queue for the next inject event; nil when there are none
+func AgyRespond(cmd *cobra.Command, runErr error) []string {
+	if cmd == nil || !agy.Active() {
+		return nil
+	}
+	steps := agy.DrainSteps()
+	if deny := agy.DenyReason(); deny != "" {
+		cmd.Println(agy.FormatDecision(cfgAgy.DecisionDeny, deny))
+		return steps
+	}
+	if runErr != nil || !cfgAgy.InjectEvents[agy.Event()] {
+		return steps
+	}
+	if len(steps) > 0 {
+		cmd.Println(agy.FormatInjectSteps(steps))
+	}
+	return nil
 }
 
 // InfoTool prints a tool integration section to stdout.
@@ -258,6 +371,142 @@ func InfoOpenCodeProbeFailed(cmd *cobra.Command, cause error) {
 //   - cmd: Cobra command for output
 func InfoOpenCodeDuplicateRemoved(cmd *cobra.Command) {
 	cmd.Println(desc.Text(text.DescKeyWriteHookOpenCodeMCPDuplicate))
+}
+
+// InfoAgyCreated reports that an Antigravity integration file was created.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - targetFile: Path to the created file
+func InfoAgyCreated(cmd *cobra.Command, targetFile string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookAgyCreated),
+		targetFile))
+}
+
+// InfoAgyMerged reports that ctx content was merged into an
+// existing Antigravity integration file.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - targetFile: Path to the merged file
+func InfoAgyMerged(cmd *cobra.Command, targetFile string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookAgyMerged),
+		targetFile))
+}
+
+// InfoAgySkipped reports that an Antigravity integration file was
+// skipped because it is already up to date.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - targetFile: Path to the existing file
+func InfoAgySkipped(cmd *cobra.Command, targetFile string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookAgySkipped),
+		targetFile))
+}
+
+// InfoAgyRejected reports that a foreign (not ctx-managed) file
+// occupies an Antigravity integration path and was left untouched.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - targetFile: Path to the foreign file
+func InfoAgyRejected(cmd *cobra.Command, targetFile string) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookAgyRejected),
+		targetFile))
+}
+
+// InfoAgyPluginActive reports that the ctx Antigravity plugin is
+// enabled, so hooks, MCP, and skills are not deployed per project.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+func InfoAgyPluginActive(cmd *cobra.Command) {
+	cmd.Println(desc.Text(text.DescKeyWriteHookAgyPluginActive))
+}
+
+// InfoAgyProjectAlso warns that a project-local .agents/hooks.json
+// coexists with the enabled plugin, which would run every hook
+// twice; names the file to remove.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+func InfoAgyProjectAlso(cmd *cobra.Command) {
+	cmd.Println(desc.Text(text.DescKeyWriteHookAgyProjectAlso))
+}
+
+// InfoAgySummary prints the post-write summary for Antigravity.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+func InfoAgySummary(cmd *cobra.Command) {
+	cmd.Println()
+	cmd.Println(desc.Text(text.DescKeyWriteHookAgySummary))
+}
+
+// InfoAgySummaryPlugin prints the post-write summary for the
+// plugin-enabled short-circuit: hooks, MCP, and skills come from
+// the installed plugin, so only AGENTS.md was deployed.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+func InfoAgySummaryPlugin(cmd *cobra.Command) {
+	cmd.Println()
+	cmd.Println(desc.Text(text.DescKeyWriteHookAgySummaryPlugin))
+}
+
+// InfoAgyState prints the detection state line for
+// `ctx setup agy`.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - stateLabel: human-readable detection state
+func InfoAgyState(cmd *cobra.Command, stateLabel string) {
+	cmd.Println()
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookAgyState), stateLabel))
+}
+
+// InfoAgyPluginPreview reports where `ctx setup agy --plugin` would
+// install the embedded plugin, without writing it.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - dir: target plugin directory
+//   - files: number of embedded plugin files
+func InfoAgyPluginPreview(cmd *cobra.Command, dir string, files int) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookAgyPluginPreview), files, dir))
+}
+
+// InfoAgyPluginWritten reports the result of installing the
+// embedded plugin.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+//   - dir: plugin directory written
+//   - written: files created or updated
+//   - unchanged: files already up to date
+//   - removed: stale skill files removed
+func InfoAgyPluginWritten(
+	cmd *cobra.Command, dir string, written, unchanged, removed int,
+) {
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteHookAgyPluginWritten),
+		dir, written, unchanged, removed))
+}
+
+// InfoAgyUnguarded warns that the Antigravity hooks just deployed
+// carry no ctx-absent guard, which setup cannot write on Windows.
+//
+// Parameters:
+//   - cmd: Cobra command for output
+func InfoAgyUnguarded(cmd *cobra.Command) {
+	cmd.Println(desc.Text(text.DescKeyWriteHookAgyUnguarded))
 }
 
 // InfoCodexCreated reports that a Codex integration file was created.

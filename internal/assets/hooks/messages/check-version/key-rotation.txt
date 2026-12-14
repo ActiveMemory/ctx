@@ -1,2 +1,4 @@
 Your encryption key is {{.KeyAgeDays}} days old.
-Consider rotating: ctx pad rotate-key
+Rotate it by hand, as described at:
+  https://ctx.ist/recipes/webhook-notifications/#key-rotation
+key_rotation_days in .ctxrc sets when this reminder starts.
