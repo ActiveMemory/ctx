@@ -16,14 +16,19 @@ edition = "2021"
 name = "ctx_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# The Tauri crates are held to one minor with `~`. The Tauri CLI
+# rejects a build where tauri / @tauri-apps/api, or a plugin crate and
+# its npm package, differ in major.minor, so a minor is bumped by hand
+# here and in ../package.json in the same change
+# (specs/dependabot-coverage.md).
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "~2.8", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
-tauri-plugin-opener = "2"
+tauri = { version = "~2.13", features = [] }
+tauri-plugin-opener = "~2.7"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tauri-plugin-dialog = "2.7.1"
+tauri-plugin-dialog = "~2.9"
 notify = "9.0.0"
 
