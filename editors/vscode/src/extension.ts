@@ -98,6 +98,9 @@ let extensionCtx: vscode.ExtensionContext | undefined;
 // Status bar item for context reminders
 let reminderStatusBar: vscode.StatusBarItem | undefined;
 
+// Diagnostic output channel ("ctx") — set during activation
+let outputChannel: vscode.OutputChannel | undefined;
+
 /** The absolute ctx path bootstrap resolved; undefined until it has. */
 function getCtxPath(): string | undefined {
   return resolvedCtxPath;
@@ -308,25 +311,33 @@ function meetsMinimumVersion(version: string): boolean {
  * and the one required, once per binary and version: every window probes
  * it at startup, and each @ctx request again while bootstrap fails. The
  * record is in the global state, which VS Code shares across windows and
- * keeps across restarts.
+ * keeps across restarts. Every skipped candidate is also logged to the
+ * "ctx" output channel so diagnostics remain available after the toast is
+ * dismissed.
  */
 function isCtxUsable(binPath: string): Promise<boolean> {
   return new Promise((resolve) => {
     execFile(binPath, ["--version"], { timeout: 5000 }, (error, stdout) => {
       if (error) {
+        outputChannel?.appendLine(
+          `@ctx is not using ${binPath}: --version failed (${error.message}).`
+        );
         resolve(false);
         return;
       }
       const version = stdout.trim().split(/\s+/).pop() ?? "";
       const usable = meetsMinimumVersion(version);
-      const warned = `${OLD_CTX_WARNED_KEY}${binPath}@${version}`;
-      if (!usable && !extensionCtx?.globalState.get(warned)) {
-        void extensionCtx?.globalState.update(warned, true);
-        void vscode.window.showWarningMessage(
+      if (!usable) {
+        const message =
           `@ctx is not using ${binPath}: it reports ctx version ` +
-            `"${version}", and @ctx needs ctx ${EXTENSION_VERSION} or later ` +
-            `(or a dev build).`
-        );
+          `"${version}", and @ctx needs ctx ${EXTENSION_VERSION} or later ` +
+          `(or a dev build).`;
+        outputChannel?.appendLine(message);
+        const warned = `${OLD_CTX_WARNED_KEY}${binPath}@${version}`;
+        if (!extensionCtx?.globalState.get(warned)) {
+          void extensionCtx?.globalState.update(warned, true);
+          void vscode.window.showWarningMessage(message);
+        }
       }
       resolve(usable);
     });
@@ -1438,8 +1449,11 @@ async function handleSkill(
         let section = `### Attached: ${name}\n\n`;
         if (shown.length < size) {
           const note =
-            `Truncated: \`${name}\` is ${size} bytes; only the first ${shown.length} are included ` +
-            `(#file attachments are limited to ${ATTACHMENT_BUDGET_BYTES} bytes per request).`;
+            shown.length === 0
+              ? `Omitted: \`${name}\` is ${size} bytes and was not included ` +
+                `(#file attachments are limited to ${ATTACHMENT_BUDGET_BYTES} bytes per request).`
+              : `Truncated: \`${name}\` is ${size} bytes; only the first ${shown.length} are included ` +
+                `(#file attachments are limited to ${ATTACHMENT_BUDGET_BYTES} bytes per request).`;
           stream.markdown(`*${note}*\n\n`);
           section += `(${note})\n\n`;
         }
@@ -1635,6 +1649,9 @@ function updateReminderStatus(cwd: string): void {
 export function activate(extensionContext: vscode.ExtensionContext) {
   // Store extension context for auto-bootstrap binary downloads
   extensionCtx = extensionContext;
+
+  outputChannel = vscode.window.createOutputChannel("ctx");
+  extensionContext.subscriptions.push(outputChannel);
 
   const participant = vscode.chat.createChatParticipant(PARTICIPANT_ID, handler);
   participant.iconPath = vscode.Uri.joinPath(extensionContext.extensionUri, "icon.png");

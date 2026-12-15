@@ -7,8 +7,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-- Marketplace publication
-
 ### Added
 
 - **Skill-backed commands**: `/brainstorm`, `/spec`, `/implement`,

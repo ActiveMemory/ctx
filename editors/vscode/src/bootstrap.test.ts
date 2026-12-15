@@ -279,6 +279,10 @@ describe("ensureCtxAvailable after activation", () => {
     await ensureCtxAvailable();
     await ensureCtxAvailable();
     expect(vscode.window.showWarningMessage).toHaveBeenCalledTimes(1);
+    const channel = vscode.window.createOutputChannel("ctx");
+    expect(channel.appendLine).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(channel.appendLine).mock.calls[0][0]).toContain(FAKE_CTX);
+    expect(vi.mocked(channel.appendLine).mock.calls[0][0]).toContain('"0.0.1"');
     // A profile whose global state has no record of it is warned.
     activateWith(new Map());
     try {
@@ -287,6 +291,17 @@ describe("ensureCtxAvailable after activation", () => {
     } finally {
       activateWith(globalState);
     }
+  });
+
+  it("logs a skipped candidate to the ctx output channel when --version fails", async () => {
+    published();
+    probe((p) => (p === FAKE_CTX ? false : storedRuns(p)));
+    await ensureCtxAvailable();
+    expect(getCtxPath()).toBe(bin());
+    const channel = vscode.window.createOutputChannel("ctx");
+    expect(channel.appendLine).toHaveBeenCalledWith(
+      expect.stringContaining(`${FAKE_CTX}: --version failed`)
+    );
   });
 
   it("skips a too-old ctx found on PATH and installs its own release", async () => {

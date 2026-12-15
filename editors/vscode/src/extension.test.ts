@@ -688,8 +688,8 @@ describe("skill-backed commands", () => {
     expect(sent).toContain("a".repeat(ATTACHMENT_BUDGET_BYTES));
     expect(sent).not.toContain("a".repeat(ATTACHMENT_BUDGET_BYTES + 1));
     expect(sent).not.toContain("second");
-    expect(sent).toContain(`\`${big.value.fsPath}\` is ${size} bytes`);
-    expect(sent).toContain(`\`${notes.value.fsPath}\` is 6 bytes`);
+    expect(sent).toContain(`Truncated: \`${big.value.fsPath}\` is ${size} bytes; only the first ${ATTACHMENT_BUDGET_BYTES} are included`);
+    expect(sent).toContain(`Omitted: \`${notes.value.fsPath}\` is 6 bytes and was not included`);
     expect(markdownOf(stream)).toContain(`\`${big.value.fsPath}\` is ${size} bytes`);
   });
 
@@ -713,7 +713,7 @@ describe("skill-backed commands", () => {
     expect(vi.mocked(vscode.workspace.fs.readFile).mock.calls).toEqual([[small]]);
     const [messages] = model.sendRequest.mock.calls[0] as unknown as [Array<{ content: string }>];
     const sent = messages[1].content;
-    const note = `\`/user/big.json\` is ${ATTACHMENT_BUDGET_BYTES + 1} bytes; only the first 0 are included`;
+    const note = `Omitted: \`/user/big.json\` is ${ATTACHMENT_BUDGET_BYTES + 1} bytes and was not included`;
     expect(sent).toContain(note);
     expect(sent).toContain("second");
     expect(markdownOf(stream)).toContain(note);

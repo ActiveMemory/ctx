@@ -44,6 +44,7 @@ export function createVscodeMock() {
       public command?: string
     ) {}
   }
+  const outputChannel = { appendLine: vi.fn(), dispose: vi.fn() };
   return {
     workspace: {
       getConfiguration: vi.fn(() => ({
@@ -68,6 +69,7 @@ export function createVscodeMock() {
     },
     window: {
       activeTextEditor: undefined as unknown,
+      createOutputChannel: vi.fn(() => outputChannel),
       createStatusBarItem: vi.fn(() => ({ show: vi.fn(), hide: vi.fn(), dispose: vi.fn() })),
       showWarningMessage: vi.fn(),
     },

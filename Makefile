@@ -41,6 +41,8 @@ sync-version:
 	mv .agents/plugins/marketplace.json.tmp .agents/plugins/marketplace.json; \
 	jq --arg v "$$V" '.version = $$v' internal/assets/agy/plugin.json > internal/assets/agy/plugin.json.tmp && \
 	mv internal/assets/agy/plugin.json.tmp internal/assets/agy/plugin.json; \
+	jq --arg v "$$V" '.version = $$v' editors/vscode/package.json > editors/vscode/package.json.tmp && \
+	mv editors/vscode/package.json.tmp editors/vscode/package.json; \
 	echo "Plugin version synced to $$V"
 
 ## build: Build for current platform (syncs version + embedded docs + copilot/codex/opencode skills first)
@@ -407,6 +409,11 @@ check-version-sync:
 	AV=$$(jq -r '.version' internal/assets/agy/plugin.json); \
 	if [ "$$V" != "$$AV" ]; then \
 		echo "FAIL: VERSION ($$V) != agy plugin.json ($$AV) — run 'make sync-version'"; \
+		exit 1; \
+	fi; \
+	VV=$$(jq -r '.version' editors/vscode/package.json); \
+	if [ "$$V" != "$$VV" ]; then \
+		echo "FAIL: VERSION ($$V) != editors/vscode/package.json ($$VV) — run 'make sync-version'"; \
 		exit 1; \
 	fi; \
 	echo "Version sync OK ($$V)."
