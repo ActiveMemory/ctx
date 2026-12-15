@@ -134,7 +134,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ctx >/dev/null 2>&1 || exit 0; cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && ctx journal import --all -y >/dev/null 2>&1 || true",
+            "command": "command -v ctx >/dev/null 2>&1 || exit 0; cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && ctx system session-event --type end --caller codex",
             "timeout": 3
           }
         ]

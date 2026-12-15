@@ -4293,16 +4293,17 @@ plugin detection and session discovery.</p>
     B --&gt; C[Codex reads AGENTS.md]
     C --&gt; D[Work happens: PreToolUse / PostToolUse / UserPromptSubmit nudges]
     D --&gt; E[Session End]
-    E --&gt; F[SessionEnd hook runs ctx journal import]</code></pre>
+    E --&gt; F[SessionEnd hook detaches ctx journal import]</code></pre>
 <ol>
 <li><strong>Session start</strong>: the <code>SessionStart</code> hook prints <code>ctx agent --budget 8000</code>;
    Codex injects plain stdout as developer context. It re-fires after
    <code>compact</code>, so the packet survives compaction.</li>
 <li><strong>During the session</strong>: the same gates and nudges as Claude Code, on
    Codex's tool names (<code>update_plan</code> for planning, <code>apply_patch</code> for edits).</li>
-<li><strong>Session end</strong>: <code>ctx journal import --all -y</code> captures the rollout
-   transcript into <code>.context/journal/</code> (incremental; Codex caps the hook
-   at 3 seconds).</li>
+<li><strong>Session end</strong>: <code>ctx system session-event --type end --caller codex</code>
+   starts a detached <code>ctx journal import --all --yes</code> to capture the
+   rollout transcript into <code>.context/journal/</code> without blocking against
+   Codex's 3-second cap.</li>
 </ol>
 <!-- drift-check: grep -c '"type": "command"' internal/assets/codex/hooks/hooks.json -->
 <!-- drift-check: diff <(grep -oP 'ctx system \K[a-z-]+' internal/assets/codex/hooks/hooks.json | sort -u) <(sed -n '/### Codex Hooks/,/### Codex Skills/p' docs/operations/integrations.md | grep -oP '`ctx system \K[a-z-]+' | sort -u) -->
@@ -4423,9 +4424,9 @@ to a registered subcommand.</p>
 <td>Session-alive signal with prompt count metadata</td>
 </tr>
 <tr>
-<td><code>ctx journal import --all -y</code></td>
+<td><code>ctx system session-event --type end --caller codex</code></td>
 <td>SessionEnd (<code>timeout: 3</code>)</td>
-<td>Import the session transcript into <code>.context/journal/</code></td>
+<td>Detach <code>ctx journal import --all --yes</code> into <code>.context/journal/</code></td>
 </tr>
 </tbody>
 </table>
@@ -4552,7 +4553,7 @@ session ID. Filter with <code>ctx journal source --tool codex</code>.</p>
 </tr>
 <tr>
 <td><code>SessionEnd</code> timeout</td>
-<td>First import of a large backlog; run <code>ctx journal import --all</code> once by hand, later runs are incremental</td>
+<td>Stale hook manifest still runs the foreground import; refresh with <code>ctx setup codex --write</code> or reinstall the plugin</td>
 </tr>
 <tr>
 <td>No Codex sessions in the journal</td>

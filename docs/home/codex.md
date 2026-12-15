@@ -161,7 +161,7 @@ because Codex runs hooks with the session cwd and `ctx` reads
 | `PostToolUse` | `Bash` | `ctx system post-commit` | Context-capture and QA nudge after `git commit` |
 | `PostToolUse` | `apply_patch\|Edit\|Write` | `ctx system check-task-completion` | Detects silently completed tasks after a file edit |
 | `UserPromptSubmit` | | 12 `ctx system check-*` hooks plus `heartbeat` | Context-size, ceremony, persistence, journal, reminder, version, resource, knowledge, map-staleness, memory-drift, freshness, and skill-discovery nudges; the same list as Claude Code |
-| `SessionEnd` | | `ctx journal import --all -y` (`timeout: 3`) | Imports the session into `.context/journal/` |
+| `SessionEnd` | | `ctx system session-event --type end --caller codex` (`timeout: 3`) | Starts a detached `ctx journal import --all --yes` into `.context/journal/` |
 
 `PermissionRequest`, `PreCompact`, `PostCompact`, `SubagentStart`,
 `SubagentStop`, and `Stop` are not wired: no `ctx` behavior maps onto
@@ -174,11 +174,11 @@ them today.
   `SessionStart` output becomes developer context directly.
 - The planning matcher is `update_plan` (Claude Code: `EnterPlanMode`),
   and file edits arrive as `apply_patch`.
-- Codex caps `SessionEnd` hooks at **3 seconds**. The journal import is
-  incremental (one `stat` per already-imported session), so it normally
-  finishes well inside that; if it does not, Codex reports a hook failure
-  and the next `check-journal` nudge or the next session end picks up
-  where it left off.
+- Codex caps `SessionEnd` hooks at **3 seconds**. `SessionEnd` calls
+  `ctx system session-event --type end --caller codex`, which spawns a
+  detached `ctx journal import --all --yes` in the workspace and exits
+  immediately (the same detach path Claude Code and Antigravity use), so
+  exit never waits on the import.
 
 ## Skills
 
@@ -250,7 +250,8 @@ user message is skipped. A sub-agent rollout (a spawned or review
 thread, for example) is skipped too, as Claude Code's `subagents/`
 transcripts are; a forked rollout is imported under its own session
 ID, even though it starts with a copy of the parent's history. The
-`SessionEnd` hook runs the same import on the way out of every session.
+`SessionEnd` hook triggers the same import detached on the way out of
+every session.
 
 ## Steering Files
 
@@ -276,8 +277,10 @@ An imported Claude manifest carries none of that.
 - **Hooks load only in trusted projects.** Project-local files are
   ignored until the directory is trusted (see above). The plugin route
   does not have this constraint.
-- **`SessionEnd` is capped at 3 seconds** by Codex. The import is
-  incremental, so a timeout only delays the import to the next sweep.
+- **`SessionEnd` is capped at 3 seconds** by Codex. The hook detaches
+  `ctx journal import --all --yes` through `ctx system session-event`, so
+  exit returns in milliseconds while the import finishes in the
+  background.
 - **No Windows `commandWindows` override** is shipped, matching the
   Claude Code manifest; hooks require a POSIX shell with `git` on PATH.
 - **Codex memories are not bridged.** `~/.codex/memories/` is generated,
@@ -309,7 +312,7 @@ An imported Claude manifest carries none of that.
 | Hooks run twice after installing the plugin | Project-local `.codex/hooks.json` and the plugin both load | Pick one route: delete the project's `.codex/hooks.json` (keep `AGENTS.md`; remove `.agents/skills/ctx-*` only if no other tool in the project uses them) when moving to the plugin |
 | Every nudge appears twice | Plugin enabled **and** `.codex/hooks.json` present | Remove one: `codex plugin remove ctx@activememory-ctx` or delete the `ctx` groups from `.codex/hooks.json` |
 | `ctx: command not found` inside a hook | `ctx` not on the PATH Codex inherits | `which ctx`; install to a PATH directory (the `block-non-path-ctx` hook exists for exactly this) |
-| `SessionEnd` hook reports a timeout | First import of a long backlog exceeded 3 s | Run `ctx journal import --all` once by hand; later runs are incremental |
+| `SessionEnd` hook reports a timeout | Stale hook manifest still runs the foreground import | Refresh hooks (`ctx setup codex --write` or reinstall the plugin) so `SessionEnd` delegates to `ctx system session-event --type end --caller codex` |
 | Sessions missing from `ctx journal source` | `CODEX_HOME` points elsewhere, or the rollout `cwd` is not this project | Check `$CODEX_HOME`; sessions match by working directory |
 
 ## Verify It Works

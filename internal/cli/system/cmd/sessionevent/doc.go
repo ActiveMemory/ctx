@@ -41,15 +41,18 @@
 // The command is a no-op when the context directory
 // is not initialized.
 //
-// # Antigravity
+// # Detached Journal Import Callers
 //
-// With --caller agy the command records nothing and
-// prints nothing. Antigravity has no session-end event
-// and runs "--type end" on Stop, once per turn, so
-// the command starts a detached
+// With --caller agy (Antigravity Stop, once per turn),
+// --caller claude, or --caller codex (SessionEnd),
+// the command records nothing and prints nothing:
+// "--type end" starts a detached
 // "ctx journal import --all --yes" in the workspace
 // instead (core/journal.StartImport), and a failed
-// start is only a stderr warning.
+// start is only a stderr warning. Only --caller agy
+// reads stdin to anchor the workspace; claude and
+// codex hooks already anchor cwd in their prologue
+// and never block on stdin.
 //
 // # Output
 //

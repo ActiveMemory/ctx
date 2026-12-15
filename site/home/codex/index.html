@@ -2528,8 +2528,8 @@ because Codex runs hooks with the session cwd and <code>ctx</code> reads
 <tr>
 <td><code>SessionEnd</code></td>
 <td></td>
-<td><code>ctx journal import --all -y</code> (<code>timeout: 3</code>)</td>
-<td>Imports the session into <code>.context/journal/</code></td>
+<td><code>ctx system session-event --type end --caller codex</code> (<code>timeout: 3</code>)</td>
+<td>Starts a detached <code>ctx journal import --all --yes</code> into <code>.context/journal/</code></td>
 </tr>
 </tbody>
 </table>
@@ -2543,11 +2543,11 @@ them today.</p>
   <code>SessionStart</code> output becomes developer context directly.</li>
 <li>The planning matcher is <code>update_plan</code> (Claude Code: <code>EnterPlanMode</code>),
   and file edits arrive as <code>apply_patch</code>.</li>
-<li>Codex caps <code>SessionEnd</code> hooks at <strong>3 seconds</strong>. The journal import is
-  incremental (one <code>stat</code> per already-imported session), so it normally
-  finishes well inside that; if it does not, Codex reports a hook failure
-  and the next <code>check-journal</code> nudge or the next session end picks up
-  where it left off.</li>
+<li>Codex caps <code>SessionEnd</code> hooks at <strong>3 seconds</strong>. <code>SessionEnd</code> calls
+  <code>ctx system session-event --type end --caller codex</code>, which spawns a
+  detached <code>ctx journal import --all --yes</code> in the workspace and exits
+  immediately (the same detach path Claude Code and Antigravity use), so
+  exit never waits on the import.</li>
 </ul>
 <h2 id="skills">Skills<a class="headerlink" href="#skills" title="Permanent link">&para;</a></h2>
 <p>The plugin and the project-local route both ship the <code>ctx</code> skills as
@@ -2677,7 +2677,8 @@ user message is skipped. A sub-agent rollout (a spawned or review
 thread, for example) is skipped too, as Claude Code's <code>subagents/</code>
 transcripts are; a forked rollout is imported under its own session
 ID, even though it starts with a copy of the parent's history. The
-<code>SessionEnd</code> hook runs the same import on the way out of every session.</p>
+<code>SessionEnd</code> hook triggers the same import detached on the way out of
+every session.</p>
 <h2 id="steering-files">Steering Files<a class="headerlink" href="#steering-files" title="Permanent link">&para;</a></h2>
 <p>Codex is not a steering sync target. It receives <code>inclusion: always</code>
 steering files inside the <code>SessionStart</code> context packet and can fetch
@@ -2698,8 +2699,10 @@ An imported Claude manifest carries none of that.</p>
 <li><strong>Hooks load only in trusted projects.</strong> Project-local files are
   ignored until the directory is trusted (see above). The plugin route
   does not have this constraint.</li>
-<li><strong><code>SessionEnd</code> is capped at 3 seconds</strong> by Codex. The import is
-  incremental, so a timeout only delays the import to the next sweep.</li>
+<li><strong><code>SessionEnd</code> is capped at 3 seconds</strong> by Codex. The hook detaches
+  <code>ctx journal import --all --yes</code> through <code>ctx system session-event</code>, so
+  exit returns in milliseconds while the import finishes in the
+  background.</li>
 <li><strong>No Windows <code>commandWindows</code> override</strong> is shipped, matching the
   Claude Code manifest; hooks require a POSIX shell with <code>git</code> on PATH.</li>
 <li><strong>Codex memories are not bridged.</strong> <code>~/.codex/memories/</code> is generated,
@@ -2763,8 +2766,8 @@ An imported Claude manifest carries none of that.</p>
 </tr>
 <tr>
 <td><code>SessionEnd</code> hook reports a timeout</td>
-<td>First import of a long backlog exceeded 3 s</td>
-<td>Run <code>ctx journal import --all</code> once by hand; later runs are incremental</td>
+<td>Stale hook manifest still runs the foreground import</td>
+<td>Refresh hooks (<code>ctx setup codex --write</code> or reinstall the plugin) so <code>SessionEnd</code> delegates to <code>ctx system session-event --type end --caller codex</code></td>
 </tr>
 <tr>
 <td>Sessions missing from <code>ctx journal source</code></td>

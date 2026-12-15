@@ -139,7 +139,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v ctx >/dev/null 2>&1 || exit 0; [ -n \"${CLAUDE_PROJECT_DIR:-}\" ] || exit 0; [ -d \"$CLAUDE_PROJECT_DIR\" ] || { echo \"ctx: CLAUDE_PROJECT_DIR \\\"$CLAUDE_PROJECT_DIR\\\" is missing; restart the session at the project root\" >&2; exit 1; }; cd \"$CLAUDE_PROJECT_DIR\" && ctx journal import --all -y >/dev/null 2>&1 || true"
+            "command": "command -v ctx >/dev/null 2>&1 || exit 0; [ -n \"${CLAUDE_PROJECT_DIR:-}\" ] || exit 0; [ -d \"$CLAUDE_PROJECT_DIR\" ] || { echo \"ctx: CLAUDE_PROJECT_DIR \\\"$CLAUDE_PROJECT_DIR\\\" is missing; restart the session at the project root\" >&2; exit 1; }; cd \"$CLAUDE_PROJECT_DIR\" && ctx system session-event --type end --caller claude"
           }
         ]
       }

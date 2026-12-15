@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -132,6 +133,40 @@ func TestRun_AgyStopStartsJournalImport(t *testing.T) {
 			wantCalls: 1,
 		},
 		{
+			name:      "claude end starts the import and logs nothing",
+			eventType: cfgEvent.TypeEnd, caller: hook.ToolClaude,
+			initialized: true, wantCalls: 1,
+		},
+		{
+			name:      "claude start does not import",
+			eventType: cfgEvent.TypeStart, caller: hook.ToolClaude,
+			initialized: true,
+		},
+		{
+			name:      "claude end in an uninitialized workspace",
+			eventType: cfgEvent.TypeEnd, caller: hook.ToolClaude,
+		},
+		{
+			name:      "claude end with a failed start still succeeds",
+			eventType: cfgEvent.TypeEnd, caller: hook.ToolClaude,
+			initialized: true, stubErr: errors.New("no exec"),
+			wantCalls: 1,
+		},
+		{
+			name:      "codex end starts the import and logs nothing",
+			eventType: cfgEvent.TypeEnd, caller: hook.ToolCodex,
+			initialized: true, wantCalls: 1,
+		},
+		{
+			name:      "codex start does not import",
+			eventType: cfgEvent.TypeStart, caller: hook.ToolCodex,
+			initialized: true,
+		},
+		{
+			name:      "codex end in an uninitialized workspace",
+			eventType: cfgEvent.TypeEnd, caller: hook.ToolCodex,
+		},
+		{
 			name:      "vscode end logs the event and does not import",
 			eventType: cfgEvent.TypeEnd, caller: "vscode",
 			initialized: true, wantLogged: true,
@@ -154,7 +189,7 @@ func TestRun_AgyStopStartsJournalImport(t *testing.T) {
 				t.Errorf("import starts = %d, want %d",
 					calls, tc.wantCalls)
 			}
-			if tc.caller == hook.ToolAgy && out != "" {
+			if !tc.wantLogged && out != "" {
 				t.Errorf("stdout = %q, want nothing", out)
 			}
 			logPath := filepath.Join(
@@ -164,6 +199,70 @@ func TestRun_AgyStopStartsJournalImport(t *testing.T) {
 			if logged := statErr == nil; logged != tc.wantLogged {
 				t.Errorf("event logged = %v, want %v",
 					logged, tc.wantLogged)
+			}
+		})
+	}
+}
+
+// TestRun_ImportCallersDoNotBlockOnOpenStdin verifies that Claude
+// Code and Codex SessionEnd hooks do not read stdin: if the host
+// leaves stdin open, Run returns promptly after starting the import.
+func TestRun_ImportCallersDoNotBlockOnOpenStdin(t *testing.T) {
+	for _, caller := range []string{hook.ToolClaude, hook.ToolCodex} {
+		t.Run(caller, func(t *testing.T) {
+			ws := t.TempDir()
+			writeInitializedProject(t, ws)
+
+			r, w, pipeErr := os.Pipe()
+			if pipeErr != nil {
+				t.Fatalf("os.Pipe: %v", pipeErr)
+			}
+			origImport := startImport
+			origWd, _ := os.Getwd()
+			origStdin := os.Stdin
+			calls := 0
+			startImport = func() error {
+				calls++
+				return nil
+			}
+			os.Stdin = r
+			defer func() {
+				startImport = origImport
+				os.Stdin = origStdin
+				_ = w.Close()
+				_ = r.Close()
+				_ = os.Chdir(origWd)
+				rc.Reset()
+				coreSession.SetAgyMode(false, "", "", "")
+			}()
+
+			if chErr := os.Chdir(ws); chErr != nil {
+				t.Fatalf("Chdir: %v", chErr)
+			}
+			rc.Reset()
+
+			cmd := &cobra.Command{}
+			var buf bytes.Buffer
+			cmd.SetOut(&buf)
+
+			done := make(chan error, 1)
+			go func() {
+				done <- Run(cmd, cfgEvent.TypeEnd, caller)
+			}()
+
+			select {
+			case err := <-done:
+				if err != nil {
+					t.Fatalf("Run returned error: %v", err)
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatalf("Run(%q) blocked on open stdin", caller)
+			}
+			if calls != 1 {
+				t.Errorf("import starts = %d, want 1", calls)
+			}
+			if buf.Len() != 0 {
+				t.Errorf("stdout = %q, want empty", buf.String())
 			}
 		})
 	}

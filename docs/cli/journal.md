@@ -163,9 +163,9 @@ prompt (`codex exec` jobs started together, for example) share that
 name; one of them keeps it, and each of the others is named with its
 full session ID instead, and keeps that name even after the short one
 is free again. The Codex `SessionEnd`
-hook runs `ctx journal import --all -y` with a 3-second cap (Codex's
-limit); because the sweep is incremental, a timeout only defers the
-import to the next sweep.
+hook calls `ctx system session-event --type end --caller codex`, which
+starts a detached `ctx journal import --all --yes` and exits immediately
+so the import never hits Codex's 3-second cap.
 
 Only the canonical `transcript.jsonl` of each conversation is read;
 `transcript_full.jsonl` and the `logs/chunks/` copies duplicate it, and
