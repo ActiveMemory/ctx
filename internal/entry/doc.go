@@ -30,6 +30,11 @@
 //     when validation passes; this is the function
 //     the CLI commands and the MCP handler actually
 //     call.
+//   - **[NeedsGitProvenance](entryType, section)**:
+//     reports whether an entry stores or requires a
+//     branch and commit, so a caller that resolves
+//     them from git (the MCP handler) starts git only
+//     for those entries.
 //
 // # Validation Rules
 //

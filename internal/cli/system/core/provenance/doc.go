@@ -33,9 +33,4 @@
 // token data is available (first prompt, new session,
 // or read error), which the caller treats as "no suffix
 // to render".
-//
-// # Utility
-//
-// [DefaultVal] returns the given value or "unknown" when
-// empty. Used to normalize git branch and commit fields.
 package provenance

@@ -2477,19 +2477,19 @@ See <a href="../contributing/#configuration-profiles">Contributing: Configuratio
 <td><code>provenance_required.session_id</code></td>
 <td><code>bool</code></td>
 <td><code>true</code></td>
-<td>Require <code>--session-id</code> on <code>ctx add</code> for tasks, decisions, learnings</td>
+<td>Require <code>--session-id</code> on <code>ctx task add</code>, <code>ctx decision add</code> and <code>ctx learning add</code>, and <code>session_id</code> on the MCP entry tools for tasks, decisions, learnings</td>
 </tr>
 <tr>
 <td><code>provenance_required.branch</code></td>
 <td><code>bool</code></td>
 <td><code>true</code></td>
-<td>Require <code>--branch</code> on <code>ctx add</code> for tasks, decisions, learnings</td>
+<td>Require <code>--branch</code> on <code>ctx task add</code>, <code>ctx decision add</code> and <code>ctx learning add</code>; the MCP entry tools fill it from git (or <code>unknown</code>) when branch and commit are both omitted, blank, or <code>unknown</code></td>
 </tr>
 <tr>
 <td><code>provenance_required.commit</code></td>
 <td><code>bool</code></td>
 <td><code>true</code></td>
-<td>Require <code>--commit</code> on <code>ctx add</code> for tasks, decisions, learnings</td>
+<td>Require <code>--commit</code> on <code>ctx task add</code>, <code>ctx decision add</code> and <code>ctx learning add</code>; the MCP entry tools fill it from git (or <code>unknown</code>) when branch and commit are both omitted, blank, or <code>unknown</code></td>
 </tr>
 <tr>
 <td><code>auto_prune_days</code></td>

@@ -54,7 +54,7 @@ func add(
 	// MCP-SAN.3: Sanitize content before writing to .context/.
 	content = sanitize.Content(content)
 
-	opts, optsErr := extract.SanitizedOpts(args)
+	opts, optsErr := extract.SanitizedOpts(entryType, args)
 	if optsErr != nil {
 		return out.ToolError(id, optsErr.Error())
 	}
@@ -163,7 +163,7 @@ func watchUpdate(
 	// MCP-SAN.3: Sanitize content before writing to .context/.
 	content = sanitize.Content(content)
 
-	opts, optsErr := extract.SanitizedOpts(args)
+	opts, optsErr := extract.SanitizedOpts(entryType, args)
 	if optsErr != nil {
 		return out.ToolError(id, optsErr.Error())
 	}

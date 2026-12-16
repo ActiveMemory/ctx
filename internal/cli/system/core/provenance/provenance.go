@@ -13,7 +13,7 @@ import (
 	cfgJournal "github.com/ActiveMemory/ctx/internal/config/journal"
 	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/config/stats"
-	"github.com/ActiveMemory/ctx/internal/exec/git"
+	"github.com/ActiveMemory/ctx/internal/gitmeta"
 	writeProv "github.com/ActiveMemory/ctx/internal/write/provenance"
 )
 
@@ -46,8 +46,8 @@ func ShortSessionID(id string) string {
 //   - sessionID: Raw session UUID from hook input
 func Emit(cmd *cobra.Command, sessionID string) {
 	short := ShortSessionID(sessionID)
-	branch := DefaultVal(git.CurrentBranch())
-	commit := DefaultVal(git.ShortHead())
+	head := gitmeta.CurrentHead()
+	branch, commit := head.Branch, head.SHA
 	contextSuffix := writeProv.ContextSuffix(ContextFreePct(sessionID))
 
 	if coreSession.Agy() {
@@ -87,18 +87,4 @@ func ContextFreePct(sessionID string) int {
 		usedPct = stats.PercentMultiplier
 	}
 	return stats.PercentMultiplier - usedPct
-}
-
-// DefaultVal returns val if non-empty, or IDUnknown.
-//
-// Parameters:
-//   - val: Value to check
-//
-// Returns:
-//   - string: Value or "unknown"
-func DefaultVal(val string) string {
-	if val == "" {
-		return cfgSession.IDUnknown
-	}
-	return val
 }
