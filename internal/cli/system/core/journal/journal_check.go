@@ -52,9 +52,10 @@ func NewestMtime(dir, ext string) int64 {
 }
 
 // CountNewerFiles recursively counts files with the given extension that
-// are newer than the reference timestamp. Like the journal parser, it
-// skips subagents/ directories: their sidechain transcripts are never
-// imported, so counting them would report sessions import cannot add.
+// are newer than the reference timestamp. It resolves a symlinked root
+// before walking, and like the journal parser it skips subagents/
+// directories: their sidechain transcripts are never imported, so
+// counting them would report sessions import cannot add.
 //
 // Parameters:
 //   - dir: absolute path to the root directory to walk
@@ -64,6 +65,12 @@ func NewestMtime(dir, ext string) int64 {
 // Returns:
 //   - int: number of matching files newer than refTime
 func CountNewerFiles(dir, ext string, refTime int64) int {
+	resolved, evalErr := filepath.EvalSymlinks(dir)
+	if evalErr != nil {
+		return 0
+	}
+	dir = resolved
+
 	count := 0
 	if walkErr := filepath.WalkDir(dir,
 		func(path string, d os.DirEntry, err error) error {

@@ -94,3 +94,21 @@ func TestCountNewerFiles_MissingDir(t *testing.T) {
 		t.Errorf("CountNewerFiles(missing) = %d, want 0", got)
 	}
 }
+
+// TestCountNewerFiles_SymlinkedRoot pins that a symlinked root directory
+// is resolved before walking so newer transcripts beneath it still count.
+func TestCountNewerFiles_SymlinkedRoot(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "real-projects")
+	now := time.Now()
+	ref := now.Add(-time.Hour)
+	writeAged(t, filepath.Join(target, "proj", "s1.jsonl"), now)
+
+	link := filepath.Join(t.TempDir(), "projects-link")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+
+	if got := CountNewerFiles(link, file.ExtJSONL, ref.Unix()); got != 1 {
+		t.Errorf("CountNewerFiles(symlinked root) = %d, want 1", got)
+	}
+}

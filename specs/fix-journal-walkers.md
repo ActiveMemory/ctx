@@ -42,9 +42,10 @@ walk, since that callback returns the error.
 
 ## Approach
 
-1. `CountNewerFiles` walks with `filepath.WalkDir`, returns
-   `filepath.SkipDir` for a directory named `parser.DirSubagents`
-   (the constant the parser and the schema check already use), and
+1. `CountNewerFiles` resolves a symlinked root with
+   `filepath.EvalSymlinks(dir)` (returning 0 on error), walks with
+   `filepath.WalkDir`, returns
+   `cfgParser.DirSubagents` (`subagents/`) via `filepath.SkipDir`, and
    reads the mtime with `os.Lstat` only for entries with the
    requested extension. An `Lstat` error skips that file, as
    per-file errors are skipped today. It does not use `d.Info()`:
@@ -58,9 +59,13 @@ walk, since that callback returns the error.
    removed during the walk is no longer lstat'ed by the walker; its
    open in `ValidateFile` fails, is logged as a warning, and the
    walk continues instead of aborting.
-3. The `ctx-journal-enrich-all` skill (all five copies under
-   `internal/assets`) prunes `subagents/` in its `find`, so the
-   number it prints matches the hook's count.
+3. The `ctx-journal-enrich-all` skill (all six copies under
+   `internal/assets`: `claude`, `codex`, `agy`, `integrations/copilot-cli`,
+   `integrations/opencode`, and `integrations/pi`) runs
+   `ctx journal import --all --yes` unconditionally in Step 0 instead of
+   the GNU-only `stat -c %Y` / `find ~/.claude/projects` snippet, so it
+   covers every provider, skips `subagents/` and unchanged sessions via
+   `.state.json`, and works on macOS and Windows too.
 4. `docs/recipes/hook-sequence-diagrams.md` (check-journal) and the
    package docs of `internal/cli/system/core/journal` and
    `internal/cli/system/cmd/checkjournal` say the count skips
@@ -88,6 +93,9 @@ under `WalkDir`.
   reference time and that is appended to after it through a handle
   still open counts.
   `TestCountNewerFiles_MissingDir`: a missing root counts 0.
+  `TestCountNewerFiles_SymlinkedRoot`: a symlinked root directory is
+  resolved before walking so newer files under it count (skipped when
+  the environment cannot create symlinks).
 - `internal/cli/journal/core/schema`:
   `TestCheck_ScansSessionFilesOnly` pins the files the check
   validates (top-level and nested `.jsonl`; not `subagents/`, not
