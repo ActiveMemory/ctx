@@ -13,6 +13,8 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/nudge"
 	coreSession "github.com/ActiveMemory/ctx/internal/cli/system/core/session"
+	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
+	"github.com/ActiveMemory/ctx/internal/sanitize"
 	"github.com/ActiveMemory/ctx/internal/write/session"
 )
 
@@ -28,6 +30,11 @@ import (
 func Run(cmd *cobra.Command, sessionID string) error {
 	if sessionID == "" {
 		sessionID = coreSession.ResolveID(os.Stdin)
+	} else {
+		sessionID = sanitize.SessionID(sessionID)
+		if sessionID == "" {
+			sessionID = cfgSession.IDUnknown
+		}
 	}
 	if pauseErr := nudge.Pause(sessionID); pauseErr != nil {
 		return pauseErr

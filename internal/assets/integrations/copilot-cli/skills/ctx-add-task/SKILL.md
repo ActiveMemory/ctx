@@ -31,13 +31,26 @@ Tasks should describe **what to do and why**, not just a topic.
 ## Execution
 
 ```bash
-ctx task add "Task description" [--priority high|medium|low] [--section "Phase N"]
+ctx task add "Task description" --section "Phase N" \
+  --session-id ID --branch BRANCH --commit HASH [--priority high|medium|low]
 ```
+
+`--section` is required: ctx refuses a task without one. Name the
+TASKS.md phase the task belongs to; a section that does not exist yet
+is created.
+
+Provenance flags (`--session-id`, `--branch`, `--commit`) are
+**required** too. Take the branch from `git branch --show-current` and
+the commit from `git rev-parse --short HEAD`. Copilot CLI does not give
+the agent its session ID: ask the user for it (`/session` shows it),
+as `/ctx-pause` does.
 
 **Good examples:**
 ```bash
-ctx task add "Add --cooldown flag to ctx agent" --priority medium
-ctx task add "Investigate ctx init overwriting user content" --priority high
+ctx task add "Add --cooldown flag to ctx agent" --section "Phase 2" \
+  --session-id abc12345 --branch main --commit 68fbc00a --priority medium
+ctx task add "Investigate ctx init overwriting user content" --section "Maintenance" \
+  --session-id abc12345 --branch main --commit 68fbc00a --priority high
 ```
 
 **Bad examples (too shallow):**

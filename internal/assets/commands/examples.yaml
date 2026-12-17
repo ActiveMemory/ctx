@@ -11,8 +11,8 @@
 
 convention.add:
   short: |2-
-      ctx convention add "Use camelCase for function names"
-      ctx convention add "All API responses use JSON"
+      ctx convention add "Use camelCase for function names" --section "Naming"
+      ctx convention add "All API responses use JSON" --section "API"
 
 decision.add:
   short: |2-
@@ -34,8 +34,9 @@ task.add:
   short: |2-
       ctx task add "Implement user authentication" \
         --session-id abc12345 --branch main --commit 68fbc00a \
-        --priority high
-      ctx task add "Fix login bug" --session-id ... --branch ... --commit ...
+        --section "Phase 1" --priority high
+      ctx task add "Fix login bug" --section "Maintenance" \
+        --session-id ... --branch ... --commit ...
 
 agent:
   short: |2-

@@ -342,18 +342,18 @@ my-project/
 ```markdown
 # Tasks
 
-## Phase 1: Setup
+### Phase 1: Setup
 
 - [x] Initialize project structure
 - [x] Set up testing framework
 
-## Phase 2: Core Features
+### Phase 2: Core Features
 
 - [ ] Implement user registration `#priority:high`
 - [ ] Add email verification `#priority:high`
 - [ ] Create password reset flow `#priority:medium`
 
-## Phase 3: Polish
+### Phase 3: Polish
 
 - [ ] Add rate limiting `#priority:medium`
 - [ ] Improve error messages `#priority:low`

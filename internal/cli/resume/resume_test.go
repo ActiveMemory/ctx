@@ -98,3 +98,26 @@ func TestCmd_PauseResume_Roundtrip(t *testing.T) {
 		t.Errorf("output = %q, want it to contain %q", got, want)
 	}
 }
+
+func TestCmd_SanitizesSessionIDFlag(t *testing.T) {
+	setupStateDir(t)
+	cases := []struct {
+		raw  string
+		want string
+	}{
+		{"y/../../../escape2", "yescape2"},
+		{"../..", "unknown"},
+	}
+	for _, tc := range cases {
+		cmd := Cmd()
+		var buf bytes.Buffer
+		cmd.SetOut(&buf)
+		cmd.SetArgs([]string{"--session-id", tc.raw})
+		if runErr := cmd.Execute(); runErr != nil {
+			t.Fatalf("resume(%q): %v", tc.raw, runErr)
+		}
+		if !strings.Contains(buf.String(), "resumed for session "+tc.want) {
+			t.Errorf("output(%q) = %q, want %q", tc.raw, buf.String(), tc.want)
+		}
+	}
+}

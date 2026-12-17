@@ -76,19 +76,19 @@ through these systematically, top to bottom, using priority tags to break ties.
 ```markdown
 # Tasks
 
-## Phase 1: Foundation
+### Phase 1: Foundation
 
 - [ ] Set up project structure and build system `#priority:high`
 - [ ] Configure testing framework `#priority:high`
 - [ ] Create CI pipeline `#priority:medium`
 
-## Phase 2: Core Features
+### Phase 2: Core Features
 
 - [ ] Implement user registration `#priority:high`
 - [ ] Add email verification `#priority:high`
 - [ ] Create password reset flow `#priority:medium`
 
-## Phase 3: Hardening
+### Phase 3: Hardening
 
 - [ ] Add rate limiting to API endpoints `#priority:medium`
 - [ ] Improve error messages `#priority:low`

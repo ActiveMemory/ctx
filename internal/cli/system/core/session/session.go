@@ -15,7 +15,6 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/agy"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/state"
-	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
 	"github.com/ActiveMemory/ctx/internal/config/file"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
@@ -30,6 +29,8 @@ import (
 
 // ReadInput reads and parses the JSON hook input from r.
 // Returns a zero-value HookInput on any error (graceful degradation).
+// A camelCase sessionId (GitHub Copilot CLI) fills SessionID when
+// session_id is absent.
 //
 // Guards against blocking forever on stdin:
 //   - Terminal (character device): returns immediately
@@ -114,6 +115,9 @@ func ReadInput(r io.Reader, caller string) entity.HookInput {
 	if input.ToolInput.Command == "" {
 		input.ToolInput.Command = toolArgsCommand(input.ToolArgs)
 	}
+	if input.SessionID == "" {
+		input.SessionID = input.SessionIDCamel
+	}
 	// The ID becomes a state file name: strip path syntax.
 	input.SessionID = sanitize.SessionID(input.SessionID)
 	if agyHook {
@@ -130,25 +134,25 @@ func ReadInput(r io.Reader, caller string) entity.HookInput {
 
 // ResolveID resolves the session ID for interactive or skill-driven
 // commands (`ctx hook pause`, `ctx hook resume`). It checks stdin
-// JSON first, falls back to the session ID OpenCode 2 or the
-// conversation ID Antigravity exports in the shell environment, and
-// last returns cfgSession.IDUnknown.
+// JSON first, falls back to the session ID the calling tool sets in
+// its shell commands (hook.SessionIDEnvVars, first value that passes
+// [sanitize.SessionID] as non-empty), and last returns
+// cfgSession.IDUnknown.
 //
 // Parameters:
 //   - stdin: File to read input from
 //
 // Returns:
-//   - string: Session ID or cfgSession.IDUnknown
+//   - string: Sanitized session ID or cfgSession.IDUnknown
 func ResolveID(stdin *os.File) string {
 	input := ReadInput(stdin, "")
 	if input.SessionID != "" {
 		return input.SessionID
 	}
-	if id := os.Getenv(hook.EnvOpenCodeSessionID); id != "" {
-		return id
-	}
-	if id := os.Getenv(cfgAgy.EnvConversationID); id != "" {
-		return id
+	for _, name := range hook.SessionIDEnvVars {
+		if id := sanitize.SessionID(os.Getenv(name)); id != "" {
+			return id
+		}
 	}
 	return cfgSession.IDUnknown
 }

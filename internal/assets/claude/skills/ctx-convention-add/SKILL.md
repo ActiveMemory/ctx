@@ -51,8 +51,9 @@ ctx convention add "Use cmd.Printf/cmd.Println for CLI output, never fmt.Printf/
 ctx convention add "Colocate test files with implementation (*_test.go next to *.go)" --section "Testing"
 ```
 
-If no `--section` is provided, the convention is appended to the end
-of the file. Prefer specifying a section for organization.
+`--section` is **required**: ctx refuses a convention without one, and
+refuses placeholders such as "TBD" or "n/a". A section that does not
+exist yet is created.
 
 ## Authority boundary (vs other skills)
 

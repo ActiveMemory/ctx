@@ -25,6 +25,13 @@ ctx hook resume [flags]
 |----------------|-------------------------------------|
 | `--session-id` | Session ID (overrides stdin)        |
 
+The session is found the same way as for
+[`ctx hook pause`](pause.md), and the command prints the session it
+resumed. Pass the `--session-id` the pause used: in GitHub Copilot CLI
+the session's ID; in a tool started from another tool's shell its own
+session ID, which for OpenCode 1 is `unknown`
+(`ctx hook resume --session-id unknown`).
+
 **Example**:
 
 ```bash

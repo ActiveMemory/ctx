@@ -31,8 +31,8 @@ For deeper, step-by-step guides, see [Recipes](../recipes/index.md).
     branch, and commit hash from its context, so no manual flags are needed.
 
 ```bash
-# Add a task
-ctx task add "Implement user authentication" \
+# Add a task (--section names its phase in TASKS.md)
+ctx task add "Implement user authentication" --section "Phase 1" \
   --session-id abc12345 --branch main --commit 68fbc00a
 
 # Record a decision (full ADR fields required)

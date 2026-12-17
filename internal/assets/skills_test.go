@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/ActiveMemory/ctx/internal/config/asset"
+	"github.com/ActiveMemory/ctx/internal/config/hook"
 )
 
 func TestListSkills(t *testing.T) {
@@ -107,5 +108,44 @@ func TestListSkillReferencesNonexistent(t *testing.T) {
 	_, err := FS.ReadDir(noRefDir)
 	if err == nil {
 		t.Error("expected error for skill without references")
+	}
+}
+
+// TestPauseSkillsNameSessionSources keeps /ctx-pause and /ctx-resume
+// in step with session.ResolveID: the pause skill names every
+// session-ID variable ctx reads, so the agent knows where its bare
+// `ctx hook pause` takes the session from. Both skills give the
+// --session-id route for GitHub Copilot CLI, which sets none, and the
+// `--session-id unknown` route for an OpenCode 1 started from another
+// tool's shell, whose inherited variable would name the outer session.
+func TestPauseSkillsNameSessionSources(t *testing.T) {
+	read := func(name string) string {
+		content, err := FS.ReadFile(path.Join(
+			asset.DirClaudeSkills, name, asset.FileSKILLMd,
+		))
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		return string(content)
+	}
+	pause := read("ctx-pause")
+	for _, v := range hook.SessionIDEnvVars {
+		if !strings.Contains(pause, "`"+v+"`") {
+			t.Errorf("ctx-pause does not name %s", v)
+		}
+	}
+	for name, verb := range map[string]string{
+		"ctx-pause": "pause", "ctx-resume": "resume",
+	} {
+		body := read(name)
+		if !strings.Contains(body, "Copilot CLI") {
+			t.Errorf("%s does not mention Copilot CLI", name)
+		}
+		for _, id := range []string{"<ID>", "unknown"} {
+			cmd := "ctx hook " + verb + " --session-id " + id
+			if !strings.Contains(body, cmd) {
+				t.Errorf("%s does not give the %q route", name, cmd)
+			}
+		}
 	}
 }

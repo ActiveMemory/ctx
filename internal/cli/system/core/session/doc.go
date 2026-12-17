@@ -20,13 +20,19 @@
 //
 //   - **[ReadInput]**: decodes the JSON envelope Claude
 //     Code writes to a hook's stdin. Returns a typed
-//     [HookInput] regardless of which event fired. The
-//     hook's --caller value selects the Antigravity
-//     mapping ([AgyCaller]); the session ID of every host
-//     is sanitized for use in state file names.
+//     [HookInput] regardless of which event fired. Takes
+//     the camelCase sessionId of GitHub Copilot CLI when
+//     session_id is absent. The hook's --caller value
+//     selects the Antigravity mapping ([AgyCaller]); the
+//     session ID of every host is sanitized for use in
+//     state file names.
 //   - **[ResolveID]**: resolves the session ID from the
-//     stdin envelope, falling back to the host session
-//     environment variables (OpenCode 2, Antigravity).
+//     stdin envelope, falling back to the sanitized
+//     session-ID variables in [hook.SessionIDEnvVars] in
+//     order (`OPENCODE_SESSION_ID`,
+//     `ANTIGRAVITY_CONVERSATION_ID`,
+//     `CLAUDE_CODE_SESSION_ID`, `CODEX_THREAD_ID`,
+//     `PI_SESSION_ID`), and finally `unknown`.
 //   - **[LatestPct](sessionID)**: returns the most
 //     recent context-window-usage percentage that
 //     check-context-size recorded, and whether it is

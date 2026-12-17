@@ -34,8 +34,15 @@ Learnings should capture **principles and heuristics**, not code snippets.
 ctx learning add "Title" \
   --context "What were you doing when you discovered this?" \
   --lesson "What's the key insight?" \
-  --application "How should we handle this going forward?"
+  --application "How should we handle this going forward?" \
+  --session-id ID --branch BRANCH --commit HASH
 ```
+
+Provenance flags (`--session-id`, `--branch`, `--commit`) are
+**required**. Take the branch from `git branch --show-current` and the
+commit from `git rev-parse --short HEAD`. Copilot CLI does not give the
+agent its session ID: ask the user for it (`/session` shows it), as
+`/ctx-pause` does.
 
 ## Quality Checklist
 

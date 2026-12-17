@@ -40,7 +40,7 @@ If the user provides only a topic, ask:
 ```bash
 ctx task add "Task description" \
   --session-id SESSION --branch BRANCH --commit HASH \
-  [--priority high|medium|low] [--section "Phase N"]
+  --section "Phase N" [--priority high|medium|low]
 ```
 
 Provenance flags (`--session-id`, `--branch`, `--commit`) are **required**.
@@ -51,29 +51,30 @@ Get these values from the hook-relayed provenance line in your context
 approach lets you automatically pick up session ID, branch, and commit
 from the provenance line already in your context window.
 
-**Placement**: Without `--section`, the task is inserted before the
-first unchecked task in TASKS.md. Use `--section` only when you need
-a specific section (e.g., `--section "Maintenance"`).
+**Placement**: `--section` is **required**: ctx refuses a task without
+one. Name the TASKS.md phase the task belongs to (e.g.,
+`--section "Maintenance"`); check the existing phase headings first,
+because a section that does not exist yet is created.
 
 **Example: specific and actionable:**
 ```bash
 ctx task add "Add --cooldown flag to ctx agent to suppress repeated output within a time window. Use tombstone file per session for isolation." \
   --session-id abc12345 --branch main --commit 68fbc00a \
-  --priority medium
+  --section "Phase 2" --priority medium
 ```
 
 **Example: with context for why:**
 ```bash
 ctx task add "Investigate ctx init overwriting user-generated content in context files. Commit a9df9dd wiped 18 decisions from DECISIONS.md. Need guard to prevent reinit from destroying user data." \
   --session-id abc12345 --branch main --commit 68fbc00a \
-  --priority high
+  --section "Maintenance" --priority high
 ```
 
 **Example: scoped subtask:**
 ```bash
 ctx task add "Add topic-based navigation to blog when post count reaches 15+" \
   --session-id abc12345 --branch main --commit 68fbc00a \
-  --priority low
+  --section "Phase 3" --priority low
 ```
 
 **JSON payload (when content would trip a `permissions.deny` rule):** pass
@@ -90,7 +91,7 @@ ctx task add --json-file /tmp/task.json   # {"title","body","priority","section"
 ctx task add "Fix bug"              # What bug? Where?
 ctx task add "Improve performance"  # Of what? How?
 ctx task add "Authentication"       # That's a topic, not a task
-# Also bad: missing --session-id, --branch, --commit
+# Also bad: missing --section, --session-id, --branch, --commit
 ```
 
 ## Authority boundary (vs other skills)

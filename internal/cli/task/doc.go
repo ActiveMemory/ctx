@@ -17,9 +17,10 @@
 // # Subcommands
 //
 //   - **`ctx task add [content]`**: appends a new task
-//     entry with required provenance flags (session-id,
-//     branch, commit) and optional priority/section
-//     targeting. Implementation in
+//     entry under the phase that the required --section
+//     names, with required provenance flags (session-id,
+//     branch, commit) and an optional priority.
+//     Implementation in
 //     [internal/cli/task/cmd/add] delegates to the shared
 //     add core.
 //   - **`ctx task complete [number|text]`**: flips a

@@ -39,7 +39,7 @@ required-flag rules surface as command errors):
 | Flag                      | Short | Description                                                 |
 |---------------------------|-------|-------------------------------------------------------------|
 | `--priority <level>`      | `-p`  | Priority for tasks: `high`, `medium`, `low`                 |
-| `--section <name>`        | `-s`  | Target section within file                                  |
+| `--section <name>`        | `-s`  | Target section within file (required for tasks and conventions; created when missing) |
 | `--context`               | `-c`  | Context (required for decisions and learnings)              |
 | `--rationale`             | `-r`  | Rationale for decisions (required for decisions)            |
 | `--consequence`           |       | Consequence for decisions (required for decisions)          |
@@ -51,10 +51,10 @@ required-flag rules surface as command errors):
 **Examples**:
 
 ```bash
-# Add a task
-ctx task add "Implement user authentication" \
+# Add a task (--section names its phase in TASKS.md)
+ctx task add "Implement user authentication" --section "Phase 1" \
   --session-id abc12345 --branch main --commit 68fbc00a
-ctx task add "Fix login bug" --priority high \
+ctx task add "Fix login bug" --priority high --section "Maintenance" \
   --session-id abc12345 --branch main --commit 68fbc00a
 
 # Record a decision (requires all ADR (Architectural Decision Record) fields)
@@ -71,7 +71,7 @@ ctx learning add "Vitest mocks must be hoisted" \
   --application "Always place vi.mock() before imports in test files" \
   --session-id abc12345 --branch main --commit 68fbc00a
 
-# Add to specific section
+# Record a convention (--section names its H2 section in CONVENTIONS.md)
 ctx convention add "Use kebab-case for filenames" --section "Naming"
 
 # Ingest a JSON payload (keeps flag-value content off the command line,

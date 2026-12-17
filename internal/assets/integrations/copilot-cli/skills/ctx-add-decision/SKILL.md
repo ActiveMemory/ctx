@@ -36,8 +36,15 @@ Gather: Context, Alternatives, Decision, Rationale, Consequence.
 ctx decision add "Use Cobra for CLI framework" \
   --context "Need CLI framework for Go project" \
   --rationale "Better subcommand support, team familiarity" \
-  --consequence "More boilerplate, but clearer command structure"
+  --consequence "More boilerplate, but clearer command structure" \
+  --session-id abc12345 --branch main --commit 68fbc00a
 ```
+
+Provenance flags (`--session-id`, `--branch`, `--commit`) are
+**required**. Take the branch from `git branch --show-current` and the
+commit from `git rev-parse --short HEAD`. Copilot CLI does not give the
+agent its session ID: ask the user for it (`/session` shows it), as
+`/ctx-pause` does.
 
 ## Quality Checklist
 
