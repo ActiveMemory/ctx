@@ -97,10 +97,12 @@ Read the session ID from stdin JSON (same as hooks) or pass
 Records a session lifecycle event (start or end) to the event log.
 Called by editor integrations when a workspace is opened or closed.
 
-With `--caller agy` it records nothing. Antigravity runs
-`session-event --type end` on `Stop`, once per turn, because it has no
-session-end event; the command starts a detached
-`ctx journal import --all --yes` in the workspace and prints nothing.
+With `--caller agy` (Antigravity `Stop`, once per turn because it has no
+session-end event) or `--caller claude`, `claude-code`, or `codex`
+(`SessionEnd`), it records nothing and prints nothing: `--type end` starts
+a detached `ctx journal import --all --yes` in the workspace instead. Only
+`--caller agy` reads stdin to anchor the workspace; the Claude Code and
+Codex callers run in the anchored workspace directory and never read stdin.
 
 ```bash
 ctx system session-event --type start --caller vscode

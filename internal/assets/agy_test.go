@@ -24,7 +24,6 @@ import (
 	cfgEvent "github.com/ActiveMemory/ctx/internal/config/event"
 	cFlag "github.com/ActiveMemory/ctx/internal/config/flag"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
-	cfgJournal "github.com/ActiveMemory/ctx/internal/config/journal"
 )
 
 // agyPluginManifest is the subset of internal/assets/agy/plugin.json
@@ -243,8 +242,8 @@ var (
 	agyHeartbeatTail = ctxSystemPrefix + embedCmd.UseSystemHeartbeat
 	agyStopTail      = ctxSystemPrefix + embedCmd.UseSystemSessionEvent +
 		" " + cFlag.PrefixLong + cFlag.Type + " " + cfgEvent.TypeEnd
-	claudeImportPrefix = "ctx " + cfgJournal.ArgJournal + " " +
-		cfgJournal.ArgImport + " "
+	claudeSessionEndTail = agyStopTail +
+		" " + cFlag.PrefixLong + cFlag.Caller + " " + hook.ToolClaude
 )
 
 // agyHookItem is one element of an Antigravity event array: a flat
@@ -319,7 +318,7 @@ func agyEventsFor(claudeEvent, tail string) ([]string, string) {
 	case claudeEvent == cfgCodex.EventUserPromptSubmit:
 		return []string{cfgAgy.EventPreInvocation}, tail
 	case claudeEvent == cfgCodex.EventSessionEnd &&
-		strings.HasPrefix(tail, claudeImportPrefix):
+		tail == claudeSessionEndTail:
 		return []string{cfgAgy.EventStop}, agyStopTail
 	}
 	return []string{claudeEvent}, tail

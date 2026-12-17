@@ -9,17 +9,25 @@ package assets
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/ActiveMemory/ctx/internal/config/asset"
 	cfgCodex "github.com/ActiveMemory/ctx/internal/config/codex"
+	embedCmd "github.com/ActiveMemory/ctx/internal/config/embed/cmd"
+	cfgEvent "github.com/ActiveMemory/ctx/internal/config/event"
+	cFlag "github.com/ActiveMemory/ctx/internal/config/flag"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	cfgMcpServer "github.com/ActiveMemory/ctx/internal/config/mcp/server"
 )
@@ -171,6 +179,37 @@ func codexEventFor(claudeEvent, tail string) string {
 	return claudeEvent
 }
 
+// sessionEndTail builds the expected SessionEnd hook tail for a host
+// caller ("claude" or "codex"):
+//
+//	ctx system session-event --type end --caller <caller>
+func sessionEndTail(caller string) string {
+	return ctxSystemPrefix + embedCmd.UseSystemSessionEvent +
+		" " + cFlag.PrefixLong + cFlag.Type + " " + cfgEvent.TypeEnd +
+		" " + cFlag.PrefixLong + cFlag.Caller + " " + caller
+}
+
+// codexTailFor maps a Claude Code hook tail to its expected Codex
+// counterpart. SessionEnd carries each host's --caller value; every
+// other hook keeps its tail verbatim.
+func codexTailFor(claudeEvent, tail string) string {
+	if claudeEvent == cfgCodex.EventSessionEnd &&
+		tail == sessionEndTail(cfgHook.ToolClaude) {
+		return sessionEndTail(cfgHook.ToolCodex)
+	}
+	return tail
+}
+
+// claudeTailFor maps a Codex hook tail back to its Claude Code
+// counterpart.
+func claudeTailFor(codexEvent, tail string) string {
+	if codexEvent == cfgCodex.EventSessionEnd &&
+		tail == sessionEndTail(cfgHook.ToolCodex) {
+		return sessionEndTail(cfgHook.ToolClaude)
+	}
+	return tail
+}
+
 // matcherCompatible reports whether a Codex hook under codexEvent
 // with codexMatcher stands in for a Claude hook under claudeEvent
 // with claudeMatcher: identical matchers, the aliased planning
@@ -263,8 +302,9 @@ func TestCodexHooksParityWithClaude(t *testing.T) {
 	for claudeEvent, entries := range claude {
 		for _, e := range entries {
 			want := codexEventFor(claudeEvent, e.Tail)
+			wantTail := codexTailFor(claudeEvent, e.Tail)
 			found := hasCounterpart(
-				codex[want], e.Tail,
+				codex[want], wantTail,
 				func(codexMatcher string) bool {
 					return matcherCompatible(
 						claudeEvent, e.Matcher, want, codexMatcher,
@@ -273,8 +313,8 @@ func TestCodexHooksParityWithClaude(t *testing.T) {
 			)
 			if !found {
 				t.Errorf(
-					"Claude %s [%q] %q has no Codex counterpart under %s",
-					claudeEvent, e.Matcher, e.Tail, want,
+					"Claude %s [%q] %q has no Codex counterpart %q under %s",
+					claudeEvent, e.Matcher, e.Tail, wantTail, want,
 				)
 			}
 		}
@@ -284,17 +324,18 @@ func TestCodexHooksParityWithClaude(t *testing.T) {
 	for codexEvent, entries := range codex {
 		if codexEvent == cfgCodex.EventStop {
 			// Codex-only: the async Stop-hook journal import has
-			// no Claude counterpart (Claude imports on SessionEnd
-			// without Codex's 3-second cap).
+			// no Claude counterpart (both hosts detach SessionEnd
+			// via session-event; Codex also sweeps on Stop).
 			continue
 		}
 		for _, e := range entries {
+			wantClaudeTail := claudeTailFor(codexEvent, e.Tail)
 			found := false
 			for claudeEvent, claudeEntries := range claude {
 				found = hasCounterpart(
-					claudeEntries, e.Tail,
+					claudeEntries, wantClaudeTail,
 					func(claudeMatcher string) bool {
-						return codexEventFor(claudeEvent, e.Tail) == codexEvent &&
+						return codexEventFor(claudeEvent, wantClaudeTail) == codexEvent &&
 							matcherCompatible(
 								claudeEvent, claudeMatcher, codexEvent, e.Matcher,
 							)
@@ -687,5 +728,363 @@ func TestClaudeRootDualManifest(t *testing.T) {
 	if !bytes.Equal(claudeCopy, canonical) {
 		t.Error("claude/hooks/codex.json diverges from " +
 			"codex/hooks/hooks.json — run hack/sync-codex-skills.sh")
+	}
+}
+
+// availablePOSIXShells returns the installed POSIX shells that can run
+// `-c true`, skipping missing binaries or non-functional stubs.
+func availablePOSIXShells(t *testing.T) map[string]string {
+	t.Helper()
+	found := make(map[string]string)
+	for _, name := range []string{"sh", "bash", "dash", "zsh"} {
+		p, lookErr := exec.LookPath(name)
+		if lookErr != nil {
+			continue
+		}
+		//nolint:gosec // probe discovered POSIX shell binary in test
+		if probeErr := exec.Command(p, "-c", "true").Run(); probeErr != nil {
+			continue
+		}
+		found[name] = p
+	}
+	return found
+}
+
+// installCtxStub places the current test binary as `ctx` (or `ctx.exe`
+// on Windows) inside dir so a hook command invokes runSessionEndStub.
+func installCtxStub(t *testing.T, dir string) {
+	t.Helper()
+	exe, exeErr := os.Executable()
+	if exeErr != nil {
+		t.Fatalf("os.Executable: %v", exeErr)
+	}
+	name := "ctx"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	dst := filepath.Join(dir, name)
+	if symErr := os.Symlink(exe, dst); symErr == nil {
+		return
+	}
+	data, readErr := os.ReadFile(exe)
+	if readErr != nil {
+		t.Fatalf("read test executable: %v", readErr)
+	}
+	if writeErr := os.WriteFile(dst, data, 0o755); writeErr != nil {
+		t.Fatalf("write ctx stub: %v", writeErr)
+	}
+}
+
+// envWithOverrides returns a copy of os.Environ with keys replaced or
+// appended.
+func envWithOverrides(overrides map[string]string) []string {
+	base := os.Environ()
+	out := make([]string, 0, len(base)+len(overrides))
+	for _, entry := range base {
+		k, _, ok := strings.Cut(entry, "=")
+		if !ok {
+			continue
+		}
+		if _, replaced := overrides[k]; replaced {
+			continue
+		}
+		out = append(out, entry)
+	}
+	for k, v := range overrides {
+		out = append(out, k+"="+v)
+	}
+	return out
+}
+
+// runHookPipeEOF executes hookCmd under shellPath with stdin held open,
+// reads stdout and stderr pipes to EOF, and waits for process exit.
+// Returning quickly proves neither the shell nor the detached child
+// retains stdout/stderr or blocks on open stdin.
+func runHookPipeEOF(
+	t *testing.T, shellPath, hookCmd, cwd string, env []string,
+) (time.Duration, string, string) {
+	t.Helper()
+	//nolint:gosec // test executes embedded hook command under discovered shell
+	cmd := exec.Command(shellPath, "-c", hookCmd)
+	cmd.Dir = cwd
+	cmd.Env = env
+
+	stdinPipe, stdinErr := cmd.StdinPipe()
+	if stdinErr != nil {
+		t.Fatalf("StdinPipe: %v", stdinErr)
+	}
+	defer func() { _ = stdinPipe.Close() }()
+
+	stdoutPipe, stdoutErr := cmd.StdoutPipe()
+	if stdoutErr != nil {
+		t.Fatalf("StdoutPipe: %v", stdoutErr)
+	}
+	stderrPipe, stderrErr := cmd.StderrPipe()
+	if stderrErr != nil {
+		t.Fatalf("StderrPipe: %v", stderrErr)
+	}
+
+	start := time.Now()
+	if startErr := cmd.Start(); startErr != nil {
+		t.Fatalf("start %s: %v", shellPath, startErr)
+	}
+
+	var outBytes, errBytes []byte
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		outBytes, _ = io.ReadAll(stdoutPipe)
+	}()
+	go func() {
+		defer wg.Done()
+		errBytes, _ = io.ReadAll(stderrPipe)
+	}()
+
+	waitCh := make(chan error, 1)
+	go func() {
+		wg.Wait()
+		waitCh <- cmd.Wait()
+	}()
+
+	select {
+	case waitErr := <-waitCh:
+		elapsed := time.Since(start)
+		if waitErr != nil {
+			t.Fatalf(
+				"%s exited with %v (stdout=%q stderr=%q)",
+				shellPath, waitErr, string(outBytes), string(errBytes),
+			)
+		}
+		return elapsed, string(outBytes), string(errBytes)
+	case <-time.After(3 * time.Second):
+		_ = cmd.Process.Kill()
+		t.Fatalf(
+			"%s timed out waiting for pipe EOF (detached child held stdout/stderr)",
+			shellPath,
+		)
+		return 0, "", ""
+	}
+}
+
+// resolvePath canonicalizes symlinks for cwd comparisons across platforms.
+func resolvePath(p string) string {
+	if resolved, err := filepath.EvalSymlinks(p); err == nil {
+		return resolved
+	}
+	return filepath.Clean(p)
+}
+
+// waitForMarker polls until path appears or timeout expires.
+func waitForMarker(t *testing.T, p string, timeout time.Duration) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if _, statErr := os.Stat(p); statErr == nil {
+			return
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	t.Fatalf("detached child did not finish within %v (%s missing)", timeout, p)
+}
+
+// assertDetachedInvocation verifies that running hookCmd returns with
+// pipe EOF before the 1.5s detached child completes, invokes ctx with
+// wantArgs in wantCwd, and lets the detached child finish afterwards.
+func assertDetachedInvocation(
+	t *testing.T,
+	shellPath, hookCmd, cwd, stubPath, wantArgs, wantCwd string,
+	extraEnv map[string]string,
+) {
+	t.Helper()
+	tmp := t.TempDir()
+	argsFile := filepath.Join(tmp, "args.txt")
+	doneFile := filepath.Join(tmp, "done.txt")
+
+	overrides := map[string]string{
+		"PATH":      stubPath,
+		envStubMode: "launcher",
+		envStubArgs: argsFile,
+		envStubDone: doneFile,
+	}
+	for k, v := range extraEnv {
+		overrides[k] = v
+	}
+
+	elapsed, stdout, stderr := runHookPipeEOF(
+		t, shellPath, hookCmd, cwd, envWithOverrides(overrides),
+	)
+	if elapsed >= 1200*time.Millisecond {
+		t.Errorf("hook took %v before pipe EOF; want < 1.2s (child sleeps 1.5s)", elapsed)
+	}
+	if stdout != "" || stderr != "" {
+		t.Errorf("hook output = (%q, %q), want empty", stdout, stderr)
+	}
+	if _, statErr := os.Stat(doneFile); statErr == nil {
+		t.Error("detached child already finished before hook pipe EOF")
+	}
+
+	rawArgs, readErr := os.ReadFile(argsFile)
+	if readErr != nil {
+		t.Fatalf("ctx stub was not invoked: %v", readErr)
+	}
+	gotArgs, gotCwd, ok := strings.Cut(strings.TrimSpace(string(rawArgs)), "|")
+	if !ok {
+		t.Fatalf("malformed stub record %q", string(rawArgs))
+	}
+	if gotArgs != wantArgs {
+		t.Errorf("ctx args = %q, want %q", gotArgs, wantArgs)
+	}
+	if resolvePath(gotCwd) != resolvePath(wantCwd) {
+		t.Errorf("ctx cwd = %q, want %q", gotCwd, wantCwd)
+	}
+
+	// Ensure the detached child outlives the shell and completes
+	// cleanly before TempDir cleanup removes doneFile's directory.
+	waitForMarker(t, doneFile, 5*time.Second)
+}
+
+// TestSessionEndHooksDetach asserts two properties of the Claude Code
+// and Codex SessionEnd hooks:
+//  1. Structural: both manifests delegate SessionEnd to
+//     `ctx system session-event --type end --caller <host>` rather than
+//     running `ctx journal import` in the foreground.
+//  2. Execution: under every installed POSIX shell (sh, bash, dash, zsh),
+//     the exact manifest command returns exit 0 with stdout/stderr EOF
+//     well before a 1.5 s detached child finishes (even with stdin held
+//     open), anchors cwd properly, and exits 0 silently when `ctx` is
+//     absent from PATH.
+func TestSessionEndHooksDetach(t *testing.T) {
+	claudeManifest := readClaudeHooks(t)
+	codexManifest := readCodexHooks(t)
+
+	claudeTails := tails(t, claudeHooksPath, claudeManifest, claudeHookAnchor)
+	codexTails := tails(t, asset.PathCodexHooksJSON, codexManifest, cfgCodex.HookPrologue)
+
+	wantClaudeTail := sessionEndTail(cfgHook.ToolClaude)
+	wantCodexTail := sessionEndTail(cfgHook.ToolCodex)
+
+	assertManifestSessionEnd := func(
+		label string, m hookManifest, got []hookEntry, wantTail string,
+	) string {
+		t.Helper()
+		if len(got) != 1 {
+			t.Fatalf("%s: SessionEnd has %d handlers, want 1", label, len(got))
+		}
+		if got[0].Tail != wantTail {
+			t.Errorf(
+				"%s: SessionEnd tail = %q, want %q",
+				label, got[0].Tail, wantTail,
+			)
+		}
+		if strings.Contains(got[0].Tail, "journal import") {
+			t.Errorf("%s: SessionEnd runs foreground journal import: %q", label, got[0].Tail)
+		}
+		return m.Hooks[cfgCodex.EventSessionEnd][0].Handlers[0].Command
+	}
+
+	claudeCmd := assertManifestSessionEnd(
+		claudeHooksPath, claudeManifest,
+		claudeTails[cfgCodex.EventSessionEnd], wantClaudeTail,
+	)
+	codexCmd := assertManifestSessionEnd(
+		asset.PathCodexHooksJSON, codexManifest,
+		codexTails[cfgCodex.EventSessionEnd], wantCodexTail,
+	)
+
+	shells := availablePOSIXShells(t)
+	if len(shells) == 0 {
+		t.Skip("no POSIX shell available on PATH")
+	}
+
+	binDir := t.TempDir()
+	installCtxStub(t, binDir)
+	stubPath := binDir + string(os.PathListSeparator) + os.Getenv("PATH")
+	emptyPath := t.TempDir()
+	_, gitErr := exec.LookPath("git")
+
+	wantClaudeArgs := strings.TrimPrefix(wantClaudeTail, "ctx ")
+	wantCodexArgs := strings.TrimPrefix(wantCodexTail, "ctx ")
+
+	for _, shellName := range []string{"sh", "bash", "dash", "zsh"} {
+		shellPath, ok := shells[shellName]
+		if !ok {
+			continue
+		}
+		t.Run(shellName, func(t *testing.T) {
+			t.Parallel()
+
+			t.Run("claude_project_root", func(t *testing.T) {
+				t.Parallel()
+				projectDir := t.TempDir()
+				otherDir := t.TempDir()
+				assertDetachedInvocation(
+					t, shellPath, claudeCmd, otherDir, stubPath,
+					wantClaudeArgs, projectDir,
+					map[string]string{"CLAUDE_PROJECT_DIR": projectDir},
+				)
+			})
+
+			t.Run("codex_git_subdir", func(t *testing.T) {
+				t.Parallel()
+				if gitErr != nil {
+					t.Skip("git not on PATH")
+				}
+				repoDir := t.TempDir()
+				initCmd := exec.Command("git", "init", "-q")
+				initCmd.Dir = repoDir
+				if out, err := initCmd.CombinedOutput(); err != nil {
+					t.Fatalf("git init: %v (%s)", err, string(out))
+				}
+				subDir := filepath.Join(repoDir, "nested", "dir")
+				if mkErr := os.MkdirAll(subDir, 0o750); mkErr != nil {
+					t.Fatalf("MkdirAll: %v", mkErr)
+				}
+				assertDetachedInvocation(
+					t, shellPath, codexCmd, subDir, stubPath,
+					wantCodexArgs, repoDir, nil,
+				)
+			})
+
+			t.Run("codex_non_repo", func(t *testing.T) {
+				t.Parallel()
+				plainDir := t.TempDir()
+				assertDetachedInvocation(
+					t, shellPath, codexCmd, plainDir, stubPath,
+					wantCodexArgs, plainDir,
+					map[string]string{
+						"GIT_CEILING_DIRECTORIES": filepath.Dir(plainDir),
+					},
+				)
+			})
+
+			t.Run("ctx_absent", func(t *testing.T) {
+				t.Parallel()
+				workDir := t.TempDir()
+				argsFile := filepath.Join(workDir, "args.txt")
+				env := envWithOverrides(map[string]string{
+					"PATH":               emptyPath,
+					"CLAUDE_PROJECT_DIR": workDir,
+					envStubMode:          "launcher",
+					envStubArgs:          argsFile,
+				})
+				for _, tc := range []struct {
+					name string
+					cmd  string
+				}{
+					{"claude", claudeCmd},
+					{"codex", codexCmd},
+				} {
+					_, stdout, stderr := runHookPipeEOF(t, shellPath, tc.cmd, workDir, env)
+					if stdout != "" || stderr != "" {
+						t.Errorf("%s ctx_absent output = (%q, %q), want empty",
+							tc.name, stdout, stderr)
+					}
+					if _, statErr := os.Stat(argsFile); statErr == nil {
+						t.Errorf("%s ctx_absent unexpectedly invoked ctx stub", tc.name)
+					}
+				}
+			})
+		})
 	}
 }

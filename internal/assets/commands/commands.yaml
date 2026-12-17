@@ -1595,9 +1595,12 @@ system.sessionevent:
     Records a session lifecycle event (start or end) to the event log.
     Called by editor integrations when a workspace is opened or closed.
 
-    With --caller agy (the Antigravity Stop hook, which fires once per
-    turn) it records nothing: --type end starts a detached
-    "ctx journal import --all --yes" in the workspace and prints nothing.
+    With --caller agy (Antigravity Stop, once per turn) or --caller
+    claude, claude-code, or codex (SessionEnd), it records nothing and
+    prints nothing: --type end starts a detached "ctx journal import
+    --all --yes" in the workspace instead. Only --caller agy reads stdin
+    to anchor the workspace; claude, claude-code, and codex never read
+    stdin.
 
     Examples:
       ctx system session-event --type start --caller vscode

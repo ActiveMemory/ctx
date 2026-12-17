@@ -36,6 +36,8 @@ TASK STATUS LABELS:
 
 These have priority because other knowledge ingestion projects depend on them.
 
+- [ ] Speed up `ctx journal import --all` on large transcript trees by filtering transcripts by `cwd` before full parsing and memoising `gitRemote` per directory (ActiveMemory/ctx#180 follow-up; detached `SessionEnd` prevents hook cancellation, this shrinks the background import from tens of seconds to seconds). Spec: `specs/session-end-import-detach.md` #priority:medium #branch:fix/session-end-import-detach #added:2026-12-15-114500
+
 - [ ] Copilot CLI drops the text ctx tool hooks print: its `preToolUse` reads only `permissionDecision`, `permissionDecisionReason` and `modifiedArgs`, and its `postToolUse` reads a top-level `additionalContext` (and `modifiedResult`), so the `hookSpecificOutput.additionalContext` that `context-load-gate` and `qa-reminder` (`preToolUse`) and `post-commit` and `check-task-completion` (`postToolUse`) print never reaches the agent there, while each hook still logs and relays its event. `post-commit` can also print more than one object, which Copilot CLI parses as no output. Decide where a pre-tool reminder goes in a harness with no pre-tool context channel (`sessionStart` or `postToolUse` `additionalContext`), and print one top-level `additionalContext` object for Copilot CLI payloads (`HookInput.ToolArgs` marks them). In `ctx-hooks.json` the `write` matcher also matches no Copilot CLI tool: its file tools are `edit` and `create`. Spec: `specs/fix-copilot-cli-hook-tool-args.md` (Non-Goals) #priority:medium #branch:fix/copilot-cli-hook-tool-args #added:2026-12-09-134652
 
 - [x] BUG (data loss): `ctx learning add` clobbers a dash-bullet-format

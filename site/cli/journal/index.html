@@ -2515,9 +2515,9 @@ prompt (<code>codex exec</code> jobs started together, for example) share that
 name; one of them keeps it, and each of the others is named with its
 full session ID instead, and keeps that name even after the short one
 is free again. The Codex <code>SessionEnd</code>
-hook runs <code>ctx journal import --all -y</code> with a 3-second cap (Codex's
-limit); because the sweep is incremental, a timeout only defers the
-import to the next sweep.</p>
+hook calls <code>ctx system session-event --type end --caller codex</code>, which
+starts a detached <code>ctx journal import --all --yes</code> and exits immediately
+so the import never hits Codex's 3-second cap.</p>
 <p>Only the canonical <code>transcript.jsonl</code> of each conversation is read;
 <code>transcript_full.jsonl</code> and the <code>logs/chunks/</code> copies duplicate it, and
 the rest of the <code>brain/</code> tree (plans and other Markdown artifacts) is

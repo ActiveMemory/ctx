@@ -3,6 +3,7 @@
 <!-- INDEX:START -->
 | Date | Decision |
 |----|--------|
+| 2026-12-15 | Claude Code and Codex SessionEnd hooks detach journal import via ctx system session-event and StartImport |
 | 2026-11-30 | OpenCode 2 plugin keeps the context pointer in a session instruction entry written on the first prompt, with no compaction hook and no session.created subscription |
 | 2026-11-30 | OpenCode setup deploys a plugin per detected major version and keeps one MCP shape both versions read |
 | 2026-10-22 | ctx init writes the agent instructions to AGENTS.md; CLAUDE.md becomes an @AGENTS.md import |
@@ -63,6 +64,26 @@ For significant decisions:
 ✗ No real alternatives existed
 
 -->
+
+## [2026-12-15-114500] Claude Code and Codex SessionEnd hooks detach journal import via ctx system session-event and StartImport
+
+**Status**: Accepted
+
+**Context**: Claude Code enforces a 1.5 s plugin budget on `SessionEnd` hooks and Codex caps `SessionEnd` at 3 s. Running `ctx journal import --all -y` in the foreground gets cancelled whenever `~/.claude/projects` has a large transcript history (#180). A shell-level `cd "$DIR" && nohup ... &` parses `&` around the whole `&&` list in bash, keeping stdout/stderr pipes open in the subshell until the child releases them and adding a second command prefix for `ctx setup codex` hook merging.
+
+**Alternatives Considered**:
+- Shell `cd ... && nohup ctx journal import --all -y </dev/null >/dev/null 2>&1 &`: fragile across bash/dash/zsh subshell pipe-EOF semantics, requires `nohup` on every platform, and introduces a second prefix in `internal/codex/merge.go`.
+- Delegate `SessionEnd` to `ctx system session-event --type end --caller claude|codex` and reuse `coreJournal.StartImport` (`execDaemon.Start`): closes all standard descriptors in Go, works uniformly across POSIX shells and Windows, keeps `HookCommandPrefix` unchanged, and shares the detach path already used by Antigravity's `Stop` hook.
+
+**Decision**: Route Claude Code and Codex `SessionEnd` hooks through `ctx system session-event --type end --caller claude|codex`, launching `coreJournal.StartImport()` without reading stdin, printing stdout, or writing a session event log entry.
+
+**Rationale**: One Go detach path eliminates shell-specific pipe-retention bugs, aligns all three hook hosts (Claude Code, Codex, Antigravity) on `session-event --type end`, and lets `TestSessionEndHooksDetach` verify real pipe EOF across `sh`, `bash`, `dash`, and `zsh`.
+
+**Consequence**: `SessionEnd` exits in milliseconds while the detached import completes in the background, serialized across overlapping exits by `.context/journal/.import.lock` (#205). `session-event` skips `ReadInput` for non-Antigravity callers so an open stdin pipe cannot stall hook exit.
+
+**Related**: `specs/session-end-import-detach.md`, ActiveMemory/ctx#180, ActiveMemory/ctx#205
+
+---
 
 ## [2026-12-08-211530] One Antigravity response per hook run, written at exit
 

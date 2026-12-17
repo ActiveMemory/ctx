@@ -549,7 +549,7 @@ graph TD
     B --> C[Codex reads AGENTS.md]
     C --> D[Work happens: PreToolUse / PostToolUse / UserPromptSubmit nudges]
     D --> E[Session End]
-    E --> F[SessionEnd hook runs ctx journal import]
+    E --> F[SessionEnd hook detaches ctx journal import]
 ```
 
 1. **Session start**: the `SessionStart` hook prints `ctx agent --budget 8000`;
@@ -557,9 +557,10 @@ graph TD
    `compact`, so the packet survives compaction.
 2. **During the session**: the same gates and nudges as Claude Code, on
    Codex's tool names (`update_plan` for planning, `apply_patch` for edits).
-3. **Session end**: `ctx journal import --all -y` captures the rollout
-   transcript into `.context/journal/` (incremental; Codex caps the hook
-   at 3 seconds).
+3. **Session end**: `ctx system session-event --type end --caller codex`
+   starts a detached `ctx journal import --all --yes` to capture the
+   rollout transcript into `.context/journal/` without blocking against
+   Codex's 3-second cap.
 
 <!-- drift-check: grep -c '"type": "command"' internal/assets/codex/hooks/hooks.json -->
 <!-- drift-check: diff <(grep -oP 'ctx system \K[a-z-]+' internal/assets/codex/hooks/hooks.json | sort -u) <(sed -n '/### Codex Hooks/,/### Codex Skills/p' docs/operations/integrations.md | grep -oP '`ctx system \K[a-z-]+' | sort -u) -->
@@ -594,7 +595,7 @@ to a registered subcommand.
 | `ctx system check-freshness`      | UserPromptSubmit                        | Warn when technology-dependent constants go unreviewed     |
 | `ctx system check-skill-discovery`| UserPromptSubmit                        | One-shot mid-session tip surfacing easy-to-forget skills   |
 | `ctx system heartbeat`            | UserPromptSubmit                        | Session-alive signal with prompt count metadata            |
-| `ctx journal import --all -y`     | SessionEnd (`timeout: 3`)               | Import the session transcript into `.context/journal/`     |
+| `ctx system session-event --type end --caller codex` | SessionEnd (`timeout: 3`) | Detach `ctx journal import --all --yes` into `.context/journal/` |
 
 Differences from the Claude Code manifest, and why:
 
@@ -666,7 +667,7 @@ Codex caches plugins by version, like Claude Code. Bump `VERSION` and run
 | Nothing fires                      | Run `/hooks` in `codex` and trust the `ctx` entries                                                        |
 | Project-local hooks ignored        | Trust the project: `[projects."<abs path>"] trust_level = "trusted"` in `~/.codex/config.toml`            |
 | Every nudge appears twice          | Plugin and `.codex/hooks.json` both active; remove one (`codex plugin remove ctx@activememory-ctx`)       |
-| `SessionEnd` timeout               | First import of a large backlog; run `ctx journal import --all` once by hand, later runs are incremental  |
+| `SessionEnd` timeout               | Stale hook manifest still runs the foreground import; refresh with `ctx setup codex --write` or reinstall the plugin |
 | No Codex sessions in the journal   | Check `$CODEX_HOME`; rollouts match by working directory                                                  |
 
 ---

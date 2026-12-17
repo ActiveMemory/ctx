@@ -40,15 +40,18 @@ var startImport = coreJournal.StartImport
 // and sends a notification. No-op if the context directory is not
 // initialized.
 //
-// For Antigravity (`--caller agy`) it records nothing: Antigravity
-// has no session-end event and runs this command on Stop, once per
-// turn, so `--type end` starts a detached `ctx journal import --all
-// --yes` in the workspace instead and prints nothing.
+// For Antigravity (`--caller agy`, run on Stop once per turn) and
+// for Claude Code and Codex (`--caller claude`, `--caller claude-code`,
+// or `--caller codex`, run on SessionEnd), it records nothing and
+// prints nothing; `--type end` starts a detached
+// `ctx journal import --all --yes` in the workspace instead via
+// [coreJournal.StartImport].
 //
 // Parameters:
 //   - cmd: Cobra command for output
 //   - eventType: "start" or "end"
-//   - caller: identifier of the calling editor (e.g. "vscode")
+//   - caller: identifier of the calling editor or CLI (e.g. "vscode",
+//     "claude", "claude-code", "codex", "agy")
 //
 // Returns:
 //   - error: Non-nil if eventType is invalid
@@ -74,12 +77,12 @@ func Run(cmd *cobra.Command, eventType, caller string) error {
 			cfgEvent.TypeStart, cfgEvent.TypeEnd, eventType)
 	}
 
-	if isAgy {
+	if isAgy || coreSession.ImportCaller(caller) {
 		if eventType == cfgEvent.TypeEnd {
-			// Stop fires once per turn, so imports from rapid turns
-			// can overlap. The journal import lock lets one run at a
-			// time; one that finds it held skips, and the next sweep
-			// picks up what it skipped.
+			// Concurrent imports from overlapping turns or sessions
+			// serialize on .context/journal/.import.lock; one that
+			// finds it held skips, and the next sweep picks up what
+			// it skipped.
 			if startErr := startImport(); startErr != nil {
 				logWarn.Warn(warn.JournalImportStart, startErr)
 			}

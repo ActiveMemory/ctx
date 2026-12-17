@@ -228,3 +228,18 @@ func WriteStats(sessionID string, stats entity.Stats) error {
 
 	return internalIo.AppendBytes(path, data, fs.PermSecret)
 }
+
+// ImportCaller reports whether caller is an AI CLI whose SessionEnd hook
+// detaches the journal import through `ctx system session-event`
+// (Claude Code or Codex) instead of recording an editor session event.
+//
+// Parameters:
+//   - caller: --caller value of the hook command
+//
+// Returns:
+//   - bool: true when --type end should launch the detached import
+func ImportCaller(caller string) bool {
+	return caller == hook.ToolClaude ||
+		caller == hook.ToolClaudeCode ||
+		caller == hook.ToolCodex
+}
