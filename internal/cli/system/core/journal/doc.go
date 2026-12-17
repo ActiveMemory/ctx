@@ -13,32 +13,32 @@
 //
 // # Public Surface
 //
-//   - **[NewestMtime](dir)**: returns the modification
-//     time of the most recently changed file in `dir`,
-//     or zero time when the directory is empty/missing.
-//     Used to compare the journal directory's freshness
-//     to the raw-source directory.
-//   - **[CountNewerFiles](dir, since)**: counts files
-//     in `dir` modified strictly after `since`. The
-//     hook calls this with the last-known-import
-//     timestamp to surface "N new sessions to import".
-//   - **[CountNewerAgyTranscripts](since)**: the
+//   - **[NewestMtime](dir, ext)**: returns the mtime
+//     (Unix seconds) of the newest file with extension
+//     `ext` directly in `dir`, or 0 when there is none.
+//     The hook uses it for the newest journal entry.
+//   - **[CountNewerFiles](dir, ext, refTime)**: resolves a
+//     symlinked `dir` first and counts files with extension
+//     `ext` beneath it modified strictly after `refTime`,
+//     skipping `subagents/` directories as the journal parser
+//     does. The hook passes the mtime of the newest journal
+//     entry to surface "N new sessions to import".
+//   - **[CountNewerAgyTranscripts](refTime)**: the
 //     Antigravity counterpart; stats only each
 //     conversation's canonical transcript.jsonl
 //     instead of walking the brain tree.
-//   - **[CountUnenriched](journalDir)**: counts entries
-//     in `journalDir` that have not been enriched
-//     (frontmatter `enriched: false` or missing).
-//     Surfaces the "N entries waiting for enrichment"
-//     nudge.
-//   - **[CheckStage](path, stage)**: predicate; is
-//     `path`'s frontmatter at or past `stage`?
-//     [internal/journal/state] supplies the canonical
-//     stage strings.
-//   - **[MarkStage](path, stage)**: atomically updates
-//     the frontmatter `stage:` field. Used by the
-//     enrichment pipeline to advance an entry through
-//     normalize → enrich → wrap.
+//   - **[CountUnenriched](dir)**: counts journal `.md`
+//     files in `dir` that have no enriched date in the
+//     journal state file. Surfaces the "N entries
+//     waiting for enrichment" nudge.
+//   - **[CheckStage](filename, stage)**: reads the
+//     value of a processing stage for a journal file
+//     from the journal state; [internal/journal/state]
+//     supplies the canonical stage names.
+//   - **[MarkStage](filename, stage)**: sets a
+//     processing stage for a journal file and saves
+//     the journal state. Both back
+//     `ctx system mark-journal`.
 //   - **[StartImport]()**: starts a detached
 //     `ctx journal import --all --yes` in the current
 //     directory with the running binary. The

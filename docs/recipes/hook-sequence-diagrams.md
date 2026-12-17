@@ -424,7 +424,7 @@ sequenceDiagram
         Hook-->>CC: (silent exit)
     end
     Hook->>Journal: Get newest entry mtime
-    Hook->>Sessions: Count .jsonl files newer than journal
+    Hook->>Sessions: Count .jsonl files newer than journal (skips subagents/)
     Hook->>Agy: Count conversations with transcript.jsonl newer than journal
     Hook->>Journal: Count unenriched entries
     alt unimported == 0 and unenriched == 0

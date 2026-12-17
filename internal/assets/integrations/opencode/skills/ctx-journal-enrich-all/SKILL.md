@@ -20,30 +20,13 @@ Full journal pipeline: import if needed, then batch-enrich.
 
 ### Step 0: Import If Needed
 
-Before enriching, check whether there are unimported sessions. If
-the journal directory has no `.md` files at all, or if there are
-`.jsonl` session files newer than the newest journal entry, import
-them first.
+Before enriching, run the journal importer across all configured
+providers. It skips `subagents/` and unchanged sessions via
+`.state.json`, resolves symlinked roots, and works identically across
+Linux, macOS, and Windows:
 
 ```bash
-CTX_PATH=$(ctx system bootstrap -q)
-JOURNAL_DIR="$CTX_PATH/journal"
-
-# Check if any .md files exist
-md_count=$(ls "$JOURNAL_DIR"/*.md 2>/dev/null | wc -l)
-
-if [ "$md_count" -eq 0 ]; then
-  echo "No journal entries found: importing all sessions."
-  ctx journal import --all --yes
-else
-  # Compare newest .md mtime against .jsonl files
-  newest_md=$(stat -c %Y $(ls -t "$JOURNAL_DIR"/*.md | head -1))
-  unimported=$(find ~/.claude/projects -name "*.jsonl" -newermt @${newest_md} 2>/dev/null | wc -l)
-  if [ "$unimported" -gt 0 ]; then
-    echo "$unimported unimported session(s) found: importing first."
-    ctx journal import --all --yes
-  fi
-fi
+ctx journal import --all --yes
 ```
 
 Report how many sessions were imported (or "none needed") before

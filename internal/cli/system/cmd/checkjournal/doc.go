@@ -16,15 +16,16 @@
 //  1. **Unimported sessions**: counts the session files
 //     (.jsonl) of Claude Code (the projects directory),
 //     Codex, Copilot Chat and Copilot CLI (the parser's
-//     *SessionDirs helpers) and the Antigravity
+//     *SessionDirs helpers), skipping subagents/ as the
+//     journal parser does, and the Antigravity
 //     conversations whose canonical transcript.jsonl is
 //     newer than the most recent journal entry,
 //     indicating sessions that have not been imported
 //     into the journal yet. The hook stays silent when
 //     no session source directory exists.
 //  2. **Unenriched entries**: counts journal entries
-//     (.md) that lack frontmatter enrichment (tags,
-//     summary, metadata).
+//     (.md) that have no enriched date in the journal
+//     state file.
 //
 // When either count is nonzero, the hook emits a nudge
 // box showing the counts and suggesting the appropriate
