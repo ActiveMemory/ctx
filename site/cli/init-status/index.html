@@ -2137,7 +2137,7 @@ refuses and writes nothing. Run <code>ctx init --merge</code> to upgrade it in p
 <p>The budget controls how much context is included. Entries are selected
 in priority tiers:</p>
 <ol>
-<li><strong>Constitution</strong>: every checkbox rule, in full (<em>inviolable rules</em>)</li>
+<li><strong>Constitution</strong>: every checkbox rule, in full (<em>inviolable rules</em>; no budget cap)</li>
 <li><strong>Tasks</strong>: all active tasks, up to 40% of budget</li>
 <li><strong>Conventions</strong>: all conventions, up to 20% of budget</li>
 <li><strong>Decisions</strong>: scored by recency and relevance to active tasks</li>
@@ -2171,7 +2171,7 @@ their full body. Entries that don't fit get title-only summaries in an
 <tr>
 <td>Constitution</td>
 <td><code>CONSTITUTION.md</code></td>
-<td>Every checkbox rule, wrapped lines included (<em>never truncated</em>)</td>
+<td>Every checkbox rule, wrapped lines included (<em>uncapped, never truncated</em>)</td>
 </tr>
 <tr>
 <td>Current Tasks</td>
@@ -2201,7 +2201,9 @@ their full body. Entries that don't fit get title-only summaries in an
 </tbody>
 </table>
 <p>The Constitution section copies only checkbox items (<code>- [ ]</code> and
-<code>- [x]</code>). Prose in <code>CONSTITUTION.md</code> outside them is not copied into
+<code>- [x]</code>). It has no budget cap and is always included in full, so a
+large <code>CONSTITUTION.md</code> can exceed a tight <code>--budget</code> and leave no room
+for lower tiers. Prose in <code>CONSTITUTION.md</code> outside them is not copied into
 the packet; agents reach it through "Read These Files", which lists
 <code>CONSTITUTION.md</code> first. A wrapped rule keeps its continuation
 lines, indented or not. A blank line ends the rule, and so does a

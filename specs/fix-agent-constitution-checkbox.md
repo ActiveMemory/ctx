@@ -102,7 +102,10 @@ bodies, so it is unchanged.
 - `internal/cli/agent/agent_test.go`: `TestAgentPacketConstitution`
   initializes a project, writes a CONSTITUTION.md with a wrapped rule,
   runs `ctx agent --format json` and asserts the packet's
-  `constitution` holds every rule in full.
+  `constitution` holds every rule in full, and runs `ctx agent` in the
+  default Markdown format with a fresh command instance to assert the
+  `## Constitution (NEVER VIOLATE)` section lists every wrapped rule in
+  full.
 
 ## Known limits
 

@@ -150,7 +150,7 @@ ctx agent [flags]
 The budget controls how much context is included. Entries are selected
 in priority tiers:
 
-1. **Constitution**: every checkbox rule, in full (*inviolable rules*)
+1. **Constitution**: every checkbox rule, in full (*inviolable rules*; no budget cap)
 2. **Tasks**: all active tasks, up to 40% of budget
 3. **Conventions**: all conventions, up to 20% of budget
 4. **Decisions**: scored by recency and relevance to active tasks
@@ -172,7 +172,7 @@ their full body. Entries that don't fit get title-only summaries in an
 | Section          | Source            | Selection                                                       |
 |------------------|-------------------|-----------------------------------------------------------------|
 | Read These Files | all `.context/`   | Non-empty files in priority order                               |
-| Constitution     | `CONSTITUTION.md` | Every checkbox rule, wrapped lines included (*never truncated*) |
+| Constitution     | `CONSTITUTION.md` | Every checkbox rule, wrapped lines included (*uncapped, never truncated*) |
 | Current Tasks    | `TASKS.md`        | All unchecked tasks (*budget-capped*)                           |
 | Key Conventions  | `CONVENTIONS.md`  | All items (*budget-capped*)                                     |
 | Recent Decisions | `DECISIONS.md`    | Full body, scored by relevance                                  |
@@ -180,7 +180,9 @@ their full body. Entries that don't fit get title-only summaries in an
 | Also Noted       | overflow          | Title-only summaries                                            |
 
 The Constitution section copies only checkbox items (`- [ ]` and
-`- [x]`). Prose in `CONSTITUTION.md` outside them is not copied into
+`- [x]`). It has no budget cap and is always included in full, so a
+large `CONSTITUTION.md` can exceed a tight `--budget` and leave no room
+for lower tiers. Prose in `CONSTITUTION.md` outside them is not copied into
 the packet; agents reach it through "Read These Files", which lists
 `CONSTITUTION.md` first. A wrapped rule keeps its continuation
 lines, indented or not. A blank line ends the rule, and so does a

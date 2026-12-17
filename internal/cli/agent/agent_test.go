@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/ActiveMemory/ctx/internal/cli/initialize"
@@ -88,6 +89,24 @@ func TestAgentPacketConstitution(t *testing.T) {
 	if !slices.Equal(pkt.Constitution, want) {
 		t.Errorf("packet constitution = %#v, want %#v",
 			pkt.Constitution, want)
+	}
+
+	var mdOut bytes.Buffer
+	mdCmd := Cmd()
+	mdCmd.SetOut(&mdOut)
+	mdCmd.SetArgs([]string{})
+	if err := mdCmd.Execute(); err != nil {
+		t.Fatalf("agent markdown command failed: %v", err)
+	}
+	md := mdOut.String()
+	for _, needle := range []string{
+		"## Constitution (NEVER VIOLATE)",
+		"- First rule",
+		"- Second rule wraps onto a second line",
+	} {
+		if !strings.Contains(md, needle) {
+			t.Errorf("markdown packet missing %q:\n%s", needle, md)
+		}
 	}
 }
 
