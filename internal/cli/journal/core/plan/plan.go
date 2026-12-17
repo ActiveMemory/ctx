@@ -265,27 +265,36 @@ func Import(
 }
 
 // Rename applies a planned rename: it moves the entry's files and the
-// state of every part to the new name. Moving the files rewrites the
-// links between the parts, so each part whose body was still ctx's
-// last write gets the render hash of its rewritten body; a hand-edited
-// part keeps its old hash and stays protected from growth re-renders.
+// state of every part whose file moved (or was absent on disk) to the
+// new name. Moving the files rewrites the links between the parts that
+// actually moved, so each such part whose body was still ctx's last
+// write gets the render hash of its rewritten body; a hand-edited part
+// keeps its old hash and stays protected from growth re-renders, and a
+// part whose file move failed keeps its state under the old name.
 //
 // Parameters:
 //   - journalDir: absolute path to the journal directory.
 //   - op: the rename to apply.
 //   - jstate: journal processing state to update.
 func Rename(journalDir string, op entity.RenameOp, jstate *state.State) {
-	owned := make([]bool, op.NumParts+1)
-	for p := 1; p <= op.NumParts; p++ {
+	numParts := op.NumParts
+	if numParts < 1 {
+		numParts = 1
+	}
+	owned := make([]bool, numParts+1)
+	for p := 1; p <= numParts; p++ {
 		old := partFilename(op.OldBase, p)
 		owned[p] = !bodyEdited(
 			filepath.Join(journalDir, old), jstate.RenderHash(old),
 		)
 	}
-	index.RenameJournalFiles(
-		journalDir, op.OldBase, op.NewBase, op.NumParts,
+	moved := index.RenameJournalFiles(
+		journalDir, op.OldBase, op.NewBase, numParts,
 	)
-	for p := 1; p <= op.NumParts; p++ {
+	for p := 1; p <= numParts; p++ {
+		if !moved[p-1] {
+			continue
+		}
 		name := partFilename(op.NewBase, p)
 		jstate.Rename(partFilename(op.OldBase, p), name)
 		if !owned[p] {

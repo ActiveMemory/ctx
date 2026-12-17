@@ -147,7 +147,9 @@ func CleanTitle(s string) string {
 // character matched by [regex.FilenamePathUnsafe] becomes a hyphen: a
 // free-form title or session ID cannot put a path separator or a
 // character Windows rejects into the journal filename, and a slug that
-// is already safe keeps its name.
+// is already safe keeps its name. A sanitized s.Slug fallback longer
+// than [rc.TitleSlugMaxLen] runes is truncated to fit (preferring the
+// last hyphen boundary) so long titles cannot produce over-long names.
 //
 // Parameters:
 //   - s: Session to derive the slug from
@@ -175,7 +177,8 @@ func ForTitle(s *entity.Session, existingTitle string) (slug, title string) {
 	}
 
 	if s.Slug != "" {
-		return regex.FilenamePathUnsafe.ReplaceAllString(s.Slug, token.Dash), ""
+		safe := regex.FilenamePathUnsafe.ReplaceAllString(s.Slug, token.Dash)
+		return truncateRunes(safe, rc.TitleSlugMaxLen()), ""
 	}
 
 	short := s.ID

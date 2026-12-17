@@ -101,7 +101,10 @@ messages that enrichment titles and the user resumes later.
    so Windows' rule against a trailing dot or space never applies, and
    trimming would rename entries whose names are valid everywhere.
    `JournalFilename` and the short-ID fallback of `ForTitle` apply the
-   same replacement to `s.ID[:8]`.
+   same replacement to `s.ID[:8]`. A sanitized `s.Slug` fallback longer
+   than `rc.TitleSlugMaxLen()` runes is truncated to fit (preferring the
+   last hyphen boundary and trimming trailing hyphens unless doing so
+   would empty it), so over-long titles cannot produce invalid filenames.
 2. **Renames after the last exit.** `Run` now returns from `--dry-run`
    and from a declined confirmation before any rename, and applies the
    renames right before `execute.Import` writes the entries.
@@ -126,11 +129,14 @@ messages that enrichment titles and the user resumes later.
    the new `plan.Rename` for each planned rename. Before it renames
    the files, `Rename` records which parts are still ctx's last write
    under the old name (the body-edit guard, `bodyEdited`). It then
-   calls `index.RenameJournalFiles`, renames the state entry of every
-   part (`<base>-pN.md`, not only `<base>.md`), and records for each
-   owned part the render hash of its body after the nav-link rewrite.
-   A hand-edited part keeps its old hash and stays protected. A later
-   growth sweep completes the owned parts.
+   calls `index.RenameJournalFiles`, which returns a per-part `[]bool`
+   reporting whether each part succeeded moving (or was absent on disk)
+   and rewrites navigation links only inside parts that actually moved.
+   `Rename` renames the state entry and re-hashes owned bodies only for
+   parts where `moved[p-1]` is true; a part whose file move fails keeps
+   its state under the old name, and a hand-edited part keeps its old
+   hash and stays protected. A later growth sweep completes the owned
+   parts.
 6. **Never take a name another entry holds.** Item 1 maps names that
    differ only in replaced characters to one filename: the Markdown
    sessions `fix:auth.md` and `fix-auth.md`, which main writes as
@@ -211,7 +217,10 @@ item 6 lets a case-only rename through:
 - `internal/slug`: `TestForTitle_FallbackSlugIsPathSafe`. In the
   fallback, `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, and control
   characters become `-`; `My Chat`, `認証エラーを修正`, and `Fix bug.`
-  come back unchanged. `TestForTitle_ShortIDFallbackIsPathSafe`: the
+  come back unchanged. `TestForTitle_LongFallbackSlugCapped`: fallback
+  slugs longer than `rc.TitleSlugMaxLen()` runes are truncated on a
+  hyphen or rune boundary with valid UTF-8 and no empty result.
+  `TestForTitle_ShortIDFallbackIsPathSafe`: the
   session ID `fix:auth/x-uuid` gives the slug `fix-auth`.
 - `internal/cli/journal/core/source/format`:
   `TestFormatJournalFilename_ShortIDIsPathSafe`. The IDs `fix:auth`
@@ -255,6 +264,14 @@ item 6 lets a case-only rename through:
   two-part entry whose part 1 is ctx's last write and whose part 2
   was edited by hand; after `Rename`, part 1's hash matches its
   rewritten body and part 2 keeps its old hash.
+  `TestRename_FailedFileMoveKeepsOldState`: when part 2's rename fails
+  (blocked by a non-empty directory), part 1 updates normally while part
+  2 keeps its state and lock mark under the old filename.
+- `internal/cli/journal/core/index`:
+  `TestRenameJournalFiles_PartialFailureAndClamp` and
+  `TestUpdateMovedNavLinks_SkipsUnmovedTarget` pin `numParts` clamping,
+  per-part `moved` reporting, and leaving unmoved/foreign targets
+  untouched during navigation-link updates.
 - `internal/cli/journal/core/plan`, the name collisions of item 6:
   - `TestHeldByOtherFile`: a different file under the new name of
     part 1 or part 2 blocks the rename, also when the old part 2 does
@@ -323,6 +340,3 @@ item 6 lets a case-only rename through:
   other entry holds the name; #230 names such sessions by their full
   ID. An entry without a `session_id` under a session's name is still
   adopted as that session's entry, as on main.
-- A rename whose file move fails. `index.RenameJournalFiles` logs the
-  error, and `plan.Rename` still moves the state, as main does (main
-  for part 1, this change for every part).

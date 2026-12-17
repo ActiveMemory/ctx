@@ -485,6 +485,63 @@ func TestRename_RehashesOwnedParts(t *testing.T) {
 	}
 }
 
+// TestRename_FailedFileMoveKeepsOldState checks that when a part's
+// os.Rename fails, its state entry stays under the old filename and is
+// neither moved nor re-hashed under the new name, while parts that did
+// move still update normally.
+func TestRename_FailedFileMoveKeepsOldState(t *testing.T) {
+	dir := t.TempDir()
+	body1 := "[Next](old-p2.md)\n"
+	body2 := "[Previous](old.md)\n"
+	hash2 := state.HashRender(body2)
+	st := &state.State{
+		Version: state.CurrentVersion,
+		Entries: map[string]state.File{
+			"old.md":    {RenderHash: state.HashRender(body1)},
+			"old-p2.md": {RenderHash: hash2, Locked: "2026-01-15"},
+		},
+		Sessions: map[string]state.Source{},
+	}
+	for name, body := range map[string]string{
+		"old.md": body1, "old-p2.md": body2,
+	} {
+		if err := os.WriteFile(
+			filepath.Join(dir, name), []byte(body), fs.PermFile,
+		); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Non-empty directory at new-p2.md forces os.Rename to fail even as root.
+	blocker := filepath.Join(dir, "new-p2.md")
+	if err := os.Mkdir(blocker, fs.PermExec); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(
+		filepath.Join(blocker, "keep"), []byte("x"), fs.PermFile,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	Rename(dir, entity.RenameOp{OldBase: "old", NewBase: "new", NumParts: 2}, st)
+
+	if st.RenderHash("old.md") != "" {
+		t.Errorf("moved part 1 kept old state: %+v", st.Entries)
+	}
+	if got, want := st.RenderHash("new.md"),
+		state.HashRender("[Next](new-p2.md)\n"); got != want {
+		t.Errorf("new.md hash = %q, want %q", got, want)
+	}
+	if got := st.RenderHash("old-p2.md"); got != hash2 {
+		t.Errorf("failed part 2 lost old hash: got %q, want %q", got, hash2)
+	}
+	if !st.Locked("old-p2.md") {
+		t.Error("failed part 2 lost locked mark under old name")
+	}
+	if _, ok := st.Entries["new-p2.md"]; ok {
+		t.Errorf("failed part 2 moved state to new-p2.md: %+v", st.Entries)
+	}
+}
+
 func emptyState() *state.State {
 	return &state.State{
 		Version:  state.CurrentVersion,

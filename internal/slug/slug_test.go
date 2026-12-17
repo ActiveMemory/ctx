@@ -9,6 +9,7 @@ package slug
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/ActiveMemory/ctx/internal/config/journal"
 	"github.com/ActiveMemory/ctx/internal/entity"
@@ -305,5 +306,63 @@ func TestForTitle_ShortIDFallbackIsPathSafe(t *testing.T) {
 	gotSlug, _ := ForTitle(s, "")
 	if gotSlug != "fix-auth" {
 		t.Errorf("ForTitle() slug = %q, want %q", gotSlug, "fix-auth")
+	}
+}
+
+func TestForTitle_LongFallbackSlugCapped(t *testing.T) {
+	maxLen := journal.TitleSlugMaxLen
+	tests := []struct {
+		name string
+		slug string
+		want string
+	}{
+		{
+			name: "no hyphen cuts at rune cap",
+			slug: strings.Repeat("a", 240),
+			want: strings.Repeat("a", maxLen),
+		},
+		{
+			name: "hyphen boundary preferred within cap",
+			slug: "alpha-beta-gamma-delta-epsilon-zeta-eta-theta-iota-kappa",
+			want: "alpha-beta-gamma-delta-epsilon-zeta-eta-theta",
+		},
+		{
+			name: "trailing hyphens trimmed before cap",
+			slug: strings.Repeat("b", 40) + "---" + strings.Repeat("c", 20),
+			want: strings.Repeat("b", 40),
+		},
+		{
+			name: "multibyte runes cut on rune boundary",
+			slug: strings.Repeat("認", maxLen+15),
+			want: strings.Repeat("認", maxLen),
+		},
+		{
+			name: "all hyphens stays non-empty at cap",
+			slug: strings.Repeat("-", maxLen+10),
+			want: strings.Repeat("-", maxLen),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &entity.Session{
+				ID:           "c0ffee12-full-uuid",
+				Slug:         tt.slug,
+				FirstUserMsg: "認証エラー 🎉",
+			}
+			gotSlug, gotTitle := ForTitle(s, "")
+			if gotTitle != "" {
+				t.Errorf("ForTitle() title = %q, want empty", gotTitle)
+			}
+			if !utf8.ValidString(gotSlug) {
+				t.Errorf("ForTitle() slug is not valid UTF-8: %q", gotSlug)
+			}
+			if utf8.RuneCountInString(gotSlug) > maxLen {
+				t.Errorf("ForTitle() slug rune count %d > %d",
+					utf8.RuneCountInString(gotSlug), maxLen)
+			}
+			if gotSlug != tt.want {
+				t.Errorf("ForTitle() slug = %q, want %q", gotSlug, tt.want)
+			}
+		})
 	}
 }

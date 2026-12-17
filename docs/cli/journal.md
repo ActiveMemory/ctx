@@ -185,12 +185,17 @@ kebab-case), else from the tool's own session name (a Claude Code slug, a
 Copilot chat's custom title, a Markdown session's file name), else from the
 short session ID. The tool's session name and the short ID are kept as is,
 except that `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, and control
-characters become `-`: a filename holds no path separator and no character
-Windows rejects. When an existing entry's name changes, import renames the
-file and keeps its content: the renamed entry is skipped, completed, or left
-alone as locked, exactly as under its old name. The one change is in an entry
-split into parts: every occurrence of the old file name in each part (the
-links between the parts) becomes the new name, in locked entries too.
+characters become `-`, and a fallback session name longer than
+`title_slug_max_len` (default 50) runes is truncated (preferring a hyphen
+boundary): a filename holds no path separator, no character Windows
+rejects, and cannot grow unbounded. When an existing entry's name
+changes, import renames the file and keeps its content: the renamed
+entry is skipped, completed, or left alone as locked, exactly as under
+its old name (if renaming a part fails, that part keeps its state under
+the old filename and its navigation links are not rewritten). The one
+change is in an entry split into parts: every occurrence of the old file
+name in each moved part (the links between the parts) becomes the new
+name, in locked entries too.
 `--dry-run` counts the planned renames in its summary and renames nothing.
 
 Two sessions can map to the same filename, because names that differ only in

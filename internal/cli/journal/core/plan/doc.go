@@ -52,11 +52,12 @@
 //
 // # Rename Function
 //
-// [Rename] moves an entry's part files and their state
-// entries to the new name. Moving the files rewrites the
-// links between the parts, so each part whose body was
-// still ctx's last write gets the hash of its rewritten
-// body; a growth sweep can then still complete it.
+// [Rename] moves an entry's part files and, for each part
+// that moved or was absent on disk, its state entry to the
+// new name. Moving the files rewrites the links between
+// renamed parts, so each such part whose body was still
+// ctx's last write gets the hash of its rewritten body; a
+// part whose move fails keeps its state under the old name.
 //
 // # Connection to Other Layers
 //
