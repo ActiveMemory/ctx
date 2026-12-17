@@ -12,12 +12,14 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/i18n"
+	"github.com/ActiveMemory/ctx/internal/journal/parser"
 )
 
 // matchSessions returns the sessions a --show query selects: those whose
-// ID starts with the query or whose slug contains it, case-folded. An
-// exact ID match wins outright, so a printed full ID always resolves even
-// when it is a prefix of another session's ID.
+// ID starts with the query, whose [parser.ShortID] matches it exactly,
+// or whose slug contains it, case-folded. An exact ID match wins
+// outright, so a printed full ID always resolves even when it is a
+// prefix of another session's ID.
 //
 // Parameters:
 //   - sessions: Candidate sessions
@@ -36,6 +38,7 @@ func matchSessions(
 			return []*entity.Session{s}
 		}
 		if strings.HasPrefix(id, q) ||
+			i18n.Fold(parser.ShortID(s)) == q ||
 			strings.Contains(i18n.Fold(s.Slug), q) {
 			matches = append(matches, s)
 		}

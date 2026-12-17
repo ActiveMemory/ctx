@@ -10,11 +10,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	cfgDrift "github.com/ActiveMemory/ctx/internal/config/drift"
 	cfgHook "github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/marker"
+	"github.com/ActiveMemory/ctx/internal/config/token"
 	"github.com/ActiveMemory/ctx/internal/steering"
 	"github.com/ActiveMemory/ctx/internal/testutil/testctx"
 )
@@ -37,7 +39,7 @@ func TestCheckSteeringTools(t *testing.T) {
 		{
 			name: "valid tool identifiers",
 			files: map[string]string{
-				"api.md": "---\nname: api\ntools: [claude, cursor, agy]\n---\nBody\n",
+				"api.md": "---\nname: api\ntools: [claude, cursor, agy, freehand]\n---\nBody\n",
 			},
 			wantWarnings: 0,
 			wantPassed:   true,
@@ -105,9 +107,14 @@ func TestCheckSteeringTools(t *testing.T) {
 				}
 			}
 
+			listed := strings.Join(supportedTools, token.CommaSpace)
 			for _, w := range report.Warnings {
 				if w.Type != cfgDrift.IssueInvalidTool {
 					t.Errorf("expected issue type %q, got %q", cfgDrift.IssueInvalidTool, w.Type)
+				}
+				if !strings.Contains(w.Message, listed) ||
+					strings.Contains(w.Message, "%!") {
+					t.Errorf("message %q does not list %q", w.Message, listed)
 				}
 			}
 
@@ -376,6 +383,12 @@ func TestCheckRCTool(t *testing.T) {
 			wantPassed:   true,
 		},
 		{
+			name:         "valid freehand tool",
+			rcContent:    "tool: freehand\n",
+			wantWarnings: 0,
+			wantPassed:   true,
+		},
+		{
 			name:         "invalid tool",
 			rcContent:    "tool: vscode\n",
 			wantWarnings: 1,
@@ -419,9 +432,14 @@ func TestCheckRCTool(t *testing.T) {
 				}
 			}
 
+			listed := strings.Join(supportedTools, token.CommaSpace)
 			for _, w := range report.Warnings {
 				if w.Type != cfgDrift.IssueInvalidTool {
 					t.Errorf("expected issue type %q, got %q", cfgDrift.IssueInvalidTool, w.Type)
+				}
+				if !strings.Contains(w.Message, listed) ||
+					strings.Contains(w.Message, "%!") {
+					t.Errorf("message %q does not list %q", w.Message, listed)
 				}
 			}
 

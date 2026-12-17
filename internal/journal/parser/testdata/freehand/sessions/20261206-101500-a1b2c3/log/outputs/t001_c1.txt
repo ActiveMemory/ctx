@@ -1,0 +1,4 @@
+$ ls
+README.md
+go.mod
+main.go

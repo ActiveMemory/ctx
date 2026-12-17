@@ -886,6 +886,8 @@
       
         
       
+        
+      
     
     
     
@@ -2282,7 +2284,7 @@ See <a href="../contributing/#configuration-profiles">Contributing: Configuratio
 </span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="c1">#     - nudge</span>
 </span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="c1">#     - relay</span>
 </span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="c1">#</span>
-</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="c1"># tool: ""              # Active AI tool: claude, cursor, cline, kiro, codex, agy (claude/codex/agy: steering sync is a no-op)</span>
+</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="c1"># tool: ""              # Active AI tool: claude, cursor, cline, kiro, codex, agy, freehand (claude/codex/agy/freehand: steering sync is a no-op)</span>
 </span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="c1">#</span>
 </span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a><span class="c1"># steering:             # Steering layer configuration</span>
 </span><span id="__span-1-41"><a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a><span class="c1">#   dir: .context/steering</span>
@@ -2431,7 +2433,7 @@ See <a href="../contributing/#configuration-profiles">Contributing: Configuratio
 <td><code>tool</code></td>
 <td><code>string</code></td>
 <td><em>(empty)</em></td>
-<td>Active AI tool identifier (<code>claude</code>, <code>cursor</code>, <code>cline</code>, <code>kiro</code>, <code>codex</code>, <code>agy</code>). Used by steering sync and hook dispatch; for <code>claude</code>, <code>codex</code>, and <code>agy</code>, <code>ctx steering sync</code> prints an info line and exits 0</td>
+<td>Active AI tool identifier (<code>claude</code>, <code>cursor</code>, <code>cline</code>, <code>kiro</code>, <code>codex</code>, <code>agy</code>, <code>freehand</code>). Used by steering sync and hook dispatch; for <code>claude</code>, <code>codex</code>, <code>agy</code>, and <code>freehand</code>, <code>ctx steering sync</code> prints an info line and exits 0</td>
 </tr>
 <tr>
 <td><code>steering.dir</code></td>

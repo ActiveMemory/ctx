@@ -1,0 +1,6 @@
+$ go test ./...
+--- FAIL: TestGreeting (0.00s)
+    main_test.go:9: got "hello", want "Hello"
+FAIL
+FAIL	example.com/probe	0.004s
+FAIL

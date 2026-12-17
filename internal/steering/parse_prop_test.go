@@ -28,7 +28,7 @@ type validSteeringFile struct {
 
 var inclusionModes = []cfgSteering.InclusionMode{cfgSteering.InclusionAlways, cfgSteering.InclusionAuto, cfgSteering.InclusionManual}
 
-var validTools = []string{"claude", "cursor", "cline", "kiro", "codex"}
+var validTools = []string{"claude", "cursor", "cline", "kiro", "codex", "freehand"}
 
 // Generate implements quick.Generator for validSteeringFile.
 func (validSteeringFile) Generate(rand *rand.Rand, size int) reflect.Value {

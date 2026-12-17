@@ -156,6 +156,12 @@ const (
 	// pass retries the removal.
 	DreamRemoveDigest = "dream: remove stale digest %s: %v"
 
+	// FreeHandUnknownKind is the stderr format for a FreeHand journal
+	// event kind the parser does not recognize. Takes (journal path,
+	// kind, the FreeHand version ctx was tested with).
+	FreeHandUnknownKind = "freehand: %s: skipped unknown journal " +
+		"event kind %q (ctx is tested with FreeHand %s)"
+
 	// DriftReload is the stderr format for a failed context reload
 	// during the drift post-fix re-check. On failure the prior
 	// context is reused, so the re-displayed report may be stale.

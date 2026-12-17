@@ -215,7 +215,7 @@
     },
     "tool": {
       "type": "string",
-      "description": "Active AI tool identifier (e.g., claude, cursor, cline, kiro, codex, agy)."
+      "description": "Active AI tool identifier (e.g., claude, cursor, cline, kiro, codex, agy, freehand)."
     },
     "steering": {
       "type": "object",

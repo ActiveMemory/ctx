@@ -26,6 +26,7 @@ var registeredParsers = []Session{
 	NewCopilotCLI(),
 	NewCodex(),
 	NewAgy(),
+	NewFreeHand(),
 	NewMarkdownSession(),
 }
 
@@ -82,8 +83,10 @@ func ScanDirectoryWithErrors(
 
 		if d.IsDir() {
 			// Skip subagents directories - they contain sidechain sessions
-			// that share the parent sessionId and would cause duplicates
-			if d.Name() == parser.DirSubagents {
+			// that share the parent sessionId and would cause duplicates.
+			// Also skip tool-internal storage directories claimed by a
+			// parser's optional dirSkipper hook.
+			if d.Name() == parser.DirSubagents || skipToolDir(path) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -200,4 +203,22 @@ func FindSessionsForCWDFiltered(
 	return findSessionsWithFilter(
 		cwdMatcher(cwd, gitRemote), keep, additionalDirs...,
 	)
+}
+
+// ShortID returns the source of a session's short ID: the ID that
+// journal filenames show (truncated by the caller) and that session
+// lookups accept. Parsers
+// implementing the optional shortIDer hook derive it from the session
+// ID; for every other tool it is the session ID unchanged.
+//
+// Parameters:
+//   - s: session to derive the short ID for
+//
+// Returns:
+//   - string: untruncated short ID source
+func ShortID(s *entity.Session) string {
+	if p, ok := find(s.Tool).(shortIDer); ok {
+		return p.shortID(s.ID)
+	}
+	return s.ID
 }

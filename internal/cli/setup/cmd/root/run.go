@@ -7,6 +7,8 @@
 package root
 
 import (
+	"os"
+
 	"github.com/spf13/cobra"
 
 	"github.com/ActiveMemory/ctx/internal/agy"
@@ -20,6 +22,7 @@ import (
 	coreCopilot "github.com/ActiveMemory/ctx/internal/cli/setup/core/copilot"
 	coreCopCLI "github.com/ActiveMemory/ctx/internal/cli/setup/core/copilotcli"
 	coreCursor "github.com/ActiveMemory/ctx/internal/cli/setup/core/cursor"
+	coreFreeHand "github.com/ActiveMemory/ctx/internal/cli/setup/core/freehand"
 	coreKiro "github.com/ActiveMemory/ctx/internal/cli/setup/core/kiro"
 	coreOpenCode "github.com/ActiveMemory/ctx/internal/cli/setup/core/opencode"
 	corePi "github.com/ActiveMemory/ctx/internal/cli/setup/core/pi"
@@ -97,6 +100,24 @@ func Run(
 			return coreCursor.Deploy(cmd)
 		}
 		writeSetup.InfoCursorIntegration(cmd)
+
+	case cfgHook.ToolFreeHand:
+		if writeFile {
+			return coreFreeHand.Deploy(cmd)
+		}
+		writeSetup.InfoTool(cmd, desc.Text(text.DescKeyHookFreeHand))
+		cwd := ""
+		if wd, wdErr := os.Getwd(); wdErr == nil {
+			cwd = wd
+		}
+		state := coreFreeHand.Detect(cwd)
+		writeSetup.InfoFreeHandState(
+			cmd,
+			state.BinaryFound,
+			state.HookConfigured,
+			state.ConfigErr,
+			state.TrustState,
+		)
 
 	case cfgHook.ToolKiro:
 		if writeFile {

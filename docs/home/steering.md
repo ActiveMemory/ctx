@@ -169,6 +169,8 @@ rest of the session context. `ctx_steering_get` resolves
   after edits.
 - Using Claude Code, Codex or Antigravity only? Never run
   `sync`; the hook+MCP pipeline handles it.
+- Using FreeHand? `sync` is a no-op too, and delivery is
+  best-effort: see [FreeHand](freehand.md#steering-files).
 - Using both? Run `sync` for the native-rules tools; the
   hook+MCP pipeline covers Claude Code automatically.
 

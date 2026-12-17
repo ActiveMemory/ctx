@@ -34,3 +34,20 @@ func registeredTools() []string {
 	}
 	return tools
 }
+
+// skipToolDir reports whether any registered parser claims a directory
+// as tool-internal storage through the optional dirSkipper hook.
+//
+// Parameters:
+//   - path: full directory path visited by filepath.WalkDir
+//
+// Returns:
+//   - bool: true when filepath.SkipDir should be returned
+func skipToolDir(path string) bool {
+	for _, p := range registeredParsers {
+		if s, ok := p.(dirSkipper); ok && s.skipDir(path) {
+			return true
+		}
+	}
+	return false
+}

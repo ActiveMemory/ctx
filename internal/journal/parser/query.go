@@ -20,12 +20,12 @@ import (
 // findSessionsWithFilter scans common locations and additional directories
 // for session files, applying an optional filter.
 //
-// It checks ~/.claude/projects/ (Claude Code default), the Copilot and
-// Codex session directories, the canonical Antigravity transcripts
-// [AgyTranscripts] lists, and any additional directories provided.
-// Results are deduplicated by session ID and sorted by start time
-// (newest first). A directory or file that cannot be read or parsed
-// is skipped with a stderr warning naming it.
+// It checks ~/.claude/projects/ (Claude Code default), the Copilot,
+// Codex, and FreeHand session directories, the canonical Antigravity
+// transcripts [AgyTranscripts] lists, and any additional directories
+// provided. Results are deduplicated by session ID and sorted by
+// start time (newest first). A directory or file that cannot be read
+// or parsed is skipped with a stderr warning naming it.
 //
 // Parameters:
 //   - filter: Optional function to filter sessions (nil includes all)
@@ -101,6 +101,11 @@ func findSessionsWithFilter(
 			continue
 		}
 		allSessions = append(allSessions, sessions...)
+	}
+
+	// Check FreeHand session directory (~/.freehand/sessions or $FREEHAND_HOME)
+	for _, sessionDir := range FreeHandSessionDirs() {
+		scanOnce(sessionDir)
 	}
 
 	// Check .context/sessions/ in the current working directory

@@ -16,6 +16,8 @@ import (
 	"time"
 
 	cfgDir "github.com/ActiveMemory/ctx/internal/config/dir"
+	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
+	"github.com/ActiveMemory/ctx/internal/entity"
 	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
 )
 
@@ -493,6 +495,24 @@ func TestGetParser(t *testing.T) {
 	unknown := find("unknown-tool")
 	if unknown != nil {
 		t.Error("expected nil for unknown tool")
+	}
+}
+
+// TestShortID_OnlyFreeHandShortens pins that every other tool's short
+// ID is its session ID unchanged, so the journal filenames, the
+// ambiguous-match lines and the session lookups that use ShortID
+// behave for those tools exactly as they did with the session ID.
+func TestShortID_OnlyFreeHandShortens(t *testing.T) {
+	const id = "20261206-101500-a1b2c3"
+	for _, tool := range append(registeredTools(), "", "unknown-tool") {
+		want := id
+		if tool == cfgSession.ToolFreeHand {
+			want = "a1b2c3"
+		}
+		got := ShortID(&entity.Session{ID: id, Tool: tool})
+		if got != want {
+			t.Errorf("ShortID(tool %q) = %q, want %q", tool, got, want)
+		}
 	}
 }
 

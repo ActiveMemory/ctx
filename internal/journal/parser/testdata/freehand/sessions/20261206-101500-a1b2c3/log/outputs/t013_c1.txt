@@ -1,0 +1,1 @@
+$ echo "go build -race: ok" > notes.md

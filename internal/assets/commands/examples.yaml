@@ -389,6 +389,7 @@ setup:
       ctx setup cursor
       ctx setup copilot --write
       ctx setup agy --plugin --write
+      ctx setup freehand --write
 
 site:
   short: '  ctx site feed'
@@ -508,6 +509,11 @@ system.checkversion:
 
 system.contextloadgate:
   short: '  ctx system context-load-gate'
+
+system.freehandpostturn:
+  short: |2-
+      ctx system freehand-post-turn
+      ctx system freehand-post-turn --session-id 20261206-101500-a1b2c3
 
 event:
   short: |2-
