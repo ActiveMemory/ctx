@@ -47,9 +47,11 @@
 // exception: a SKILL.md that differs from the shipped
 // copy is refreshed, local edits included, so
 // rerunning setup after an upgrade brings the skills
-// up to date. A SKILL.md that is a symlink or another
-// non-regular file, or that cannot be read, stops the
-// deployment with an error.
+// up to date. Skills are deployed in sorted name order; a
+// SKILL.md that is a symlink or another non-regular file,
+// or that cannot be read, stops the deployment at that
+// skill with an error (leaving remaining skills untouched
+// until fixed and rerun).
 //
 // # Concurrency
 //

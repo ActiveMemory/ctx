@@ -16,6 +16,7 @@ import (
 	cfgSession "github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/config/warn"
 	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
+	"github.com/ActiveMemory/ctx/internal/sanitize"
 )
 
 // PausePreamble resolves the shared preamble for the pause and resume
@@ -53,6 +54,8 @@ func PausePreamble(cmd *cobra.Command, stdin *os.File) (string, bool) {
 	if sessionID == "" {
 		input := ReadInput(cmd, stdin)
 		sessionID = input.SessionID
+	} else {
+		sessionID = sanitize.SessionID(sessionID)
 	}
 	if sessionID == "" {
 		sessionID = cfgSession.IDUnknown

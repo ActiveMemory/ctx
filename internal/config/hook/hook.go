@@ -6,6 +6,8 @@
 
 package hook
 
+import "github.com/ActiveMemory/ctx/internal/config/agy"
+
 // Hook name constants: used for Load, NewTemplateRef, notify.Send,
 // and log.Append to avoid magic strings.
 const (
@@ -177,14 +179,15 @@ const (
 )
 
 // SessionIDEnvVars lists the session-ID variables in the order
-// session.ResolveID reads them; the first non-empty one wins.
-// OpenCode 2 comes first, so an OpenCode session started from
-// another tool's shell keeps the ID it resolved when its variable was
-// the only one read. GitHub Copilot CLI sets none, so a skill there
+// session.ResolveID reads them; the first one that sanitizes to a
+// non-empty ID wins. OpenCode 2 comes first, then Antigravity's
+// conversation ID (preserving main's precedence so an Antigravity
+// session started from a Claude Code shell pauses itself), then Claude
+// Code, Codex, and Pi. GitHub Copilot CLI sets none, so a skill there
 // passes --session-id.
 var SessionIDEnvVars = []string{
-	EnvOpenCodeSessionID, EnvClaudeSessionID,
-	EnvCodexThreadID, EnvPiSessionID,
+	EnvOpenCodeSessionID, agy.EnvConversationID,
+	EnvClaudeSessionID, EnvCodexThreadID, EnvPiSessionID,
 }
 
 // OpenCode major-version detection. OpenCode 2 cannot load OpenCode 1

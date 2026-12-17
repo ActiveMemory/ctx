@@ -153,7 +153,7 @@ See [`ctx` for OpenCode](../home/opencode.md#opencode-1-and-opencode-2).
 | `.github/hooks/ctx-hooks.json` | Create; skip when present |
 | `.github/agents/ctx.md`, `.github/instructions/context.instructions.md` | Create; skip when present |
 | `~/.copilot/mcp-config.json` (`$COPILOT_HOME/mcp-config.json` when set) | Add the `ctx` server; skip when registered |
-| `.github/skills/ctx-*/SKILL.md` | Create; refresh when it differs from the shipped copy, local edits included; stop with an error on a symlink or an unreadable file |
+| `.github/skills/ctx-*/SKILL.md` | Create; refresh when it differs from the shipped copy, local edits included; deployed in sorted name order, stopping with an error on a symlink or an unreadable file (leaving remaining skills untouched until fixed and rerun) |
 
 Rerun it after upgrading `ctx` to refresh the skills: the `/ctx-pause`
 an older `ctx` deployed runs a bare `ctx hook pause`, which pauses no

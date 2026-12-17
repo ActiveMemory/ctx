@@ -34,8 +34,9 @@ command prints the session it resumed. Where `/ctx-pause` passed
   `ctx hook resume --session-id <ID>` (`/session` shows it).
 - A tool started from another tool's shell, whose inherited variable
   can name the outer session: your own session ID (the value of
-  `CLAUDE_CODE_SESSION_ID`, `CODEX_THREAD_ID` or `PI_SESSION_ID`),
-  and in OpenCode 1 `ctx hook resume --session-id unknown`.
+  `ANTIGRAVITY_CONVERSATION_ID`, `CLAUDE_CODE_SESSION_ID`,
+  `CODEX_THREAD_ID` or `PI_SESSION_ID`), and in OpenCode 1
+  `ctx hook resume --session-id unknown`.
 
 Never confirm a resume that names another session.
 

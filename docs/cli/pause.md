@@ -30,8 +30,10 @@ ctx hook pause [flags]
 **Which session**: `--session-id`, else the hook JSON on stdin, else
 the session-ID variable the agent's tool sets in the shell commands
 it runs, the first one set of `OPENCODE_SESSION_ID` (OpenCode 2),
+`ANTIGRAVITY_CONVERSATION_ID` (Antigravity),
 `CLAUDE_CODE_SESSION_ID` (Claude Code), `CODEX_THREAD_ID` (Codex) and
-`PI_SESSION_ID` (Pi). That is how `/ctx-pause` pauses the session
+`PI_SESSION_ID` (Pi). Values are sanitized for state filenames (falling
+back to `unknown` when empty). That is how `/ctx-pause` pauses the session
 that runs it. GitHub Copilot CLI sets no such variable, so pass its
 session ID (`/session` shows it) with `--session-id`; without one ctx
 files the pause under `unknown` (or under the outer session whose

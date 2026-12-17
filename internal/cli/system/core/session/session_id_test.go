@@ -40,7 +40,6 @@ func setSessionEnv(t *testing.T, name, value string) {
 	for _, v := range hook.SessionIDEnvVars {
 		t.Setenv(v, "")
 	}
-	t.Setenv(agy.EnvConversationID, "")
 	if name != "" {
 		t.Setenv(name, value)
 	}
@@ -92,14 +91,40 @@ func TestResolveID_OpenCodeFirst(t *testing.T) {
 	}
 }
 
-// TestResolveID_AntigravityLast pins ANTIGRAVITY_CONVERSATION_ID
-// behind the session-ID variables: a tool started from an Antigravity
-// shell keeps pausing its own session.
-func TestResolveID_AntigravityLast(t *testing.T) {
-	setSessionEnv(t, hook.EnvOpenCodeSessionID, "ses_inner")
-	t.Setenv(agy.EnvConversationID, "3f2b8c1e-9d4a-4c7b-8e21-0a1b2c3d4e5f")
+// TestResolveID_OpenCodeBeforeAntigravity pins OPENCODE_SESSION_ID
+// ahead of ANTIGRAVITY_CONVERSATION_ID, preserving main's order.
+func TestResolveID_OpenCodeBeforeAntigravity(t *testing.T) {
+	setSessionEnv(t, agy.EnvConversationID, "3f2b8c1e-9d4a-4c7b-8e21-0a1b2c3d4e5f")
+	t.Setenv(hook.EnvOpenCodeSessionID, "ses_inner")
 	if got := ResolveID(stdinWith(t, "")); got != "ses_inner" {
 		t.Fatalf("ResolveID() = %q, want %q", got, "ses_inner")
+	}
+}
+
+// TestResolveID_AntigravityBeforeClaude pins ANTIGRAVITY_CONVERSATION_ID
+// ahead of CLAUDE_CODE_SESSION_ID, preserving main's order so an
+// Antigravity session started from a Claude Code shell pauses itself.
+func TestResolveID_AntigravityBeforeClaude(t *testing.T) {
+	const agyID = "3f2b8c1e-9d4a-4c7b-8e21-0a1b2c3d4e5f"
+	setSessionEnv(t, hook.EnvClaudeSessionID, "outer-claude")
+	t.Setenv(agy.EnvConversationID, agyID)
+	if got := ResolveID(stdinWith(t, "")); got != agyID {
+		t.Fatalf("ResolveID() = %q, want %q", got, agyID)
+	}
+}
+
+// TestResolveID_SanitizesEnvVars ensures environment session IDs pass
+// through sanitize.SessionID so printed IDs match marker filenames, and
+// a value that sanitizes to empty is skipped (falling back to unknown).
+func TestResolveID_SanitizesEnvVars(t *testing.T) {
+	setSessionEnv(t, hook.EnvClaudeSessionID, "y/../../../escape2")
+	if got := ResolveID(stdinWith(t, "")); got != "yescape2" {
+		t.Fatalf("ResolveID() = %q, want %q", got, "yescape2")
+	}
+
+	setSessionEnv(t, hook.EnvCodexThreadID, "../..")
+	if got := ResolveID(stdinWith(t, "")); got != cfgSession.IDUnknown {
+		t.Fatalf("ResolveID() = %q, want %q", got, cfgSession.IDUnknown)
 	}
 }
 

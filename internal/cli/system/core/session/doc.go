@@ -27,9 +27,12 @@
 //     session ID of every host is sanitized for use in
 //     state file names.
 //   - **[ResolveID]**: resolves the session ID from the
-//     stdin envelope, falling back to the session-ID
-//     variable the calling tool sets in its shell
-//     (for Antigravity, its conversation ID).
+//     stdin envelope, falling back to the sanitized
+//     session-ID variables in [hook.SessionIDEnvVars] in
+//     order (`OPENCODE_SESSION_ID`,
+//     `ANTIGRAVITY_CONVERSATION_ID`,
+//     `CLAUDE_CODE_SESSION_ID`, `CODEX_THREAD_ID`,
+//     `PI_SESSION_ID`), and finally `unknown`.
 //   - **[LatestPct](sessionID)**: returns the most
 //     recent context-window-usage percentage that
 //     check-context-size recorded, and whether it is

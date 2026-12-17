@@ -30,6 +30,7 @@ ctx hook pause
 
 ctx pauses the session named by the variable your tool sets in the
 shell commands it runs: `OPENCODE_SESSION_ID` (OpenCode 2),
+`ANTIGRAVITY_CONVERSATION_ID` (Antigravity),
 `CLAUDE_CODE_SESSION_ID` (Claude Code), `CODEX_THREAD_ID` (Codex) or
 `PI_SESSION_ID` (Pi); the first one set wins. The command prints the
 session it paused.
@@ -46,11 +47,12 @@ command share the ID `unknown`, so the pause covers every OpenCode 1
 session in the project.
 
 **A tool started from another tool's shell** (Codex run from a Claude
-Code command, Pi run from Codex) inherits that tool's variable, which
-can win and name the outer session. If a variable of another tool is
-set in your shell, pass your own session with `--session-id`: the
-value of `CLAUDE_CODE_SESSION_ID` in Claude Code, `CODEX_THREAD_ID`
-in Codex, `PI_SESSION_ID` in Pi, and in OpenCode 1
+Code command, Pi run from Codex, Antigravity run from OpenCode 2)
+inherits that tool's variable, which can win and name the outer session.
+If a variable of another tool is set in your shell, pass your own
+session with `--session-id`: the value of `ANTIGRAVITY_CONVERSATION_ID`
+in Antigravity, `CLAUDE_CODE_SESSION_ID` in Claude Code,
+`CODEX_THREAD_ID` in Codex, `PI_SESSION_ID` in Pi, and in OpenCode 1
 `ctx hook pause --session-id unknown`. OpenCode 2 needs no flag: its
 variable comes first. Resume later with the same `--session-id`.
 Never confirm a pause that names another session.

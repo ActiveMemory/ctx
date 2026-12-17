@@ -30,7 +30,9 @@ import (
 // refresh. As in the Codex, OpenCode and Pi deployers, a SKILL.md
 // that is a symlink or another non-regular file, or that cannot be
 // read, is an error: setup neither writes through a link nor
-// replaces a file it could not compare.
+// replaces a file it could not compare. Skills are processed in sorted
+// name order and deployment stops at the first error, leaving later
+// skills untouched until the target is fixed and setup is rerun.
 //
 // Parameters:
 //   - cmd: Cobra command for output messages

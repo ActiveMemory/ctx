@@ -64,6 +64,7 @@ What each tool gives the agent's shell:
 | Claude Code   | `CLAUDE_CODE_SESSION_ID`, equal to the hook `session_id`, updated on `/clear` | code.claude.com/docs/en/env-vars |
 | Codex         | `CODEX_THREAD_ID`, the thread (session) ID                 | openai/codex#10096 |
 | OpenCode 2    | `OPENCODE_SESSION_ID`                                      | `specs/opencode-v2-compat.md` |
+| Antigravity   | `ANTIGRAVITY_CONVERSATION_ID`, the calling conversation ID | `internal/config/agy` |
 | Pi            | `PI_SESSION_ID`, in `bash` and `powershell` tool commands  | docs.pi.dev/latest/environment-variables |
 | Copilot CLI   | none documented; `/session` shows the ID to the user       | docs.github.com Copilot CLI command reference |
 | OpenCode 1    | none; its plugin also gives the hooks no ID                | `internal/assets/integrations/opencode/plugin` |
@@ -92,17 +93,25 @@ the task is inserted before the first unchecked task", "If no
    through the check preambles), so all of them get the Copilot CLI
    ID. `session_id` wins when both are present.
 2. **B**: `ResolveID` reads `hook.SessionIDEnvVars` in order,
-   `OPENCODE_SESSION_ID`, `CLAUDE_CODE_SESSION_ID`, `CODEX_THREAD_ID`,
-   `PI_SESSION_ID`, after the stdin JSON; the first non-empty one
-   wins. Each is set by one tool only. `OPENCODE_SESSION_ID`, the only
-   variable read before, comes first, so every session ID that
-   resolved before, other than `unknown`, still does (OpenCode 2
-   started from a Claude Code shell inherits
-   `CLAUDE_CODE_SESSION_ID` and keeps pausing its own session); the
-   new variables only add fallbacks. `ReadID` stays stdin-only, as
-   the unknown-subcommand relay requires. The skills keep the bare
-   command, which now pauses the calling session in Claude Code,
-   Codex, OpenCode 2 and Pi. They say plainly where it cannot:
+   `OPENCODE_SESSION_ID`, `ANTIGRAVITY_CONVERSATION_ID`,
+   `CLAUDE_CODE_SESSION_ID`, `CODEX_THREAD_ID`, `PI_SESSION_ID`, after
+   the stdin JSON; each value passes through `sanitize.SessionID`, and
+   the first non-empty sanitized ID wins (falling back to `unknown`
+   otherwise). Keeping `OPENCODE_SESSION_ID` first and
+   `ANTIGRAVITY_CONVERSATION_ID` second preserves `main`'s precedence so
+   every session ID that resolved before, other than `unknown`, still
+   does (OpenCode 2 started from a Claude Code shell inherits
+   `CLAUDE_CODE_SESSION_ID`, and Antigravity started from a Claude Code
+   shell keeps pausing its own conversation); the new variables only add
+   fallbacks. Explicit `--session-id` flags in `pause`, `resume`, and
+   `PausePreamble` also pass through `sanitize.SessionID` (falling back
+   to `unknown` when empty) so printed IDs match the pause marker
+   filename (`ctx-paused-<id>`). `ReadID` stays stdin-only, as
+   the unknown-subcommand relay requires. The skills (synced across all
+   six skill trees: Claude, Codex, Antigravity, Copilot CLI, OpenCode,
+   and Pi) keep the bare command, which now pauses the calling session
+   in Claude Code, Antigravity, Codex, OpenCode 2 and Pi. They say
+   plainly where it cannot:
    Copilot CLI sets no variable, so the skill asks the user for the
    ID (`/session`) and runs `ctx hook pause --session-id <ID>`, and
    does not claim a pause it could not apply; OpenCode 1 gives ctx no
@@ -110,11 +119,12 @@ the task is inserted before the first unchecked task", "If no
    `/ctx-resume` gives the same `--session-id` route. A tool started
    from another tool's shell inherits that tool's variable, which can
    win (Codex run from a Claude Code command resolves
-   `CLAUDE_CODE_SESSION_ID`); the skills say to pass the tool's own
+   `CLAUDE_CODE_SESSION_ID`, Antigravity run from OpenCode 2 resolves
+   `OPENCODE_SESSION_ID`); the skills say to pass the tool's own
    session with `--session-id` there, to pause and to resume (the
-   value of `CLAUDE_CODE_SESSION_ID`, `CODEX_THREAD_ID` or
-   `PI_SESSION_ID`, and `unknown` for OpenCode 1), and never to
-   confirm a pause or resume that names another session. The `ctx hook
+   value of `ANTIGRAVITY_CONVERSATION_ID`, `CLAUDE_CODE_SESSION_ID`,
+   `CODEX_THREAD_ID` or `PI_SESSION_ID`, and `unknown` for OpenCode 1),
+   and never to confirm a pause or resume that names another session. The `ctx hook
    pause`/`resume` help lists the variables; the `ctx system
    pause`/`resume` help, which named `OPENCODE_SESSION_ID` but reads
    only the flag and stdin, now says so.
@@ -129,8 +139,10 @@ the task is inserted before the first unchecked task", "If no
    (`errFs.FileRead`), not a stale skill to write over. A refresh
    replaces local edits as well, so it prints `✓ <file> (refreshed)`
    where a new file prints `✓ <file>`, and the `setup.md` table says
-   that edits are replaced. Skills are deployed in name order, so a
-   run that stops at an error leaves the same files every time. The
+   that edits are replaced. Skills are deployed in sorted name order and
+   deployment stops at the first error, leaving remaining skills
+   untouched until fixed and rerun (so a failed run leaves the same
+   files each time). The
    write is atomic (temp file and rename). Rerunning setup after the
    upgrade replaces the old skills.
 3. **C**: the behavior is the contract, from a maintainer commit and a
@@ -163,9 +175,14 @@ Each fails before its fix:
   PascalCase `preToolUse`; each yields the ID; `session_id` wins over
   `sessionId`. `TestResolveID_Order` covers the camelCase envelope and
   each tool variable, with every variable cleared first so the agent
-  running the tests cannot leak its own. `TestResolveID_OpenCodeFirst`
-  sets `CLAUDE_CODE_SESSION_ID` and `OPENCODE_SESSION_ID` together and
-  expects the OpenCode ID.
+  running the tests cannot leak its own. `TestResolveID_OpenCodeFirst`,
+  `TestResolveID_OpenCodeBeforeAntigravity`, and
+  `TestResolveID_AntigravityBeforeClaude` pin `main`'s precedence
+  (`OPENCODE_SESSION_ID` > `ANTIGRAVITY_CONVERSATION_ID` >
+  `CLAUDE_CODE_SESSION_ID`), and `TestResolveID_SanitizesEnvVars`
+  verifies `sanitize.SessionID` runs on env vars (falling back to
+  `unknown` when empty). `internal/cli/pause` and `internal/cli/resume`
+  each add `TestCmd_SanitizesSessionIDFlag`.
 - `internal/assets`: `TestPauseSkillsNameSessionSources`, the pause
   skill names every variable in `hook.SessionIDEnvVars`, and both
   skills give the `--session-id <ID>` route (Copilot CLI) and the

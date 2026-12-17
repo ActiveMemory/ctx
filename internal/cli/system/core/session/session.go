@@ -15,7 +15,6 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/agy"
 	"github.com/ActiveMemory/ctx/internal/cli/system/core/state"
-	cfgAgy "github.com/ActiveMemory/ctx/internal/config/agy"
 	"github.com/ActiveMemory/ctx/internal/config/file"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
 	"github.com/ActiveMemory/ctx/internal/config/hook"
@@ -136,27 +135,24 @@ func ReadInput(r io.Reader, caller string) entity.HookInput {
 // ResolveID resolves the session ID for interactive or skill-driven
 // commands (`ctx hook pause`, `ctx hook resume`). It checks stdin
 // JSON first, falls back to the session ID the calling tool sets in
-// its shell commands (hook.SessionIDEnvVars, first non-empty), then
-// to the conversation ID Antigravity exports in the shell, and
-// last returns cfgSession.IDUnknown.
+// its shell commands (hook.SessionIDEnvVars, first value that passes
+// [sanitize.SessionID] as non-empty), and last returns
+// cfgSession.IDUnknown.
 //
 // Parameters:
 //   - stdin: File to read input from
 //
 // Returns:
-//   - string: Session ID or cfgSession.IDUnknown
+//   - string: Sanitized session ID or cfgSession.IDUnknown
 func ResolveID(stdin *os.File) string {
 	input := ReadInput(stdin, "")
 	if input.SessionID != "" {
 		return input.SessionID
 	}
 	for _, name := range hook.SessionIDEnvVars {
-		if id := os.Getenv(name); id != "" {
+		if id := sanitize.SessionID(os.Getenv(name)); id != "" {
 			return id
 		}
-	}
-	if id := os.Getenv(cfgAgy.EnvConversationID); id != "" {
-		return id
 	}
 	return cfgSession.IDUnknown
 }

@@ -991,9 +991,10 @@ pause:
     The session ID comes from --session-id, else stdin JSON (same as
     hooks), else the session-ID variable the agent's tool sets in its
     shell commands, the first one set of OPENCODE_SESSION_ID,
-    CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID, PI_SESSION_ID and
-    ANTIGRAVITY_CONVERSATION_ID. GitHub Copilot CLI sets none; pass
-    --session-id there.
+    ANTIGRAVITY_CONVERSATION_ID, CLAUDE_CODE_SESSION_ID,
+    CODEX_THREAD_ID and PI_SESSION_ID (sanitized for state filenames;
+    falls back to "unknown" when empty). GitHub Copilot CLI sets none;
+    pass --session-id there.
     Resume with: ctx hook resume
   short: Pause context hooks for this session
 permission:
@@ -1185,9 +1186,10 @@ resume:
     The session ID comes from --session-id, else stdin JSON (same as
     hooks), else the session-ID variable the agent's tool sets in its
     shell commands, the first one set of OPENCODE_SESSION_ID,
-    CLAUDE_CODE_SESSION_ID, CODEX_THREAD_ID, PI_SESSION_ID and
-    ANTIGRAVITY_CONVERSATION_ID. GitHub Copilot CLI sets none; pass
-    --session-id there.
+    ANTIGRAVITY_CONVERSATION_ID, CLAUDE_CODE_SESSION_ID,
+    CODEX_THREAD_ID and PI_SESSION_ID (sanitized for state filenames;
+    falls back to "unknown" when empty). GitHub Copilot CLI sets none;
+    pass --session-id there.
   short: Resume context hooks for this session
 serve:
   long: |-
