@@ -21,6 +21,7 @@ import (
 	cFlag "github.com/ActiveMemory/ctx/internal/config/flag"
 	cfgFreeHand "github.com/ActiveMemory/ctx/internal/config/freehand"
 	"github.com/ActiveMemory/ctx/internal/config/fs"
+	cfgJournal "github.com/ActiveMemory/ctx/internal/config/journal"
 	ctxContext "github.com/ActiveMemory/ctx/internal/context/validate"
 	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/exec/daemon"
@@ -28,6 +29,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/journal/parser"
 	"github.com/ActiveMemory/ctx/internal/journal/state"
 	"github.com/ActiveMemory/ctx/internal/rc"
+	writeRecall "github.com/ActiveMemory/ctx/internal/write/journal"
 )
 
 // ResolveContextRoot walks upward from startDir in pure Go looking for
@@ -129,7 +131,7 @@ func Run(stdin io.Reader, spawner Spawner) error {
 
 	args := []string{
 		cfgFreeHand.CmdSystem,
-		cfgFreeHand.CmdPostTurn,
+		cfgFreeHand.CmdFreeHandPostTurn,
 		cFlag.PrefixLong + cFlag.SessionID,
 		id,
 	}
@@ -147,8 +149,10 @@ func Run(stdin io.Reader, spawner Spawner) error {
 // scanning no other session or tool. The import plan is the
 // growth-aware one of `ctx journal import --all`: a new session is
 // written, a grown one is re-rendered, and a locked or hand-edited
-// entry is left as it is. It takes no lock, like the import of the
-// Codex Stop hook.
+// entry is left as it is. It holds `.context/journal/.import.lock`
+// around state load, plan, execute, and save (skipping cleanly when
+// another import holds the lock and reclaiming locks older than
+// [cfgJournal.LockStaleAge]), matching `ctx journal import`.
 //
 // Unsafe IDs, sessions without user prose and a .context/ that
 // ctx init has not initialized import nothing, silently, as every
@@ -197,6 +201,19 @@ func ImportSession(cmd *cobra.Command, sessionID string) error {
 		warnErr(mkErr)
 		return nil
 	}
+	lockPath := filepath.Join(journalDir, cfgJournal.FileLock)
+	locked, lockErr := ctxIo.SafeTryLockStale(
+		lockPath, fs.PermSecret, cfgJournal.LockStaleAge,
+	)
+	if lockErr != nil {
+		warnErr(lockErr)
+		return nil
+	}
+	if !locked {
+		writeRecall.ImportLocked(cmd, lockPath)
+		return nil
+	}
+	defer func() { _ = ctxIo.SafeUnlock(lockPath) }()
 	jState, loadErr := state.Load(journalDir)
 	if loadErr != nil {
 		warnErr(loadErr)

@@ -27,6 +27,7 @@ import (
 	cFlag "github.com/ActiveMemory/ctx/internal/config/flag"
 	cfgFreeHand "github.com/ActiveMemory/ctx/internal/config/freehand"
 	cfgGit "github.com/ActiveMemory/ctx/internal/config/git"
+	cfgJournal "github.com/ActiveMemory/ctx/internal/config/journal"
 	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
 	"github.com/ActiveMemory/ctx/internal/rc"
 )
@@ -411,7 +412,7 @@ func TestRunSpawnsFromNestedPayloadCWD(t *testing.T) {
 	}
 	wantArgs := []string{
 		cfgFreeHand.CmdSystem,
-		cfgFreeHand.CmdPostTurn,
+		cfgFreeHand.CmdFreeHandPostTurn,
 		cFlag.PrefixLong + cFlag.SessionID,
 		"fh-session-123",
 	}
@@ -551,8 +552,8 @@ func TestRunSpawnErrorWarnsAndReturnsNil(t *testing.T) {
 	}
 
 	gotWarn := warnBuf.String()
-	if !strings.Contains(gotWarn, cfgFreeHand.CmdPostTurn) {
-		t.Errorf("warning %q missing %q", gotWarn, cfgFreeHand.CmdPostTurn)
+	if !strings.Contains(gotWarn, cfgFreeHand.CmdFreeHandPostTurn) {
+		t.Errorf("warning %q missing %q", gotWarn, cfgFreeHand.CmdFreeHandPostTurn)
 	}
 	if !strings.Contains(gotWarn, os.ErrPermission.Error()) {
 		t.Errorf("warning %q missing error %q", gotWarn, os.ErrPermission.Error())
@@ -675,7 +676,7 @@ func TestRunPrefersSessionProjectOverWorktreeCWD(t *testing.T) {
 	}
 	wantArgs := []string{
 		cfgFreeHand.CmdSystem,
-		cfgFreeHand.CmdPostTurn,
+		cfgFreeHand.CmdFreeHandPostTurn,
 		cFlag.PrefixLong + cFlag.SessionID,
 		sessID,
 	}
@@ -985,4 +986,70 @@ func TestImportSessionWarnsMissingJournal(t *testing.T) {
 		t.Errorf("warning = %q, want the missing journal reported (%q)",
 			got, statErr.Error())
 	}
+}
+
+func TestImportSessionRespectsImportLock(t *testing.T) {
+	t.Run("fresh lock skips without writing state", func(t *testing.T) {
+		fhHome, repo, cmd := importFixture(t)
+		writeFreeHandSession(t,
+			filepath.Join(fhHome, cfgFreeHand.DirSessions, fhSessA), repo,
+			fhUser1, fhReply1,
+		)
+		journalDir := filepath.Join(repo, cfgDir.Context, cfgDir.Journal)
+		if mkErr := os.MkdirAll(journalDir, 0o755); mkErr != nil {
+			t.Fatalf("mkdir journal: %v", mkErr)
+		}
+		statePath := filepath.Join(journalDir, ".state.json")
+		sentinel := []byte("{\"sentinel\":true}\n")
+		if writeErr := os.WriteFile(statePath, sentinel, 0o600); writeErr != nil {
+			t.Fatalf("write sentinel state: %v", writeErr)
+		}
+		lockPath := filepath.Join(journalDir, cfgJournal.FileLock)
+		if writeErr := os.WriteFile(lockPath, []byte("123\n"), 0o600); writeErr != nil {
+			t.Fatalf("write lock: %v", writeErr)
+		}
+
+		if importErr := ImportSession(cmd, fhSessA); importErr != nil {
+			t.Fatalf("ImportSession = %v, want nil", importErr)
+		}
+		if got := index.Session(journalDir); len(got) != 0 {
+			t.Fatalf("imported under fresh lock: %v", got)
+		}
+		if got := readText(t, statePath); got != string(sentinel) {
+			t.Fatalf("state modified under fresh lock: %q", got)
+		}
+		if _, statErr := os.Stat(lockPath); statErr != nil {
+			t.Fatalf("fresh lock removed: %v", statErr)
+		}
+	})
+
+	t.Run("stale lock is reclaimed and removed", func(t *testing.T) {
+		fhHome, repo, cmd := importFixture(t)
+		writeFreeHandSession(t,
+			filepath.Join(fhHome, cfgFreeHand.DirSessions, fhSessA), repo,
+			fhUser1, fhReply1,
+		)
+		journalDir := filepath.Join(repo, cfgDir.Context, cfgDir.Journal)
+		if mkErr := os.MkdirAll(journalDir, 0o755); mkErr != nil {
+			t.Fatalf("mkdir journal: %v", mkErr)
+		}
+		lockPath := filepath.Join(journalDir, cfgJournal.FileLock)
+		if writeErr := os.WriteFile(lockPath, []byte("999\n"), 0o600); writeErr != nil {
+			t.Fatalf("write stale lock: %v", writeErr)
+		}
+		staleTime := time.Now().Add(-(cfgJournal.LockStaleAge + time.Minute))
+		if chErr := os.Chtimes(lockPath, staleTime, staleTime); chErr != nil {
+			t.Fatalf("chtimes stale lock: %v", chErr)
+		}
+
+		if importErr := ImportSession(cmd, fhSessA); importErr != nil {
+			t.Fatalf("ImportSession = %v, want nil", importErr)
+		}
+		if got := index.Session(journalDir); got[fhSessA] == "" {
+			t.Fatalf("stale lock not reclaimed; entries = %v", got)
+		}
+		if _, statErr := os.Stat(lockPath); !errors.Is(statErr, fs.ErrNotExist) {
+			t.Fatalf("lock still present after import: %v", statErr)
+		}
+	})
 }

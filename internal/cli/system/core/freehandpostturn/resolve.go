@@ -186,6 +186,6 @@ func resolveSessionProject(sessDir string) string {
 func warnErr(err error) {
 	logWarn.Warn(
 		token.FormatString,
-		cfgFreeHand.CmdPostTurn+token.ColonSpace+err.Error(),
+		cfgFreeHand.CmdFreeHandPostTurn+token.ColonSpace+err.Error(),
 	)
 }

@@ -69,6 +69,9 @@ stdin: it imports only that session's `log/journal.jsonl` into
 `.context/journal/`, incrementally, as `ctx journal import --all` does (a
 grown session is re-rendered; locked and hand-edited entries are left as
 they are), and reads no other session and no other tool's transcripts.
+It acquires `.context/journal/.import.lock` around loading state through
+saving it (matching `ctx journal import`: skipping cleanly when held and
+reclaiming a lock older than 10 minutes; `.state.json` is saved atomically).
 Like every other hook, the worker writes nothing when `.context/` is not
 initialized (`ctx init` has not run there).
 

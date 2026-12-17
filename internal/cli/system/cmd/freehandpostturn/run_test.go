@@ -78,9 +78,9 @@ func TestCmdMetadata(t *testing.T) {
 		t.Errorf("cfgFreeHand.CmdSystem = %q, want %q",
 			cfgFreeHand.CmdSystem, embedCmd.UseSystem)
 	}
-	if cfgFreeHand.CmdPostTurn != c.Use {
-		t.Errorf("cfgFreeHand.CmdPostTurn = %q, want %q",
-			cfgFreeHand.CmdPostTurn, c.Use)
+	if cfgFreeHand.CmdFreeHandPostTurn != c.Use {
+		t.Errorf("cfgFreeHand.CmdFreeHandPostTurn = %q, want %q",
+			cfgFreeHand.CmdFreeHandPostTurn, c.Use)
 	}
 	if c.Flags().Lookup(cFlag.SessionID) == nil {
 		t.Errorf("flag --%s is not registered", cFlag.SessionID)
@@ -256,7 +256,7 @@ func TestCoreRunInjectedSpawnerFromNestedSubdir(t *testing.T) {
 	}
 	wantArgs := []string{
 		cfgFreeHand.CmdSystem,
-		cfgFreeHand.CmdPostTurn,
+		cfgFreeHand.CmdFreeHandPostTurn,
 		cFlag.PrefixLong + cFlag.SessionID,
 		"sess-nested",
 	}

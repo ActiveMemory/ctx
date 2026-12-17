@@ -24,7 +24,7 @@
 // FreeHand forbids repository-defined hooks for security; ctx merges an
 // idempotent [KeyPostTurn] hook entry under [KeyHooks] in [FileConfig]
 // pointing at `ctx system freehand-post-turn`. The command constants
-// ([CmdSystem], [CmdPostTurn]) and stdin limits ([MaxStdinBytes],
+// ([CmdSystem], [CmdFreeHandPostTurn]) and stdin limits ([MaxStdinBytes],
 // [StdinReadTimeoutSec]) keep the setup deployer and the hook
 // handler free of magic strings and numbers.
 //

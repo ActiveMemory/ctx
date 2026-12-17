@@ -95,11 +95,11 @@ const (
 	// formatting the FreeHand post_turn hook command and spawning its
 	// detached worker.
 	CmdSystem = "system"
-	// CmdPostTurn is the ctx system subcommand FreeHand's post_turn
-	// hook runs (`ctx system freehand-post-turn`), used when
+	// CmdFreeHandPostTurn is the ctx system subcommand FreeHand's
+	// post_turn hook runs (`ctx system freehand-post-turn`), used when
 	// formatting and detecting the hook and spawning its detached
 	// worker.
-	CmdPostTurn = "freehand-post-turn"
+	CmdFreeHandPostTurn = "freehand-post-turn"
 	// MaxStdinBytes caps the post_turn stdin JSON payload read by
 	// `ctx system freehand-post-turn`.
 	MaxStdinBytes = 64 * 1024

@@ -453,7 +453,7 @@ func commandOwned(raw string) bool {
 	fields := strings.Fields(rest)
 	return len(fields) == 2 &&
 		fields[0] == cfgFreeHand.CmdSystem &&
-		fields[1] == cfgFreeHand.CmdPostTurn
+		fields[1] == cfgFreeHand.CmdFreeHandPostTurn
 }
 
 // splitCommand splits a shell command string into its leading

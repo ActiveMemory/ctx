@@ -2247,6 +2247,9 @@ stdin: it imports only that session's <code>log/journal.jsonl</code> into
 <code>.context/journal/</code>, incrementally, as <code>ctx journal import --all</code> does (a
 grown session is re-rendered; locked and hand-edited entries are left as
 they are), and reads no other session and no other tool's transcripts.
+It acquires <code>.context/journal/.import.lock</code> around loading state through
+saving it (matching <code>ctx journal import</code>: skipping cleanly when held and
+reclaiming a lock older than 10 minutes; <code>.state.json</code> is saved atomically).
 Like every other hook, the worker writes nothing when <code>.context/</code> is not
 initialized (<code>ctx init</code> has not run there).</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">echo</span><span class="w"> </span><span class="s1">'{"event":"post_turn","session":"20260412-143022-a1b2c3","cwd":"/path/to/repo"}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>ctx<span class="w"> </span>system<span class="w"> </span>freehand-post-turn

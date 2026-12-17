@@ -166,7 +166,7 @@ func launchCommand() (string, error) {
 	}
 	return quoteExecutable(bin) + token.Space +
 		cfgFreeHand.CmdSystem + token.Space +
-		cfgFreeHand.CmdPostTurn, nil
+		cfgFreeHand.CmdFreeHandPostTurn, nil
 }
 
 // quoteExecutable quotes a binary path safely for the host shell:

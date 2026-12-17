@@ -365,7 +365,8 @@ runs after every interactive FreeHand turn in every repository.
 
 1. Open `$FREEHAND_HOME/config.json` (default `~/.freehand/config.json`).
 2. Under `hooks.post_turn`, delete the entry whose `command` is the quoted
-   path to your `ctx` binary followed by `system freehand-post-turn`. Keep your other
+   path to your `ctx` binary followed by `system freehand-post-turn` (and any
+   pre-rename `system post-turn` entry, if present). Keep your other
    hooks and settings, and keep the file valid JSON (watch for a trailing
    comma after the last remaining entry): FreeHand refuses to start with an
    invalid `config.json`.
@@ -398,8 +399,7 @@ hooks, so turns still work, but the entry stays until you delete it.
 | Sessions missing from `ctx journal source --tool freehand` | `FREEHAND_HOME` points elsewhere, session was moved to `trash/`, or session had no user prose | Check `$FREEHAND_HOME` (default `~/.freehand`) and confirm the session exists under `sessions/` |
 | `ctx` warns `skipped unknown journal event kind` | Your FreeHand is newer than the version `ctx` was tested with (0.1.3) and writes a record kind `ctx` does not know | Update `ctx`. If the warning remains, report the kind and your `freehand --version`. The rest of the session still imports |
 | Older journal entry shows `[output unavailable; exit ...]` | Manual `freehand gc` (`--days 30` default) pruned `log/outputs/tNNN_cK.txt` before the session was imported | Keep `hooks.post_turn` configured via `ctx setup freehand --write` so future turns archive output immediately |
-| A journal entry stopped updating, and `ctx journal import --all` reports it as edited outside ctx | Two imports overlapped (for example two sessions in this repository finished a turn at the same moment), and the later one saved older journal state | If you did not edit the entry yourself, run `ctx journal import <session-id>` to re-render it |
-| `ctx journal import`, `site`, `sync`, `lock` or `unlock` fails with `load journal state: ...`, and new FreeHand turns stop reaching the journal | Two imports saved `.context/journal/.state.json` at the same moment through the shared `.state.json.tmp` and left it unreadable | Move `.context/journal/.state.json` aside (keep the copy: it holds the enrichment and normalization dates), then run `ctx journal import --all`; existing entries are adopted, not rewritten |
+| A journal entry stopped updating, and `ctx journal import --all` reports it as edited outside ctx | The entry was edited by hand (or an earlier import outlasted the 10-minute stale window on `.context/journal/.import.lock` and saved older journal state) | If you did not edit the entry yourself, run `ctx journal import <session-id>` to re-render it |
 
 ## Verify It Works
 

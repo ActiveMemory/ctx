@@ -2663,7 +2663,8 @@ runs after every interactive FreeHand turn in every repository.</p>
 <ol>
 <li>Open <code>$FREEHAND_HOME/config.json</code> (default <code>~/.freehand/config.json</code>).</li>
 <li>Under <code>hooks.post_turn</code>, delete the entry whose <code>command</code> is the quoted
-   path to your <code>ctx</code> binary followed by <code>system freehand-post-turn</code>. Keep your other
+   path to your <code>ctx</code> binary followed by <code>system freehand-post-turn</code> (and any
+   pre-rename <code>system post-turn</code> entry, if present). Keep your other
    hooks and settings, and keep the file valid JSON (watch for a trailing
    comma after the last remaining entry): FreeHand refuses to start with an
    invalid <code>config.json</code>.</li>
@@ -2742,13 +2743,8 @@ hooks, so turns still work, but the entry stays until you delete it.</p>
 </tr>
 <tr>
 <td>A journal entry stopped updating, and <code>ctx journal import --all</code> reports it as edited outside ctx</td>
-<td>Two imports overlapped (for example two sessions in this repository finished a turn at the same moment), and the later one saved older journal state</td>
+<td>The entry was edited by hand (or an earlier import outlasted the 10-minute stale window on <code>.context/journal/.import.lock</code> and saved older journal state)</td>
 <td>If you did not edit the entry yourself, run <code>ctx journal import &lt;session-id&gt;</code> to re-render it</td>
-</tr>
-<tr>
-<td><code>ctx journal import</code>, <code>site</code>, <code>sync</code>, <code>lock</code> or <code>unlock</code> fails with <code>load journal state: ...</code>, and new FreeHand turns stop reaching the journal</td>
-<td>Two imports saved <code>.context/journal/.state.json</code> at the same moment through the shared <code>.state.json.tmp</code> and left it unreadable</td>
-<td>Move <code>.context/journal/.state.json</code> aside (keep the copy: it holds the enrichment and normalization dates), then run <code>ctx journal import --all</code>; existing entries are adopted, not rewritten</td>
 </tr>
 </tbody>
 </table>
