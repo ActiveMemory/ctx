@@ -597,3 +597,69 @@ func TestCodexParser_ScanNestedSessionsDir(t *testing.T) {
 		t.Errorf("ScanDirectoryWithErrors found %+v", sessions)
 	}
 }
+
+func TestIsSubagentTranscript(t *testing.T) {
+	dir := t.TempDir()
+
+	// Renamed sub-agent rollout is detected via its first non-empty line.
+	renamedSub := filepath.Join(dir, "custom.jsonl")
+	copyCodexFixture(t, codexFixtureSubagent, renamedSub)
+
+	// Non-rollout file whose sub-agent session_meta is past line 1 stops at 1.
+	lateNonRollout := filepath.Join(dir, "other.jsonl")
+	if err := os.WriteFile(lateNonRollout, []byte(
+		"{\"type\":\"user\"}\n"+
+			"{\"type\":\"session_meta\",\"payload\":{\"id\":\"x\","+
+			"\"source\":{\"subagent\":\"review\"}}}\n",
+	), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Rollout file with a leading malformed line still finds session_meta.
+	lateRollout := filepath.Join(dir, cfgCodex.RolloutPrefix+"late.jsonl")
+	if err := os.WriteFile(lateRollout, []byte(
+		"not-json\n"+
+			"{\"type\":\"session_meta\",\"payload\":{\"id\":\"x\","+
+			"\"source\":{\"subagent\":\"review\"}}}\n",
+	), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Forked rollout with a normal first session_meta followed by a sub-agent
+	// session_meta returns false (only the first session_meta owns the file).
+	normalFirst := filepath.Join(dir, cfgCodex.RolloutPrefix+"norm.jsonl")
+	if err := os.WriteFile(normalFirst, []byte(
+		"{\"type\":\"session_meta\",\"payload\":{\"id\":\"parent\","+
+			"\"source\":\"cli\"}}\n"+
+			"{\"type\":\"session_meta\",\"payload\":{\"id\":\"child\","+
+			"\"source\":{\"subagent\":\"review\"}}}\n",
+	), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name string
+		path string
+		want bool
+	}{
+		{"spawned subagent fixture", codexFixture(codexFixtureSubagent), true},
+		{"review subagent fixture", codexFixture(codexFixtureReview), true},
+		{"renamed subagent on line 1", renamedSub, true},
+		{"rollout with leading bad line", lateRollout, true},
+		{"probe root rollout", codexFixture(codexFixtureProbe), false},
+		{"forked non-subagent rollout", codexFixture(codexFixtureForked), false},
+		{"normal first meta before subagent meta", normalFirst, false},
+		{"claude transcript", claudeFixture(claudeFixtureValid), false},
+		{"non-rollout subagent past line 1", lateNonRollout, false},
+		{"missing file", filepath.Join(dir, "absent.jsonl"), false},
+		{"non-jsonl file", filepath.Join(dir, "note.md"), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsSubagentTranscript(tt.path); got != tt.want {
+				t.Errorf("IsSubagentTranscript(%s) = %v, want %v",
+					tt.path, got, tt.want)
+			}
+		})
+	}
+}

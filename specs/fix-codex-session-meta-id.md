@@ -121,7 +121,12 @@ reasons.
    parent's session, and a multi-meta sub-agent's entry would open
    with a copy of the parent's history. This
    covers single-meta sub-agent rollouts too, which main imports
-   today.
+   today. `parser.IsSubagentTranscript` (`internal/journal/parser/subagent.go`)
+   shares the `isCodexSubagentSource` predicate so
+   `CountNewerFiles` (`internal/cli/system/core/journal/journal_check.go`)
+   also skips Codex sub-agent rollouts (peeking only at files newer than
+   `refTime`, at most one non-empty line for non-`rollout-` files and up
+   to `cfgParser.LinesToPeek` lines for `rollout-*.jsonl`).
 3. `plan.Import` cleans up after a switch of source transcript. Before
    this change the transcript behind an ID could only grow (the
    richest copy wins); a parent entry rendered from a sub-agent's
@@ -217,6 +222,13 @@ rollout.
   `agent_nickname`, the parent's meta and a copied turn after its
   own) and a single-meta review sub-agent (`{"subagent":"review"}`);
   both yield no session.
+- `internal/journal/parser`: `TestIsSubagentTranscript` covers spawned
+  and review fixtures, renamed line-1 detection, leading malformed lines
+  in `rollout-*.jsonl`, non-`rollout-` files stopping after line 1,
+  normal/forked rollouts, Claude transcripts, and missing/non-JSONL
+  paths. `internal/cli/system/core/journal`:
+  `TestCountNewerFiles_SkipsCodexSubagents` verifies newer Codex
+  sub-agent rollouts are excluded from the unimported-session count.
 - `internal/cli/journal/core/execute`:
   `TestImportCycle_CodexSubagentsSkipped` scans a store holding a
   parent and two sub-agents with the same date, first prompt, and ID

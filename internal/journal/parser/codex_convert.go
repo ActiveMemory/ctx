@@ -77,9 +77,7 @@ func (p *Codex) applyMeta(s *entity.Session, payload json.RawMessage) bool {
 	if unmarshalErr := json.Unmarshal(payload, &meta); unmarshalErr != nil {
 		return false
 	}
-	var src codexRawSource
-	if srcErr := json.Unmarshal(meta.Source, &src); srcErr == nil &&
-		src.Subagent != nil {
+	if isCodexSubagentSource(meta.Source) {
 		return true
 	}
 
@@ -357,6 +355,19 @@ func codexOutputText(output json.RawMessage) string {
 	}
 
 	return string(output)
+}
+
+// isCodexSubagentSource reports whether a session_meta source field is
+// an object carrying a subagent key (a spawned or review thread).
+//
+// Parameters:
+//   - raw: raw JSON bytes of session_meta.source
+//
+// Returns:
+//   - bool: true if the source marks a Codex sub-agent thread
+func isCodexSubagentSource(raw json.RawMessage) bool {
+	var src codexRawSource
+	return json.Unmarshal(raw, &src) == nil && src.Subagent != nil
 }
 
 // codexSessionID picks the session identifier from a session_meta
