@@ -399,3 +399,61 @@ func TestReviewSkipsUnreadableRun(t *testing.T) {
 		t.Fatalf("warning %q does not name %s", warned.String(), corrupt)
 	}
 }
+
+// TestReviewStripsControlCharsAndSkipsBadTargets ensures review.Run
+// strips terminal control characters and line breaks from stored
+// proposal IDs and skips proposals whose targets contain control
+// characters.
+func TestReviewStripsControlCharsAndSkipsBadTargets(t *testing.T) {
+	dreamsDir := initProject(t)
+	run := time.Now().UTC().Format(cfgDream.RunTimeLayout)
+	writeFile(t, filepath.Join(filepath.Dir(dreamsDir), "ideas", "a.md"), "ok")
+	payload, marshalErr := json.Marshal([]engine.Proposal{
+		{
+			ID:         "p-\x1b[31m1\r\n",
+			Targets:    []string{"ideas/a.md"},
+			Status:     cfgDream.StatusMeritorious,
+			Action:     cfgDream.ActionKeep,
+			Evidence:   "live",
+			Confidence: cfgDream.ConfidenceMed,
+			Rationale:  "keep it",
+		},
+		{
+			ID:         "p-bad",
+			Targets:    []string{"ideas/a\x1b.md"},
+			Status:     cfgDream.StatusMeritorious,
+			Action:     cfgDream.ActionKeep,
+			Evidence:   "live",
+			Confidence: cfgDream.ConfidenceMed,
+			Rationale:  "bad target",
+		},
+	})
+	if marshalErr != nil {
+		t.Fatalf("marshal proposals: %v", marshalErr)
+	}
+	writeFile(
+		t, filepath.Join(dreamsDir, run, cfgDream.FileProposals), string(payload),
+	)
+	var warned bytes.Buffer
+	defer logWarn.SetSink(&warned)()
+
+	c, buf := captureCmd()
+	if err := review.Run(c); err != nil {
+		t.Fatalf("review.Run: %v", err)
+	}
+	out := buf.String()
+	for _, ctl := range []string{"\x1b", "\r", "\t"} {
+		if strings.Contains(out, ctl) {
+			t.Errorf("review output keeps control char %q:\n%q", ctl, out)
+		}
+	}
+	if !strings.Contains(out, "p-[31m1") {
+		t.Errorf("review output missing sanitized id:\n%s", out)
+	}
+	if strings.Contains(out, "p-bad") {
+		t.Errorf("proposal with control-char target should be skipped:\n%s", out)
+	}
+	if !strings.Contains(warned.String(), "p-bad") {
+		t.Errorf("expected warning for skipped p-bad, got %q", warned.String())
+	}
+}

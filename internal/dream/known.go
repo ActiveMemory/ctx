@@ -15,6 +15,7 @@ import (
 	cfgSan "github.com/ActiveMemory/ctx/internal/config/sanitize"
 	cfgToken "github.com/ActiveMemory/ctx/internal/config/token"
 	"github.com/ActiveMemory/ctx/internal/i18n"
+	"github.com/ActiveMemory/ctx/internal/sanitize"
 )
 
 // statusKnown reports whether s is a recognized ProposalStatus.
@@ -88,19 +89,50 @@ func episodeTarget(target string) bool {
 		strings.HasSuffix(norm, cfgToken.Slash+epRoot)
 }
 
-// ideasTarget reports whether target, once cleaned, names a path
-// under ideas/ relative to the project root. An absolute path, and a
-// path that leaves ideas/ through "..", does not.
+// validTargetSyntax reports whether target is free of control/newline
+// characters (via sanitize.Line) and avoids mixed slash/backslash
+// separators or backslash-with-traversal sequences that could be
+// interpreted differently across operating systems.
 //
 // Parameters:
 //   - target: the proposal target path to inspect
 //
 // Returns:
-//   - bool: true when target lies under ideas/
+//   - bool: true when target has safe, single-line path syntax
+func validTargetSyntax(target string) bool {
+	if sanitize.Line(target, 0) != target {
+		return false
+	}
+	if strings.Contains(target, cfgSan.Backslash) &&
+		(strings.Contains(target, cfgSan.DotDot) ||
+			strings.Contains(target, cfgToken.Slash)) {
+		return false
+	}
+	return true
+}
+
+// ideasTarget reports whether target, once cleaned, names an active
+// path under ideas/ (excluding ideas/done and everything beneath it)
+// relative to the project root. Control characters, mixed/traversal
+// backslash paths, absolute paths, and paths that leave ideas/ through
+// ".." are rejected.
+//
+// Parameters:
+//   - target: the proposal target path to inspect
+//
+// Returns:
+//   - bool: true when target lies under ideas/ outside ideas/done/
 func ideasTarget(target string) bool {
-	return strings.HasPrefix(
-		normalizeTarget(target), cfgDir.Ideas+cfgToken.Slash,
-	)
+	if !validTargetSyntax(target) {
+		return false
+	}
+	norm := normalizeTarget(target)
+	if !strings.HasPrefix(norm, cfgDir.Ideas+cfgToken.Slash) {
+		return false
+	}
+	doneRoot := path.Join(cfgDir.Ideas, cfgDir.Done)
+	return norm != doneRoot &&
+		!strings.HasPrefix(norm, doneRoot+cfgToken.Slash)
 }
 
 // normalizeTarget turns a proposal target into its canonical
@@ -130,6 +162,9 @@ func normalizeTarget(target string) string {
 //   - string: the digest file name
 //   - bool: true when target names one digest under dreams/episodes/
 func episodeFile(target string) (string, bool) {
+	if !validTargetSyntax(target) {
+		return "", false
+	}
 	dir, file := path.Split(normalizeTarget(target))
 	want := path.Join(cfgDir.Dreams, cfgDream.DirEpisodes) +
 		cfgToken.Slash

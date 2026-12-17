@@ -254,12 +254,63 @@ func TestDispositionMechanicalConfirms(t *testing.T) {
 }
 
 // TestDroppedProposalPrintsReason prints the reason a proposal was
-// dropped.
+// dropped and strips single-line control characters and line breaks.
 func TestDroppedProposalPrintsReason(t *testing.T) {
 	c, buf := captureCmd()
-	writeDream.DroppedProposal(c, errors.New("p-7: pattern_key is required"))
-	if !strings.Contains(buf.String(), "p-7: pattern_key is required") {
-		t.Fatalf("dropped-proposal notice missing reason: %q", buf.String())
+	writeDream.DroppedProposal(
+		c, errors.New("p-7: \x1b[31mpattern_key\r\n\tis required\x07"),
+	)
+	out := buf.String()
+	if !strings.Contains(out, "p-7: [31mpattern_keyis required") {
+		t.Fatalf("dropped-proposal notice = %q", out)
+	}
+	for _, ctl := range []string{"\x1b", "\r", "\t", "\x07"} {
+		if strings.Contains(out, ctl) {
+			t.Errorf("dropped-proposal keeps control char %q: %q", ctl, out)
+		}
+	}
+}
+
+// TestReviewSanitizesSingleLineFields verifies Review flattens
+// control characters and line breaks out of single-line proposal
+// metadata fields (id, status, action, confidence, targets, snapshot).
+func TestReviewSanitizesSingleLineFields(t *testing.T) {
+	c, buf := captureCmd()
+	writeDream.Review(c, []engine.Proposal{
+		{
+			ID:         "ep-\x1b[31m1\r\nforged",
+			Run:        "2026\nrun",
+			Targets:    []string{"dreams/episodes/s1.json"},
+			Status:     cfgDream.StatusRecurringTrap + "\t",
+			Action:     cfgDream.ActionPromoteLearning + "\x07",
+			Evidence:   "ok",
+			Confidence: cfgDream.ConfidenceHigh + "\u2028",
+			Rationale:  "ok",
+		},
+		{
+			ID:         "id-2",
+			Targets:    []string{"ideas/a\x1b[2K\nb.md"},
+			Status:     cfgDream.StatusMeritorious,
+			Action:     cfgDream.ActionKeep,
+			Evidence:   "ok",
+			Confidence: cfgDream.ConfidenceMed,
+			Rationale:  "ok",
+		},
+	})
+	out := buf.String()
+	for _, ctl := range []string{"\x1b", "\r", "\t", "\x07", "\u2028"} {
+		if strings.Contains(out, ctl) {
+			t.Errorf("review output keeps control char %q:\n%q", ctl, out)
+		}
+	}
+	if !strings.Contains(out, "ep-[31m1forged") {
+		t.Errorf("sanitized id missing:\n%s", out)
+	}
+	if !strings.Contains(out, "ideas/a[2Kb.md") {
+		t.Errorf("sanitized target missing:\n%s", out)
+	}
+	if !strings.Contains(out, "snapshot: dreams/2026run/episodes/s1.json") {
+		t.Errorf("sanitized snapshot missing:\n%s", out)
 	}
 }
 

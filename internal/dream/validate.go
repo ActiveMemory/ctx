@@ -66,16 +66,16 @@ func DecisionKnown(d cfgDream.Decision) bool {
 
 // ProposalValid validates that a proposal carries an ID, known enum
 // values, AND the provenance a gated proposal requires: a non-empty
-// target and non-empty evidence. Every target must lie under
-// dreams/episodes/ or, once cleaned, under ideas/ relative to the
-// project root, so a proposal cannot aim an action at any other file:
-// an absolute path and a path that climbs out of ideas/ through ".."
-// are rejected. For targets under dreams/episodes/,
-// it also requires a non-empty pattern_key and rejects mechanical
-// ideas-only actions (archive, mark-blog). It is the schema gate the
-// review and ledger build on — a missing ID, an unrecognized field, a
-// target out of scope, or stripped provenance is rejected before the
-// proposal is surfaced or applied.
+// target and non-empty evidence. Every target must be a direct
+// dreams/episodes/<file>.json digest or, once cleaned, under ideas/
+// (excluding ideas/done/) relative to the project root, without
+// control characters or mixed/traversal backslashes, so a proposal
+// cannot aim an action at any other file. For targets under
+// dreams/episodes/, it first requires a non-empty pattern_key and
+// rejects mechanical ideas-only actions (archive, mark-blog). It is
+// the schema gate the review and ledger build on — a missing ID, an
+// unrecognized field, a target out of scope, or stripped provenance
+// is rejected before the proposal is surfaced or applied.
 //
 // Parameters:
 //   - p: the proposal to validate
@@ -112,18 +112,6 @@ func ProposalValid(p Proposal) error {
 			cfgDream.ReasonMissing, cfgDream.FieldTargets,
 		))
 	}
-	for _, t := range p.Targets {
-		if !episodeTarget(t) && !ideasTarget(t) {
-			return errDream.InvalidProposal(p.ID, fmt.Sprintf(
-				cfgDream.ReasonUnknownValue, cfgDream.FieldTargets, t,
-			))
-		}
-	}
-	if p.Evidence == "" {
-		return errDream.InvalidProposal(p.ID, fmt.Sprintf(
-			cfgDream.ReasonMissing, cfgDream.FieldEvidence,
-		))
-	}
 	if targetsEpisode(p.Targets) {
 		if strings.TrimSpace(p.PatternKey) == "" {
 			return errDream.InvalidProposal(p.ID, fmt.Sprintf(
@@ -133,6 +121,18 @@ func ProposalValid(p Proposal) error {
 		if episodeDisallowedAction(p.Action) {
 			return errDream.EpisodeAction(p.ID, p.Action)
 		}
+	}
+	for _, t := range p.Targets {
+		if _, ok := episodeFile(t); !ok && !ideasTarget(t) {
+			return errDream.InvalidProposal(p.ID, fmt.Sprintf(
+				cfgDream.ReasonUnknownValue, cfgDream.FieldTargets, t,
+			))
+		}
+	}
+	if p.Evidence == "" {
+		return errDream.InvalidProposal(p.ID, fmt.Sprintf(
+			cfgDream.ReasonMissing, cfgDream.FieldEvidence,
+		))
 	}
 	return nil
 }

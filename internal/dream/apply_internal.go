@@ -7,6 +7,7 @@
 package dream
 
 import (
+	"os"
 	"path/filepath"
 
 	cfgDir "github.com/ActiveMemory/ctx/internal/config/dir"
@@ -14,6 +15,7 @@ import (
 	cfgFs "github.com/ActiveMemory/ctx/internal/config/fs"
 	cfgToken "github.com/ActiveMemory/ctx/internal/config/token"
 	errDream "github.com/ActiveMemory/ctx/internal/err/dream"
+	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
 )
 
@@ -133,17 +135,18 @@ func guard(
 // archive moves the first target idea file into ideas/done/, a
 // reversible relocation that needs no backup. The source and the
 // destination are both guarded before the move, so a target outside
-// ideas/ and dreams/, or one that git tracks, stays where it is. An
-// existing ideas/done/ file of the same name is refused rather than
-// replaced.
+// ideas/ and dreams/, or one that git tracks, stays where it is.
+// Existing destinations (including dangling symlinks) are refused via
+// os.Lstat, and missing sources or directories are refused before
+// creating ideas/done/. File symlinks remain archivable as links.
 //
 // Parameters:
 //   - projectRoot: absolute path to the project root
 //   - p: the proposal whose first target is archived
 //
 // Returns:
-//   - error: a guard refusal, a missing target, an existing
-//     destination, or a move failure
+//   - error: a guard refusal, a missing or directory source, an
+//     existing destination, or a move failure
 func archive(projectRoot string, p Proposal) error {
 	src, srcErr := firstTarget(p)
 	if srcErr != nil {
@@ -159,8 +162,15 @@ func archive(projectRoot string, p Proposal) error {
 			return guardErr
 		}
 	}
-	if _, statErr := ctxIo.SafeStat(dst); statErr == nil {
+	if _, statErr := os.Lstat(dst); statErr == nil {
 		return errDream.ArchiveExists(src, dst)
+	}
+	fi, statErr := os.Lstat(absSrc)
+	if statErr != nil {
+		return errDream.MoveSource(src, statErr)
+	}
+	if fi.IsDir() {
+		return errFs.NotRegularFile(absSrc)
 	}
 	if mkErr := ctxIo.SafeMkdirAll(
 		doneDir, cfgFs.PermRestrictedDir,
@@ -175,14 +185,16 @@ func archive(projectRoot string, p Proposal) error {
 
 // markBlog tags the first target idea file as blog material in place
 // by appending a marker line. The in-place write passes both guards,
-// and a missing target is refused rather than recreated as a stub.
+// and missing targets, symlinks, and directories are refused via
+// os.Lstat before appending.
 //
 // Parameters:
 //   - projectRoot: absolute path to the project root
 //   - p: the proposal whose first target is tagged
 //
 // Returns:
-//   - error: a guard refusal, a missing target, or a write failure
+//   - error: a guard refusal, a missing or non-regular target, or a
+//     write failure
 func markBlog(projectRoot string, p Proposal) error {
 	src, srcErr := firstTarget(p)
 	if srcErr != nil {
@@ -194,8 +206,12 @@ func markBlog(projectRoot string, p Proposal) error {
 	); guardErr != nil {
 		return guardErr
 	}
-	if _, statErr := ctxIo.SafeStat(absSrc); statErr != nil {
+	fi, statErr := os.Lstat(absSrc)
+	if statErr != nil {
 		return errDream.ReadSource(src, statErr)
+	}
+	if !fi.Mode().IsRegular() {
+		return errFs.NotRegularFile(absSrc)
 	}
 	marker := cfgDream.BlogMarker + cfgToken.NewlineLF
 	if appendErr := ctxIo.AppendBytes(

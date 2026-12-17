@@ -67,7 +67,7 @@ func Failmark(cmd *cobra.Command, path string) {
 		return
 	}
 	cmd.Println(fmt.Sprintf(
-		desc.Text(text.DescKeyWriteDreamFailmark), path,
+		desc.Text(text.DescKeyWriteDreamFailmark), sanitize.Line(path, 0),
 	))
 }
 
@@ -87,6 +87,9 @@ func ReviewNone(cmd *cobra.Command) {
 // targets, the frozen digest copies an episode proposal cites,
 // evidence, rationale, and optional draft hint.
 //
+// Single-line metadata fields (id, status, action, confidence,
+// targets, and snapshot paths) are flattened through sanitize.Line so
+// control characters and line breaks cannot forge review lines.
 // Evidence, rationale, and draft hint are executor-written free text
 // derived from untrusted sources, so each renders inside the
 // untrusted envelope (engine.WrapUntrusted) for the reviewing agent,
@@ -105,16 +108,19 @@ func Review(cmd *cobra.Command, proposals []engine.Proposal) {
 	for _, p := range proposals {
 		cmd.Println(fmt.Sprintf(
 			desc.Text(text.DescKeyWriteDreamReviewID),
-			p.ID, p.Status, p.Action, p.Confidence,
+			sanitize.Line(p.ID, 0),
+			sanitize.Line(p.Status, 0),
+			sanitize.Line(p.Action, 0),
+			sanitize.Line(p.Confidence, 0),
 		))
 		cmd.Println(fmt.Sprintf(
 			desc.Text(text.DescKeyWriteDreamReviewTargets),
-			strings.Join(p.Targets, cfgToken.CommaSpace),
+			sanitize.Line(strings.Join(p.Targets, cfgToken.CommaSpace), 0),
 		))
 		if snaps := engine.EvidenceSnapshots(p); len(snaps) > 0 {
 			cmd.Println(fmt.Sprintf(
 				desc.Text(text.DescKeyWriteDreamReviewSnapshot),
-				strings.Join(snaps, cfgToken.CommaSpace),
+				sanitize.Line(strings.Join(snaps, cfgToken.CommaSpace), 0),
 			))
 		}
 		cmd.Println(fmt.Sprintf(
@@ -149,18 +155,20 @@ func Disposition(
 	if cmd == nil {
 		return
 	}
+	cleanID := sanitize.Line(id, 0)
+	cleanAction := sanitize.Line(res.Action, 0)
 	switch decision {
 	case cfgDream.DecisionRejected:
 		cmd.Println(fmt.Sprintf(
-			desc.Text(text.DescKeyWriteDreamRejected), id,
+			desc.Text(text.DescKeyWriteDreamRejected), cleanID,
 		))
 	case cfgDream.DecisionAmended:
 		cmd.Println(fmt.Sprintf(
-			desc.Text(text.DescKeyWriteDreamAmended), id, res.Action,
+			desc.Text(text.DescKeyWriteDreamAmended), cleanID, cleanAction,
 		))
 	default:
 		cmd.Println(fmt.Sprintf(
-			desc.Text(text.DescKeyWriteDreamAccepted), id, res.Action,
+			desc.Text(text.DescKeyWriteDreamAccepted), cleanID, cleanAction,
 		))
 	}
 }
@@ -178,7 +186,8 @@ func Preview(cmd *cobra.Command, id, file, formatted string) {
 		return
 	}
 	cmd.Println(fmt.Sprintf(
-		desc.Text(text.DescKeyWriteDreamPreview), id, file,
+		desc.Text(text.DescKeyWriteDreamPreview),
+		sanitize.Line(id, 0), sanitize.Line(file, 0),
 	))
 	cmd.Print(formatted)
 }
@@ -194,7 +203,8 @@ func DroppedProposal(cmd *cobra.Command, reason error) {
 		return
 	}
 	cmd.Println(fmt.Sprintf(
-		desc.Text(text.DescKeyWriteDreamDroppedProposal), reason,
+		desc.Text(text.DescKeyWriteDreamDroppedProposal),
+		sanitize.Line(reason.Error(), 0),
 	))
 }
 
@@ -207,5 +217,7 @@ func FailedRun(cmd *cobra.Command, path string) {
 	if cmd == nil {
 		return
 	}
-	cmd.Println(fmt.Sprintf(desc.Text(text.DescKeyWriteDreamFailedRun), path))
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteDreamFailedRun), sanitize.Line(path, 0),
+	))
 }

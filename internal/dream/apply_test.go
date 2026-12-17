@@ -219,6 +219,126 @@ func TestAcceptMarkBlogMissingTargetRefused(t *testing.T) {
 	}
 }
 
+// TestAcceptMarkBlogRefusesSymlinkAndDir refuses to append a blog
+// marker to a directory or symlink under ideas/.
+func TestAcceptMarkBlogRefusesSymlinkAndDir(t *testing.T) {
+	root, dreamsDir := fixtureRepo(t)
+	if mkErr := os.MkdirAll(
+		filepath.Join(root, "ideas", "subdir"), 0o755,
+	); mkErr != nil {
+		t.Fatalf("mkdir subdir: %v", mkErr)
+	}
+	dirProp := dream.Proposal{
+		ID:         "d-dir",
+		Targets:    []string{"ideas/subdir"},
+		Status:     cfgDream.StatusBlogCandidate,
+		Action:     cfgDream.ActionMarkBlog,
+		Confidence: cfgDream.ConfidenceMed,
+	}
+	if _, err := dream.Accept(root, dreamsDir, dirProp, ""); err == nil {
+		t.Fatal("mark-blog on a directory must error")
+	}
+	linkPath := filepath.Join(root, "ideas", "link.md")
+	if symErr := os.Symlink("note.md", linkPath); symErr != nil {
+		t.Skipf("symlink unavailable: %v", symErr)
+	}
+	linkProp := dream.Proposal{
+		ID:         "d-link",
+		Targets:    []string{"ideas/link.md"},
+		Status:     cfgDream.StatusBlogCandidate,
+		Action:     cfgDream.ActionMarkBlog,
+		Confidence: cfgDream.ConfidenceMed,
+	}
+	if _, err := dream.Accept(root, dreamsDir, linkProp, ""); err == nil {
+		t.Fatal("mark-blog on a symlink must error")
+	}
+	data, readErr := os.ReadFile(filepath.Join(root, "ideas", "note.md"))
+	if readErr != nil || strings.Contains(string(data), cfgDream.BlogMarker) {
+		t.Fatalf("symlink target modified: %q (%v)", data, readErr)
+	}
+	assertLedgerEmpty(t, dreamsDir)
+}
+
+// TestAcceptArchiveRefusesDirAndDanglingDestAllowsFileSymlink checks
+// that archive refuses missing sources and directories without
+// creating ideas/done/, allows archiving file symlinks as links, and
+// refuses overwriting a dangling symlink already at ideas/done/.
+func TestAcceptArchiveRefusesDirAndDanglingDestAllowsFileSymlink(
+	t *testing.T,
+) {
+	root, dreamsDir := fixtureRepo(t)
+	doneDir := filepath.Join(root, "ideas", "done")
+	if mkErr := os.MkdirAll(
+		filepath.Join(root, "ideas", "subdir"), 0o755,
+	); mkErr != nil {
+		t.Fatalf("mkdir subdir: %v", mkErr)
+	}
+	for _, target := range []string{"ideas/missing.md", "ideas/subdir"} {
+		p := dream.Proposal{
+			ID:         "d-bad-" + filepath.Base(target),
+			Targets:    []string{target},
+			Status:     cfgDream.StatusImplemented,
+			Action:     cfgDream.ActionArchive,
+			Confidence: cfgDream.ConfidenceHigh,
+		}
+		if _, err := dream.Accept(root, dreamsDir, p, ""); err == nil {
+			t.Fatalf("archive of %q must error", target)
+		}
+	}
+	if _, statErr := os.Lstat(doneDir); !os.IsNotExist(statErr) {
+		t.Fatalf("ideas/done must not be created on refused source: %v", statErr)
+	}
+	assertLedgerEmpty(t, dreamsDir)
+
+	linkPath := filepath.Join(root, "ideas", "link.md")
+	if symErr := os.Symlink("note.md", linkPath); symErr != nil {
+		t.Skipf("symlink unavailable: %v", symErr)
+	}
+	linkProp := dream.Proposal{
+		ID:         "d-symlink",
+		Targets:    []string{"ideas/link.md"},
+		Status:     cfgDream.StatusImplemented,
+		Action:     cfgDream.ActionArchive,
+		Confidence: cfgDream.ConfidenceHigh,
+	}
+	if _, err := dream.Accept(root, dreamsDir, linkProp, ""); err != nil {
+		t.Fatalf("archive of file symlink failed: %v", err)
+	}
+	dstLink := filepath.Join(doneDir, "link.md")
+	fi, lstatErr := os.Lstat(dstLink)
+	if lstatErr != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("archived link = %v, %v; want symlink", fi, lstatErr)
+	}
+
+	if wrErr := writeFixture(
+		filepath.Join(root, "ideas", "dup.md"), "real\n",
+	); wrErr != nil {
+		t.Fatalf("write dup: %v", wrErr)
+	}
+	dangling := filepath.Join(doneDir, "dup.md")
+	if symErr := os.Symlink("nonexistent.md", dangling); symErr != nil {
+		t.Fatalf("symlink dangling: %v", symErr)
+	}
+	dupProp := dream.Proposal{
+		ID:         "d-dup",
+		Targets:    []string{"ideas/dup.md"},
+		Status:     cfgDream.StatusImplemented,
+		Action:     cfgDream.ActionArchive,
+		Confidence: cfgDream.ConfidenceHigh,
+	}
+	_, err := dream.Accept(root, dreamsDir, dupProp, "")
+	want := errDream.ArchiveExists("ideas/dup.md", dangling).Error()
+	if err == nil || err.Error() != want {
+		t.Fatalf("archive over dangling symlink = %v, want %q", err, want)
+	}
+	if _, statErr := os.Lstat(filepath.Join(root, "ideas", "dup.md")); statErr != nil {
+		t.Fatalf("source dup.md should stay in place: %v", statErr)
+	}
+	if target, readErr := os.Readlink(dangling); readErr != nil || target != "nonexistent.md" {
+		t.Fatalf("dangling destination changed: %q (%v)", target, readErr)
+	}
+}
+
 // TestAcceptKeepNoMutation accepts a keep proposal: no file changes,
 // ledger records it.
 func TestAcceptKeepNoMutation(t *testing.T) {

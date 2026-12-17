@@ -133,6 +133,7 @@ func TestProposalValidTargetScope(t *testing.T) {
 	}
 	for _, target := range []string{
 		"ideas/a.md", `ideas\a.md`, "./ideas/sub/a.md", "ideas/x/../a.md",
+		"ideas/done-later.md",
 	} {
 		p.Targets = []string{target}
 		if err := dream.ProposalValid(p); err != nil {
@@ -143,6 +144,18 @@ func TestProposalValidTargetScope(t *testing.T) {
 		".context/TASKS.md",
 		"ideas/../.context/DECISIONS.md",
 		`ideas\..\.context\DECISIONS.md`,
+		`ideas/a\b/../../.context/TASKS.md`,
+		`ideas/a\b.md`,
+		"ideas/done",
+		"ideas/done/",
+		"ideas/done/old.md",
+		`ideas\done\old.md`,
+		"ideas/x/../done/old.md",
+		"ideas/a\nb.md",
+		"ideas/a\rb.md",
+		"ideas/a\tb.md",
+		"ideas/a\x1b[31mb.md",
+		"ideas/a\u2028b.md",
 		"/etc/passwd",
 		`C:\notes\a.md`,
 		"notes/ideas/a.md",
@@ -152,6 +165,38 @@ func TestProposalValidTargetScope(t *testing.T) {
 		p.Targets = []string{"ideas/a.md", target}
 		if err := dream.ProposalValid(p); err == nil {
 			t.Errorf("target %q accepted", target)
+		}
+	}
+
+	// Out-of-tree or malformed episode targets are rejected even with a
+	// non-empty pattern_key and an allowed action such as keep.
+	ep := dream.Proposal{
+		ID:         "ep-scope",
+		Status:     cfgDream.StatusRecurringTrap,
+		Action:     cfgDream.ActionKeep,
+		Evidence:   "spec",
+		Confidence: cfgDream.ConfidenceHigh,
+		PatternKey: "scope-check",
+	}
+	for _, target := range []string{
+		"/tmp/other/dreams/episodes/x.json",
+		`C:\other\dreams\episodes\x.json`,
+		"../dreams/episodes/x.json",
+		"dreams/episodes/sub/x.json",
+		"dreams/episodes/x.txt",
+		"dreams/episodes/x\n.json",
+		"dreams/episodes/x\x1b.json",
+		`dreams/episodes/a\b/../../x.json`,
+	} {
+		ep.Targets = []string{target}
+		err := dream.ProposalValid(ep)
+		if err == nil {
+			t.Errorf("episode target %q accepted", target)
+			continue
+		}
+		if !strings.Contains(err.Error(), cfgDream.FieldTargets) {
+			t.Errorf("episode target %q error %q must mention %q",
+				target, err.Error(), cfgDream.FieldTargets)
 		}
 	}
 }
