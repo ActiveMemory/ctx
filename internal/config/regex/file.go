@@ -32,3 +32,8 @@ var SessionFileID = regexp.MustCompile(
 // generation (slash, dot). Glob star (*) is handled
 // separately as it maps to a different replacement.
 var SlugUnsafe = regexp.MustCompile(`[/.]`)
+
+// FilenamePathUnsafe matches the characters that are a path separator
+// or that Windows rejects in a file name: / and \, : * ? " < > |, and
+// ASCII control characters.
+var FilenamePathUnsafe = regexp.MustCompile(`[/\\:*?"<>|[:cntrl:]]`)

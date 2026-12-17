@@ -9,6 +9,7 @@ package index
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -220,7 +221,10 @@ func TestRenameJournalFiles(t *testing.T) {
 	}
 
 	newBase := "2026-01-15-fix-auth-abc12345"
-	RenameJournalFiles(dir, oldBase, newBase, 1)
+	moved := RenameJournalFiles(dir, oldBase, newBase, 1)
+	if !slices.Equal(moved, []bool{true}) {
+		t.Errorf("moved = %v, want [true]", moved)
+	}
 
 	// Old file should not exist.
 	if _, statErr := os.Stat(filepath.Join(dir, oldBase+".md")); statErr == nil {
@@ -259,7 +263,10 @@ func TestRenameJournalFiles_Multipart(t *testing.T) {
 		}
 	}
 
-	RenameJournalFiles(dir, oldBase, newBase, 3)
+	moved := RenameJournalFiles(dir, oldBase, newBase, 3)
+	if !slices.Equal(moved, []bool{true, true, true}) {
+		t.Errorf("moved = %v, want [true true true]", moved)
+	}
 
 	// Verify all old files are gone.
 	for _, suffix := range []string{".md", "-p2.md", "-p3.md"} {
@@ -289,5 +296,83 @@ func TestRenameJournalFiles_Multipart(t *testing.T) {
 	}
 	if strings.Contains(content, oldBase) {
 		t.Error("p2 should not contain old base name")
+	}
+}
+
+func TestRenameJournalFiles_PartialFailureAndClamp(t *testing.T) {
+	dir := t.TempDir()
+	oldBase := "2026-01-15-old-slug-abc12345"
+	newBase := "2026-01-15-fix-auth-abc12345"
+
+	if err := os.WriteFile(
+		filepath.Join(dir, oldBase+".md"),
+		[]byte("[Next]("+oldBase+"-p2.md)\n"), 0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(
+		filepath.Join(dir, oldBase+"-p2.md"),
+		[]byte("[Prev]("+oldBase+".md)\n"), 0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+	// Block part 2 rename with a non-empty directory (fails even as root).
+	blocker := filepath.Join(dir, newBase+"-p2.md")
+	if err := os.Mkdir(blocker, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(
+		filepath.Join(blocker, "keep"), []byte("x"), 0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	moved := RenameJournalFiles(dir, oldBase, newBase, 2)
+	if !slices.Equal(moved, []bool{true, false}) {
+		t.Errorf("moved = %v, want [true false]", moved)
+	}
+	if _, err := os.Stat(filepath.Join(dir, oldBase+"-p2.md")); err != nil {
+		t.Errorf("unmoved old part 2 missing: %v", err)
+	}
+
+	// numParts < 1 clamps to 1 and reports true when source is absent.
+	if got := RenameJournalFiles(dir, "absent", "other", 0); !slices.Equal(
+		got, []bool{true},
+	) {
+		t.Errorf("clamped moved = %v, want [true]", got)
+	}
+}
+
+func TestUpdateMovedNavLinks_SkipsUnmovedTarget(t *testing.T) {
+	dir := t.TempDir()
+	foreign := "# foreign mentioning old-base\n"
+	if err := os.WriteFile(
+		filepath.Join(dir, "new-base.md"),
+		[]byte("[Next](old-base-p2.md)\n"), 0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(
+		filepath.Join(dir, "new-base-p2.md"), []byte(foreign), 0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	updateMovedNavLinks(dir, "new-base", "old-base", []bool{true, false})
+
+	gotP1, err := os.ReadFile(filepath.Join(dir, "new-base.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(gotP1), "new-base-p2.md") {
+		t.Errorf("moved part 1 not updated: %q", string(gotP1))
+	}
+	gotP2, err := os.ReadFile(filepath.Join(dir, "new-base-p2.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(gotP2) != foreign {
+		t.Errorf("unmoved part 2 modified: got %q, want %q",
+			string(gotP2), foreign)
 	}
 }

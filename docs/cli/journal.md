@@ -97,7 +97,7 @@ ctx journal import [session-id] [flags]
 | `--regenerate`       | Edge case: force a full re-render of existing entries                   |
 | `--keep-frontmatter` | Preserve enriched YAML frontmatter during regeneration (default: true)  |
 | `--yes`, `-y`        | Skip confirmation prompt                                                |
-| `--dry-run`          | Show what would be imported without writing files                       |
+| `--dry-run`          | Show what would be imported or renamed, without changing files          |
 
 **Self-healing, no flags required.** Import's unit of memory is the *source
 transcript*, not the output file. A sweep (`--all`) automatically:
@@ -178,6 +178,32 @@ from loading the import state to saving it. An import that finds the
 lock held prints a note and exits without writing; the next import picks
 up what it skipped. A lock older than 10 minutes, left behind by a
 killed import, is taken over.
+
+**Entry filenames.** Each entry is named `YYYY-MM-DD-<slug>-<short-id>.md`.
+The slug comes from the enriched `title`, else from the first prompt (both in
+kebab-case), else from the tool's own session name (a Claude Code slug, a
+Copilot chat's custom title, a Markdown session's file name), else from the
+short session ID. The tool's session name and the short ID are kept as is,
+except that `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, and control
+characters become `-`, and a fallback session name longer than
+`title_slug_max_len` (default 50) runes is truncated (preferring a hyphen
+boundary): a filename holds no path separator, no character Windows
+rejects, and cannot grow unbounded. When an existing entry's name
+changes, import renames the file and keeps its content: the renamed
+entry is skipped, completed, or left alone as locked, exactly as under
+its old name (if renaming a part fails, that part keeps its state under
+the old filename and its navigation links are not rewritten). The one
+change is in an entry split into parts: every occurrence of the old file
+name in each moved part (the links between the parts) becomes the new
+name, in locked entries too.
+`--dry-run` counts the planned renames in its summary and renames nothing.
+
+Two sessions can map to the same filename, because names that differ only in
+replaced characters give the same file. An entry is not renamed onto a
+filename that another entry holds: it keeps its old name. A session with no
+entry yet is skipped as `exists` when another session holds its filename:
+the entry there names another `session_id`, or a session planned earlier in
+the same import takes the name.
 
 The `journal/` directory should be gitignored (like `sessions/`) since it
 contains raw conversation data.

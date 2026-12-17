@@ -29,6 +29,11 @@
 //   - **[LookupSessionFile](dir, sessionID)**: convenience
 //     wrapper: calls [Session] and returns the matching
 //     filename, or empty string if not found.
+//   - **[RenameJournalFiles](dir, oldBase, newBase, numParts)**:
+//     renames an entry and its multipart siblings, updates
+//     navigation links only inside parts that were renamed,
+//     and returns a per-part `[]bool` slice reporting which
+//     parts succeeded or were absent on disk.
 //
 // # Performance
 //

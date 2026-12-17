@@ -181,9 +181,12 @@ ctx journal import --all --all-projects
 Each imported file contains session metadata (*date, time, duration, model,
 project, git branch*), a tool usage summary, and the full conversation transcript.
 
-Re-importing is safe. Running `ctx journal import --all` only imports **new**
-sessions: Existing files are never touched. Use `--dry-run` to preview what
-would be imported without writing anything.
+Re-importing is safe. Running `ctx journal import --all` imports **new**
+sessions and completes grown ones; an existing entry is re-rendered only while
+its body is still what ctx wrote, and an entry whose name changes (e.g., after
+enrichment adds a title) is renamed with its content intact, except that the
+links between its parts follow the new name. Use `--dry-run` to preview what
+would be imported or renamed without changing anything.
 
 To re-import existing files (*e.g., after a format improvement*), use
 `--regenerate`: Conversation content is regenerated while **preserving** any

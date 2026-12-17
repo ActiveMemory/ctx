@@ -14,7 +14,6 @@ import (
 
 	"github.com/ActiveMemory/ctx/internal/assets/tpl"
 	"github.com/ActiveMemory/ctx/internal/config/file"
-	"github.com/ActiveMemory/ctx/internal/config/fs"
 	"github.com/ActiveMemory/ctx/internal/config/journal"
 	"github.com/ActiveMemory/ctx/internal/config/session"
 	"github.com/ActiveMemory/ctx/internal/config/token"
@@ -179,77 +178,52 @@ func ExtractFrontmatterField(content, field string) string {
 //
 // Handles both the base file (oldBase.md → newBase.md) and multipart
 // files (oldBase-pN.md → newBase-pN.md). Updates internal navigation
-// links in multipart files to reference the new filenames.
+// links only inside parts that were actually renamed, so an unmoved or
+// pre-existing foreign target is never modified.
 //
 // Parameters:
 //   - journalDir: Path to the journal directory
 //   - oldBase: Old base filename without extension
 //   - newBase: New base filename without extension
-//   - numParts: Expected number of parts (used for nav link updates)
-func RenameJournalFiles(journalDir, oldBase, newBase string, numParts int) {
-	// Rename base file.
-	oldPath := filepath.Join(journalDir, oldBase+file.ExtMarkdown)
-	newPath := filepath.Join(journalDir, newBase+file.ExtMarkdown)
-	if _, statErr := os.Stat(oldPath); statErr == nil {
-		if renameErr := os.Rename(oldPath, newPath); renameErr != nil {
-			ctxLog.Warn(
-				warn.Rename, oldPath, renameErr,
-			)
-		}
+//   - numParts: Expected number of parts (clamped to at least 1)
+//
+// Returns:
+//   - []bool: 0-indexed slice of length numParts; true when part p+1
+//     was absent on disk or renamed successfully, false when os.Rename
+//     or stat failed
+func RenameJournalFiles(
+	journalDir, oldBase, newBase string, numParts int,
+) []bool {
+	if numParts < 1 {
+		numParts = 1
 	}
 
-	// Rename multipart files and update nav links.
-	for p := 2; p <= numParts; p++ {
-		oldPart := filepath.Join(
-			journalDir, fmt.Sprintf(tpl.RecallPartFilename, oldBase, p),
-		)
-		newPart := filepath.Join(
-			journalDir, fmt.Sprintf(tpl.RecallPartFilename, newBase, p),
-		)
-		if _, statErr := os.Stat(oldPart); statErr == nil {
-			if renameErr := os.Rename(oldPart, newPart); renameErr != nil {
-				ctxLog.Warn(
-					warn.Rename, oldPart, renameErr,
-				)
+	moved := make([]bool, numParts)
+	renamed := make([]bool, numParts)
+	for p := 1; p <= numParts; p++ {
+		oldName := oldBase + file.ExtMarkdown
+		newName := newBase + file.ExtMarkdown
+		if p > 1 {
+			oldName = fmt.Sprintf(tpl.RecallPartFilename, oldBase, p)
+			newName = fmt.Sprintf(tpl.RecallPartFilename, newBase, p)
+		}
+		oldPath := filepath.Join(journalDir, oldName)
+		newPath := filepath.Join(journalDir, newName)
+		_, statErr := os.Stat(oldPath)
+		if statErr != nil {
+			if os.IsNotExist(statErr) {
+				moved[p-1] = true
 			}
-		}
-	}
-
-	// Update navigation links inside all parts to reference the new baseName.
-	UpdateNavLinks(journalDir, newBase, oldBase, numParts)
-}
-
-// UpdateNavLinks replaces references to oldBase with newBase inside
-// all part files for a session.
-//
-// Parameters:
-//   - journalDir: Path to the journal directory
-//   - newBase: New base filename without extension
-//   - oldBase: Old base filename without extension
-//   - numParts: Total number of parts
-func UpdateNavLinks(journalDir, newBase, oldBase string, numParts int) {
-	if numParts <= 1 {
-		return
-	}
-
-	files := []string{filepath.Join(journalDir, newBase+file.ExtMarkdown)}
-	for p := 2; p <= numParts; p++ {
-		files = append(files, filepath.Join(journalDir,
-			fmt.Sprintf(tpl.RecallPartFilename, newBase, p)))
-	}
-
-	for _, f := range files {
-		data, readErr := io.SafeReadUserFile(filepath.Clean(f))
-		if readErr != nil {
 			continue
 		}
-		updated := strings.ReplaceAll(string(data), oldBase, newBase)
-		if updated != string(data) {
-			if writeErr := io.SafeWriteFile(
-				f, []byte(updated), fs.PermFile,
-			); writeErr != nil {
-				ctxLog.Warn(warn.Write, f, writeErr)
-			}
+		if renameErr := os.Rename(oldPath, newPath); renameErr != nil {
+			ctxLog.Warn(warn.Rename, oldPath, renameErr)
+			continue
 		}
+		moved[p-1] = true
+		renamed[p-1] = true
 	}
+
+	updateMovedNavLinks(journalDir, newBase, oldBase, renamed)
+	return moved
 }

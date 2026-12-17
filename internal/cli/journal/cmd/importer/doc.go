@@ -23,8 +23,12 @@
 //     to produce an [entity.ImportPlan]: which
 //     sources to create, regenerate, or skip.
 //     2. **Confirm**: print the plan and ask for
-//     confirmation (skipped under `--dry-run`).
-//     3. **Execute**: for each action, parse via
+//     confirmation. `--dry-run` prints the plan,
+//     planned renames included, and stops before
+//     any file is renamed or written.
+//     3. **Execute**: rename the entries whose
+//     planned filename changed, then for each
+//     action, parse via
 //     [internal/journal/parser], reduce/collapse
 //     /normalize, write the entry, update the
 //     state file. Locked entries
