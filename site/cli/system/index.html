@@ -2247,10 +2247,12 @@ counterparts to the <code>ctx hook pause</code> / <code>ctx hook resume</code> c
 <h4 id="ctx-system-session-event"><code>ctx system session-event</code><a class="headerlink" href="#ctx-system-session-event" title="Permanent link">&para;</a></h4>
 <p>Records a session lifecycle event (start or end) to the event log.
 Called by editor integrations when a workspace is opened or closed.</p>
-<p>With <code>--caller agy</code> it records nothing. Antigravity runs
-<code>session-event --type end</code> on <code>Stop</code>, once per turn, because it has no
-session-end event; the command starts a detached
-<code>ctx journal import --all --yes</code> in the workspace and prints nothing.</p>
+<p>With <code>--caller agy</code> (Antigravity <code>Stop</code>, once per turn because it has no
+session-end event) or <code>--caller claude</code>, <code>claude-code</code>, or <code>codex</code>
+(<code>SessionEnd</code>), it records nothing and prints nothing: <code>--type end</code> starts
+a detached <code>ctx journal import --all --yes</code> in the workspace instead. Only
+<code>--caller agy</code> reads stdin to anchor the workspace; the Claude Code and
+Codex callers run in the anchored workspace directory and never read stdin.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ctx<span class="w"> </span>system<span class="w"> </span>session-event<span class="w"> </span>--type<span class="w"> </span>start<span class="w"> </span>--caller<span class="w"> </span>vscode
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>ctx<span class="w"> </span>system<span class="w"> </span>session-event<span class="w"> </span>--type<span class="w"> </span>end<span class="w"> </span>--caller<span class="w"> </span>vscode
 </span></code></pre></div>

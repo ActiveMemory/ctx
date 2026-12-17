@@ -276,7 +276,7 @@ system.pause.session-id:
 system.resume.session-id:
   short: Session ID (overrides stdin)
 system.sessionevent.caller:
-  short: Calling editor (e.g., vscode)
+  short: Calling editor or CLI (e.g., vscode, claude, claude-code, codex, agy)
 system.sessionevent.type:
   short: 'Event type: start or end'
 trace.collect.record:

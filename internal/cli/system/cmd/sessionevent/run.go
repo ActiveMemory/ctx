@@ -41,16 +41,17 @@ var startImport = coreJournal.StartImport
 // initialized.
 //
 // For Antigravity (`--caller agy`, run on Stop once per turn) and
-// for Claude Code and Codex (`--caller claude` / `--caller codex`,
-// run on SessionEnd), it records nothing and prints nothing; `--type
-// end` starts a detached `ctx journal import --all --yes` in the
-// workspace instead via [coreJournal.StartImport].
+// for Claude Code and Codex (`--caller claude`, `--caller claude-code`,
+// or `--caller codex`, run on SessionEnd), it records nothing and
+// prints nothing; `--type end` starts a detached
+// `ctx journal import --all --yes` in the workspace instead via
+// [coreJournal.StartImport].
 //
 // Parameters:
 //   - cmd: Cobra command for output
 //   - eventType: "start" or "end"
 //   - caller: identifier of the calling editor or CLI (e.g. "vscode",
-//     "claude", "codex", "agy")
+//     "claude", "claude-code", "codex", "agy")
 //
 // Returns:
 //   - error: Non-nil if eventType is invalid

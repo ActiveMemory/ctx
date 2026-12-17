@@ -138,6 +138,11 @@ func TestRun_AgyStopStartsJournalImport(t *testing.T) {
 			initialized: true, wantCalls: 1,
 		},
 		{
+			name:      "claude-code end starts the import and logs nothing",
+			eventType: cfgEvent.TypeEnd, caller: hook.ToolClaudeCode,
+			initialized: true, wantCalls: 1,
+		},
+		{
 			name:      "claude start does not import",
 			eventType: cfgEvent.TypeStart, caller: hook.ToolClaude,
 			initialized: true,
@@ -208,7 +213,9 @@ func TestRun_AgyStopStartsJournalImport(t *testing.T) {
 // Code and Codex SessionEnd hooks do not read stdin: if the host
 // leaves stdin open, Run returns promptly after starting the import.
 func TestRun_ImportCallersDoNotBlockOnOpenStdin(t *testing.T) {
-	for _, caller := range []string{hook.ToolClaude, hook.ToolCodex} {
+	for _, caller := range []string{
+		hook.ToolClaude, hook.ToolClaudeCode, hook.ToolCodex,
+	} {
 		t.Run(caller, func(t *testing.T) {
 			ws := t.TempDir()
 			writeInitializedProject(t, ws)

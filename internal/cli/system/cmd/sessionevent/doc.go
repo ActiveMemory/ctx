@@ -44,8 +44,9 @@
 // # Detached Journal Import Callers
 //
 // With --caller agy (Antigravity Stop, once per turn),
-// --caller claude, or --caller codex (SessionEnd),
-// the command records nothing and prints nothing:
+// --caller claude, --caller claude-code, or --caller
+// codex (SessionEnd), the command records nothing and
+// prints nothing:
 // "--type end" starts a detached
 // "ctx journal import --all --yes" in the workspace
 // instead (core/journal.StartImport), and a failed
