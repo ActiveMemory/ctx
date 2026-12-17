@@ -19,6 +19,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/assets/tpl"
 	"github.com/ActiveMemory/ctx/internal/cli/journal/core/source/frontmatter"
 	"github.com/ActiveMemory/ctx/internal/config/box"
+	"github.com/ActiveMemory/ctx/internal/config/claude"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	"github.com/ActiveMemory/ctx/internal/config/file"
 	"github.com/ActiveMemory/ctx/internal/config/journal"
@@ -372,8 +373,9 @@ func JournalEntryPart(
 			role = desc.Text(text.DescKeyLabelToolOutput)
 		}
 
-		// Annotate system-injected messages.
-		if msg.Origin != "" {
+		// Annotate system-injected messages (any origin other than a
+		// prompt the person typed).
+		if msg.Origin != "" && msg.Origin != claude.OriginKindHuman {
 			role = tpl.RecallSystemPrefix + role
 		}
 

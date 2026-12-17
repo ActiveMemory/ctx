@@ -10,11 +10,16 @@ package dream
 // discipline; creative is sketched and deferred.
 type Mode = string
 
+// Source selects which raw inputs a dream pass consolidates (ideas,
+// sessions, or all).
+type Source = string
+
 // ProposalStatus is the observed classification the dream assigns to
-// an idea during triage.
+// an idea or session cluster during triage.
 type ProposalStatus = string
 
-// Proposal status constants — what the dream observed about an idea.
+// Proposal status constants — what the dream observed about an idea
+// or recurring session pattern.
 const (
 	// StatusImplemented means the idea is already realized in code/specs
 	// (the dream cites the commit or spec as evidence).
@@ -30,14 +35,25 @@ const (
 	StatusSidenote ProposalStatus = "sidenote"
 	// StatusBlogCandidate means the idea reads as publishable material.
 	StatusBlogCandidate ProposalStatus = "blog-candidate"
+	// StatusRecurringTrap means a repeated session dead end or error
+	// pattern with a verified pivot resolution.
+	StatusRecurringTrap ProposalStatus = "recurring-trap"
+	// StatusRecurringWorkflow means a repeated multi-step session
+	// procedure paired with deterministic verification commands.
+	StatusRecurringWorkflow ProposalStatus = "recurring-workflow"
+	// StatusToolingGap means chronic agent friction rooted in a
+	// misleading CLI flag, missing linter rule, or code defect.
+	StatusToolingGap ProposalStatus = "tooling-gap"
 )
 
-// ProposalAction is the disposition the dream recommends for an idea.
+// ProposalAction is the disposition the dream recommends for a
+// proposal.
 type ProposalAction = string
 
 // Proposal action constants — the recommended disposition. Mechanical
 // actions (archive, mark-blog, keep) apply with no LLM cost; generative
-// actions (merge, promote) drop to the agent reading the full source.
+// actions (merge, promote, promote-*) hand off to the agent reading the
+// full source after human acceptance.
 const (
 	// ActionArchive moves the idea to ideas/done/ (reversible by relocation).
 	ActionArchive ProposalAction = "archive"
@@ -50,6 +66,21 @@ const (
 	ActionMarkBlog ProposalAction = "mark-blog"
 	// ActionKeep leaves the idea untouched.
 	ActionKeep ProposalAction = "keep"
+	// ActionPromoteLearning routes an accepted session trap to
+	// LEARNINGS.md via ctx learning add.
+	ActionPromoteLearning ProposalAction = "promote-learning"
+	// ActionPromoteConvention routes an accepted session convention to
+	// CONVENTIONS.md via ctx convention add.
+	ActionPromoteConvention ProposalAction = "promote-convention"
+	// ActionPromoteDecision routes an accepted architectural rationale
+	// to DECISIONS.md via ctx decision add.
+	ActionPromoteDecision ProposalAction = "promote-decision"
+	// ActionPromoteSkill routes an accepted multi-step workflow to a
+	// project-local SKILL.md written by /ctx-serendipity.
+	ActionPromoteSkill ProposalAction = "promote-skill"
+	// ActionPromoteTask routes an accepted tooling or code gap to
+	// TASKS.md via ctx task add.
+	ActionPromoteTask ProposalAction = "promote-task"
 )
 
 // Confidence is the dream's self-assessed confidence in a proposal,
@@ -106,11 +137,18 @@ const (
 	FileState = "state.json"
 	// FileLedger is the append-only disposition ledger under dreams/.
 	FileLedger = "ledger.md"
+	// FileSessionIndex is the session-discovery cache under dreams/:
+	// files under the transcript directories that held no session of
+	// this project, keyed by a hash of their path, with the size and
+	// mtime they had then.
+	FileSessionIndex = "sessions-index.json"
 )
 
 // Proposal field labels used in validation diagnostics — the field
 // name plus the offending value form an invalid-proposal reason.
 const (
+	// FieldID labels the ID field in a validation reason.
+	FieldID = "id"
 	// FieldStatus labels the Status field in a validation reason.
 	FieldStatus = "status"
 	// FieldAction labels the Action field in a validation reason.
@@ -122,6 +160,9 @@ const (
 	FieldEvidence = "evidence"
 	// FieldTargets labels the Targets field in a validation reason.
 	FieldTargets = "targets"
+	// FieldPatternKey labels the PatternKey field in a validation
+	// reason.
+	FieldPatternKey = "pattern_key"
 )
 
 // ReasonUnknownValue is the format for an invalid-proposal reason:
@@ -133,6 +174,12 @@ const ReasonUnknownValue = "%s has unknown value %q"
 // required, provenance-bearing field is absent: "<field> is required".
 // The field label is filled by the validator.
 const ReasonMissing = "%s is required"
+
+// ReasonSessionThreshold is the invalid-proposal reason for an
+// episode proposal below the session threshold. The distinct-session
+// minimum is filled by the validator.
+const ReasonSessionThreshold = "needs %d distinct sessions or one " +
+	"unwrapped session with a high-cost pivot chain"
 
 // JSONIndent is the indent unit used when encoding the state file as
 // human-readable JSON (the notebook is meant to be inspectable).

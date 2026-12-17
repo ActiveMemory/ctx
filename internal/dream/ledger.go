@@ -89,11 +89,13 @@ func ReadLedger(dreamsDir string) ([]LedgerEntry, error) {
 }
 
 // Seen is the dedup-against-seen signal: it reports whether the ledger
-// already records a disposition for proposalID. A proposal whose source
-// has not changed and that has already been decided (accepted, rejected,
-// amended, or skipped) is not re-surfaced. Rejections count as seen, by
-// design — the dream does not re-nag a rejected disposition unless the
-// source content changes.
+// already records a disposition for proposalID. A proposal that has
+// already been decided (accepted, rejected, amended, or skipped) is not
+// re-surfaced. Rejections count as seen, by design: an ideas proposal
+// returns only when its idea file changes, because the content hash is
+// part of its ID, and a session pattern stays settled whatever action
+// a later run recommends, because its ID derives from the pattern_key
+// alone.
 //
 // Parameters:
 //   - entries: ledger entries (from ReadLedger)

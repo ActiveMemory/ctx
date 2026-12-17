@@ -99,6 +99,42 @@ func TestConvertMessageEnvelopeFields(t *testing.T) {
 	}
 }
 
+func TestConvertMessageInjected(t *testing.T) {
+	p := NewClaudeCode()
+	tests := []struct {
+		name string
+		raw  claudeRawMessage
+		want bool
+	}{
+		{"typed prompt", claudeRawMessage{}, false},
+		{"skill body", claudeRawMessage{IsMeta: true}, true},
+		{"compaction", claudeRawMessage{IsCompactSummary: true}, true},
+		{
+			"task notification",
+			claudeRawMessage{Origin: json.RawMessage(
+				`{"kind":"task-notification"}`)},
+			true,
+		},
+		{
+			"human origin",
+			claudeRawMessage{Origin: json.RawMessage(`{"kind":"human"}`)},
+			false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.raw.Type = "user"
+			tt.raw.Message = claudeRawContent{
+				Role:    "user",
+				Content: json.RawMessage(`"hello"`),
+			}
+			if got := p.convertMessage(tt.raw).Injected; got != tt.want {
+				t.Errorf("Injected = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestConvertMessageApiError(t *testing.T) {
 	p := NewClaudeCode()
 

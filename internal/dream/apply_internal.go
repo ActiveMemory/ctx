@@ -7,22 +7,24 @@
 package dream
 
 import (
+	"os"
 	"path/filepath"
-	"time"
 
 	cfgDir "github.com/ActiveMemory/ctx/internal/config/dir"
 	cfgDream "github.com/ActiveMemory/ctx/internal/config/dream"
 	cfgFs "github.com/ActiveMemory/ctx/internal/config/fs"
 	cfgToken "github.com/ActiveMemory/ctx/internal/config/token"
 	errDream "github.com/ActiveMemory/ctx/internal/err/dream"
+	errFs "github.com/ActiveMemory/ctx/internal/err/fs"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
 )
 
-// dispatch performs the action and records the decision. Mechanical
-// actions mutate here and report Performed; generative actions record
-// accepted intent and report Generative for the agent to complete from
-// the full source. Every mutation passes both guards (and a backup for
-// destructive ops) before any ledger entry is written.
+// dispatch performs a mechanical action and records the decision, or
+// reports a generative one without recording it. Mechanical actions
+// mutate here, then append the ledger, and report Performed; a
+// generative action writes and records nothing and reports Generative
+// for the caller to complete and record. Every mutation passes both
+// guards before any ledger entry is written.
 //
 // Parameters:
 //   - projectRoot: absolute path to the project root
@@ -34,8 +36,8 @@ import (
 //
 // Returns:
 //   - ApplyResult: how the action was dispatched
-//   - error: an unknown action, guard refusal, mutation, or ledger
-//     failure
+//   - error: an unknown action, an episode-action refusal, a guard
+//     refusal, a mutation failure, or a ledger failure
 func dispatch(
 	projectRoot, dreamsDir string,
 	p Proposal,
@@ -47,25 +49,22 @@ func dispatch(
 	if mutateErr != nil {
 		return ApplyResult{}, mutateErr
 	}
-	if appendErr := AppendLedger(dreamsDir, LedgerEntry{
-		ProposalID: p.ID,
-		Decision:   decision,
-		Action:     action,
-		At:         time.Now().UTC(),
-		Note:       note,
-	}); appendErr != nil {
-		return ApplyResult{}, appendErr
+	if generative {
+		return ApplyResult{Generative: true, Action: action}, nil
 	}
-	return ApplyResult{
-		Performed:  !generative,
-		Generative: generative,
-		Action:     action,
-	}, nil
+	if recErr := Record(
+		dreamsDir, p, decision, action, note,
+	); recErr != nil {
+		return ApplyResult{}, recErr
+	}
+	return ApplyResult{Performed: true, Action: action}, nil
 }
 
-// mutate carries out the file-system effect of an action. It returns
-// generative=true for promote/merge (no mutation here; the agent owns
-// it) and performs archive/mark-blog/keep mechanically.
+// mutate carries out the file-system effect of an action. It refuses
+// mechanical ideas-only actions on episode targets, returns
+// generative=true for promote/merge/promote-* without touching disk
+// (the caller completes them from a draft or an artifact), and
+// performs archive/mark-blog/keep mechanically.
 //
 // Parameters:
 //   - projectRoot: absolute path to the project root
@@ -74,12 +73,20 @@ func dispatch(
 //   - action: the action to apply
 //
 // Returns:
-//   - bool: true when the action is generative (deferred to the agent)
-//   - error: an unknown action, guard refusal, or mutation failure
+//   - bool: true when the action is generative (nothing was written)
+//   - error: an unknown action, episode-action refusal, guard refusal,
+//     or mutation failure
 func mutate(
 	projectRoot, dreamsDir string,
 	p Proposal, action cfgDream.ProposalAction,
 ) (bool, error) {
+	if targetsEpisodeUnderRoot(projectRoot, p.Targets) &&
+		episodeDisallowedAction(action) {
+		return false, errDream.EpisodeAction(p.ID, action)
+	}
+	if generativeAction(action) {
+		return true, nil
+	}
 	switch action {
 	case cfgDream.ActionArchive:
 		return false, archive(projectRoot, p)
@@ -87,8 +94,6 @@ func mutate(
 		return false, markBlog(projectRoot, p)
 	case cfgDream.ActionKeep:
 		return false, nil
-	case cfgDream.ActionPromote, cfgDream.ActionMerge:
-		return true, nil
 	default:
 		return false, errDream.UnknownAction(action, p.ID)
 	}
@@ -128,30 +133,44 @@ func guard(
 }
 
 // archive moves the first target idea file into ideas/done/, a
-// reversible relocation that needs no backup. The destination is
-// guarded before the move.
+// reversible relocation that needs no backup. The source and the
+// destination are both guarded before the move, so a target outside
+// ideas/ and dreams/, or one that git tracks, stays where it is.
+// Existing destinations (including dangling symlinks) are refused via
+// os.Lstat, and missing sources or directories are refused before
+// creating ideas/done/. File symlinks remain archivable as links.
 //
 // Parameters:
 //   - projectRoot: absolute path to the project root
 //   - p: the proposal whose first target is archived
 //
 // Returns:
-//   - error: a guard refusal, a missing target, or a move failure
+//   - error: a guard refusal, a missing or directory source, an
+//     existing destination, or a move failure
 func archive(projectRoot string, p Proposal) error {
 	src, srcErr := firstTarget(p)
 	if srcErr != nil {
 		return srcErr
 	}
-	absSrc := src
-	if !filepath.IsAbs(absSrc) {
-		absSrc = filepath.Join(projectRoot, src)
-	}
+	absSrc := targetPath(projectRoot, src)
 	doneDir := filepath.Join(projectRoot, cfgDir.Ideas, cfgDir.Done)
 	dst := filepath.Join(doneDir, filepath.Base(src))
-	if guardErr := guard(
-		projectRoot, dst, cfgDream.ActionArchive,
-	); guardErr != nil {
-		return guardErr
+	for _, path := range []string{absSrc, dst} {
+		if guardErr := guard(
+			projectRoot, path, cfgDream.ActionArchive,
+		); guardErr != nil {
+			return guardErr
+		}
+	}
+	if _, statErr := os.Lstat(dst); statErr == nil {
+		return errDream.ArchiveExists(src, dst)
+	}
+	fi, statErr := os.Lstat(absSrc)
+	if statErr != nil {
+		return errDream.MoveSource(src, statErr)
+	}
+	if fi.IsDir() {
+		return errFs.NotRegularFile(absSrc)
 	}
 	if mkErr := ctxIo.SafeMkdirAll(
 		doneDir, cfgFs.PermRestrictedDir,
@@ -165,27 +184,34 @@ func archive(projectRoot string, p Proposal) error {
 }
 
 // markBlog tags the first target idea file as blog material in place
-// by appending a marker line. The in-place write passes both guards.
+// by appending a marker line. The in-place write passes both guards,
+// and missing targets, symlinks, and directories are refused via
+// os.Lstat before appending.
 //
 // Parameters:
 //   - projectRoot: absolute path to the project root
 //   - p: the proposal whose first target is tagged
 //
 // Returns:
-//   - error: a guard refusal, a missing target, or a write failure
+//   - error: a guard refusal, a missing or non-regular target, or a
+//     write failure
 func markBlog(projectRoot string, p Proposal) error {
 	src, srcErr := firstTarget(p)
 	if srcErr != nil {
 		return srcErr
 	}
-	absSrc := src
-	if !filepath.IsAbs(absSrc) {
-		absSrc = filepath.Join(projectRoot, src)
-	}
+	absSrc := targetPath(projectRoot, src)
 	if guardErr := guard(
 		projectRoot, absSrc, cfgDream.ActionMarkBlog,
 	); guardErr != nil {
 		return guardErr
+	}
+	fi, statErr := os.Lstat(absSrc)
+	if statErr != nil {
+		return errDream.ReadSource(src, statErr)
+	}
+	if !fi.Mode().IsRegular() {
+		return errFs.NotRegularFile(absSrc)
 	}
 	marker := cfgDream.BlogMarker + cfgToken.NewlineLF
 	if appendErr := ctxIo.AppendBytes(
@@ -194,6 +220,22 @@ func markBlog(projectRoot string, p Proposal) error {
 		return errDream.MoveSource(src, appendErr)
 	}
 	return nil
+}
+
+// targetPath resolves a proposal target against the project root; an
+// absolute target is returned as is.
+//
+// Parameters:
+//   - projectRoot: absolute path to the project root
+//   - target: a proposal target (relative to the root, or absolute)
+//
+// Returns:
+//   - string: the absolute filesystem path of target
+func targetPath(projectRoot, target string) string {
+	if filepath.IsAbs(target) {
+		return target
+	}
+	return filepath.Join(projectRoot, target)
 }
 
 // firstTarget returns the proposal's first target path, or an error
@@ -210,4 +252,20 @@ func firstTarget(p Proposal) (string, error) {
 		return "", errDream.ProposalNotFound(p.ID, cfgDir.Ideas)
 	}
 	return p.Targets[0], nil
+}
+
+// ledgerPatternKey returns the pattern_key a ledger entry records for
+// p: the proposal's own key for a dreams/episodes/ proposal, empty
+// for an ideas proposal.
+//
+// Parameters:
+//   - p: the proposal being dispositioned
+//
+// Returns:
+//   - string: the pattern_key to record, or empty
+func ledgerPatternKey(p Proposal) string {
+	if !targetsEpisode(p.Targets) {
+		return ""
+	}
+	return p.PatternKey
 }

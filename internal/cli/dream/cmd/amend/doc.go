@@ -9,5 +9,7 @@
 //
 // It builds the cobra command and delegates to the dispose core
 // logic, which applies the chosen action in place of the proposal's
-// recommendation and records the decision as amended.
+// recommendation and records the decision as amended. A generative
+// action takes the same --json-file, --dry-run, and --file completion
+// flags as accept.
 package amend

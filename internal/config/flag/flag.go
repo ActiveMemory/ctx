@@ -196,3 +196,11 @@ const (
 	// MaxTurns is the --max-turns flag for `ctx loop`.
 	MaxTurns = "max-turns"
 )
+
+// Dream command flag names.
+const (
+	// Lookback is the --lookback flag for `ctx dream`.
+	Lookback = "lookback"
+	// Source is the --source flag for `ctx dream`.
+	Source = "source"
+)

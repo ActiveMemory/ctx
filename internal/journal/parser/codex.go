@@ -121,6 +121,7 @@ func (p *Codex) ParseFile(path string) ([]*entity.Session, error) {
 		Tool:       session.ToolCodex,
 		SourceFile: path,
 	}
+	var state codexParseState
 
 	for scanner.Scan() {
 		line := scanner.Bytes()
@@ -134,7 +135,7 @@ func (p *Codex) ParseFile(path string) ([]*entity.Session, error) {
 			continue
 		}
 
-		if p.applyLine(s, raw) {
+		if p.applyLine(s, &state, raw) {
 			// A sub-agent thread: skipped, like Claude Code's
 			// subagents/ transcripts.
 			return nil, nil

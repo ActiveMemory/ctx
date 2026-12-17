@@ -54,11 +54,13 @@
 //
 //   - [ParseFile](path):                parse one file; returns all
 //     sessions it contains (a JSONL file may interleave many).
-//   - [ScanDirectoryWithErrors](dir):   recursively walk a tree,
+//   - [ScanDirectoryWithErrors](dir, keep): recursively walk a tree,
 //     parse every parseable file, return sessions sorted
 //     newest-first, plus one error per file that failed to parse
 //     (each names its file), so one bad file does not abort the
-//     scan and callers can surface it to the user.
+//     scan and callers can surface it to the user; an optional keep
+//     hook sees each file's path and info first and can skip it
+//     before it is opened.
 //   - [IsSubagentTranscript](path):     peek at a JSONL file to
 //     report whether it is a Codex sub-agent rollout (matching
 //     [Codex.ParseFile]'s skip rule) without parsing the body.

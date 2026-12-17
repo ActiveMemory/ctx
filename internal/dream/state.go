@@ -12,10 +12,12 @@ import (
 	"encoding/json"
 	"os"
 	"sort"
+	"strings"
 
 	cfgDream "github.com/ActiveMemory/ctx/internal/config/dream"
 	cfgFs "github.com/ActiveMemory/ctx/internal/config/fs"
 	errDream "github.com/ActiveMemory/ctx/internal/err/dream"
+	"github.com/ActiveMemory/ctx/internal/i18n"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
 )
 
@@ -31,6 +33,23 @@ import (
 func Hash(content []byte) string {
 	sum := sha256.Sum256(content)
 	return hex.EncodeToString(sum[:])
+}
+
+// ProposalPatternID derives the stable proposal identifier for a
+// session-cluster proposal from its pattern key alone. The key is
+// trimmed and Unicode case-folded before hashing so ledger suppression
+// stays stable across whitespace and case drift as new sessions
+// accumulate. The action is not hashed: a decision on one remedy
+// settles the pattern, and amend picks another remedy.
+//
+// Parameters:
+//   - patternKey: canonical slug identifying the recurring pattern
+//
+// Returns:
+//   - string: 16-character lowercase hex SHA-256 prefix
+func ProposalPatternID(patternKey string) string {
+	key := i18n.Fold(strings.TrimSpace(patternKey))
+	return Hash([]byte(key))[:cfgDream.ProposalIDHexLen]
 }
 
 // LoadState reads and decodes the per-source state slice from

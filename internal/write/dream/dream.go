@@ -17,6 +17,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	cfgToken "github.com/ActiveMemory/ctx/internal/config/token"
 	engine "github.com/ActiveMemory/ctx/internal/dream"
+	"github.com/ActiveMemory/ctx/internal/sanitize"
 )
 
 // Nothing prints the empty-delta message and is the no-work exit.
@@ -66,7 +67,7 @@ func Failmark(cmd *cobra.Command, path string) {
 		return
 	}
 	cmd.Println(fmt.Sprintf(
-		desc.Text(text.DescKeyWriteDreamFailmark), path,
+		desc.Text(text.DescKeyWriteDreamFailmark), sanitize.Line(path, 0),
 	))
 }
 
@@ -83,7 +84,16 @@ func ReviewNone(cmd *cobra.Command) {
 
 // Review renders the pending proposals substance-forward: a header
 // with the count, then each proposal's id/status/action/confidence,
-// targets, evidence, and rationale.
+// targets, the frozen digest copies an episode proposal cites,
+// evidence, rationale, and optional draft hint.
+//
+// Single-line metadata fields (id, status, action, confidence,
+// targets, and snapshot paths) are flattened through sanitize.Line so
+// control characters and line breaks cannot forge review lines.
+// Evidence, rationale, and draft hint are executor-written free text
+// derived from untrusted sources, so each renders inside the
+// untrusted envelope (engine.WrapUntrusted) for the reviewing agent,
+// with terminal control characters stripped.
 //
 // Parameters:
 //   - cmd: cobra command for output. Nil is a no-op.
@@ -98,30 +108,46 @@ func Review(cmd *cobra.Command, proposals []engine.Proposal) {
 	for _, p := range proposals {
 		cmd.Println(fmt.Sprintf(
 			desc.Text(text.DescKeyWriteDreamReviewID),
-			p.ID, p.Status, p.Action, p.Confidence,
+			sanitize.Line(p.ID, 0),
+			sanitize.Line(p.Status, 0),
+			sanitize.Line(p.Action, 0),
+			sanitize.Line(p.Confidence, 0),
 		))
 		cmd.Println(fmt.Sprintf(
 			desc.Text(text.DescKeyWriteDreamReviewTargets),
-			strings.Join(p.Targets, cfgToken.CommaSpace),
+			sanitize.Line(strings.Join(p.Targets, cfgToken.CommaSpace), 0),
+		))
+		if snaps := engine.EvidenceSnapshots(p); len(snaps) > 0 {
+			cmd.Println(fmt.Sprintf(
+				desc.Text(text.DescKeyWriteDreamReviewSnapshot),
+				sanitize.Line(strings.Join(snaps, cfgToken.CommaSpace), 0),
+			))
+		}
+		cmd.Println(fmt.Sprintf(
+			desc.Text(text.DescKeyWriteDreamReviewEvidence),
+			engine.WrapUntrusted(sanitize.StripControl(p.Evidence)),
 		))
 		cmd.Println(fmt.Sprintf(
-			desc.Text(text.DescKeyWriteDreamReviewEvidence), p.Evidence,
+			desc.Text(text.DescKeyWriteDreamReviewRationale),
+			engine.WrapUntrusted(sanitize.StripControl(p.Rationale)),
 		))
-		cmd.Println(fmt.Sprintf(
-			desc.Text(text.DescKeyWriteDreamReviewRationale), p.Rationale,
-		))
+		hint := engine.WrapUntrusted(sanitize.StripControl(p.DraftHint))
+		if hint != "" {
+			cmd.Println(fmt.Sprintf(
+				desc.Text(text.DescKeyWriteDreamReviewDraftHint), hint,
+			))
+		}
 	}
 }
 
-// Disposition prints the confirmation for an applied decision. A
-// generative result routes the user to /ctx-serendipity; mechanical
-// results confirm the action; a rejection confirms the rejection.
+// Disposition prints the confirmation for a recorded decision: the
+// action applied for an accept or an amend, or the rejection.
 //
 // Parameters:
 //   - cmd: cobra command for output. Nil is a no-op.
 //   - id: the proposal ID.
 //   - decision: the recorded review decision.
-//   - res: the apply result describing how the action dispatched.
+//   - res: the apply result naming the action recorded.
 func Disposition(
 	cmd *cobra.Command, id string,
 	decision cfgDream.Decision, res engine.ApplyResult,
@@ -129,24 +155,69 @@ func Disposition(
 	if cmd == nil {
 		return
 	}
-	if res.Generative {
-		cmd.Println(fmt.Sprintf(
-			desc.Text(text.DescKeyWriteDreamGenerative), id, res.Action,
-		))
-		return
-	}
+	cleanID := sanitize.Line(id, 0)
+	cleanAction := sanitize.Line(res.Action, 0)
 	switch decision {
 	case cfgDream.DecisionRejected:
 		cmd.Println(fmt.Sprintf(
-			desc.Text(text.DescKeyWriteDreamRejected), id,
+			desc.Text(text.DescKeyWriteDreamRejected), cleanID,
 		))
 	case cfgDream.DecisionAmended:
 		cmd.Println(fmt.Sprintf(
-			desc.Text(text.DescKeyWriteDreamAmended), id, res.Action,
+			desc.Text(text.DescKeyWriteDreamAmended), cleanID, cleanAction,
 		))
 	default:
 		cmd.Println(fmt.Sprintf(
-			desc.Text(text.DescKeyWriteDreamAccepted), id, res.Action,
+			desc.Text(text.DescKeyWriteDreamAccepted), cleanID, cleanAction,
 		))
 	}
+}
+
+// Preview prints the entry a draft would add, under a header naming
+// the proposal and the context file. Nothing is written or recorded.
+//
+// Parameters:
+//   - cmd: cobra command for output. Nil is a no-op.
+//   - id: the proposal ID.
+//   - file: the context file the entry would be added to.
+//   - formatted: the entry block exactly as it would be appended.
+func Preview(cmd *cobra.Command, id, file, formatted string) {
+	if cmd == nil {
+		return
+	}
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteDreamPreview),
+		sanitize.Line(id, 0), sanitize.Line(file, 0),
+	))
+	cmd.Print(formatted)
+}
+
+// DroppedProposal prints the notice for one invalid proposal the pass
+// dropped from its run.
+//
+// Parameters:
+//   - cmd: cobra command for output. Nil is a no-op.
+//   - reason: the validation error naming the proposal and field.
+func DroppedProposal(cmd *cobra.Command, reason error) {
+	if cmd == nil {
+		return
+	}
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteDreamDroppedProposal),
+		sanitize.Line(reason.Error(), 0),
+	))
+}
+
+// FailedRun prints where a failed pass kept its run directory.
+//
+// Parameters:
+//   - cmd: cobra command for output. Nil is a no-op.
+//   - path: the run directory under dreams/failed/.
+func FailedRun(cmd *cobra.Command, path string) {
+	if cmd == nil {
+		return
+	}
+	cmd.Println(fmt.Sprintf(
+		desc.Text(text.DescKeyWriteDreamFailedRun), sanitize.Line(path, 0),
+	))
 }

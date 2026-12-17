@@ -18,11 +18,14 @@ import (
 //   - cmd: cobra command for output
 //   - id: the proposal ID to amend
 //   - action: the action to apply instead of the recommendation
-//   - note: optional human note
+//   - opts: the note and the completion flags
 //
 // Returns:
-//   - error: non-nil on a resolution, not-found, unknown-action,
-//     guard, mutation, or ledger failure
-func Run(cmd *cobra.Command, id, action, note string) error {
-	return dispose.Amend(cmd, id, action, note)
+//   - error: non-nil on a resolution, already-decided, not-found,
+//     unknown-action, flag-mismatch, completion-required, draft,
+//     artifact, guard, mutation, write, or ledger failure
+func Run(
+	cmd *cobra.Command, id, action string, opts dispose.Options,
+) error {
+	return dispose.Amend(cmd, id, action, opts)
 }

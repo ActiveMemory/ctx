@@ -44,4 +44,7 @@ const (
 	// DescKeyErrValidateFlagPlaceholder is the text key for a
 	// placeholder-valued required body flag.
 	DescKeyErrValidateFlagPlaceholder = "err.validation.flag-placeholder"
+	// DescKeyErrValidateFlagNotPositive is the text key for an integer
+	// flag given zero or a negative value.
+	DescKeyErrValidateFlagNotPositive = "err.validation.flag-not-positive"
 )

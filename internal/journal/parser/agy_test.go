@@ -459,7 +459,7 @@ func TestAgy_ScanDirectoryWithErrors_And_FindSessionsForCWD(t *testing.T) {
 
 	// 1. ScanDirectoryWithErrors
 	brainDir := filepath.Join(agyHome, cfgAgy.DirAntigravityCLI, cfgAgy.DirBrain)
-	sessions, _, err := ScanDirectoryWithErrors(brainDir)
+	sessions, _, err := ScanDirectoryWithErrors(brainDir, nil)
 	if err != nil {
 		t.Fatalf("ScanDirectoryWithErrors(%q): %v", brainDir, err)
 	}

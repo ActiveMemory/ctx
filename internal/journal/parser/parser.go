@@ -7,6 +7,7 @@
 package parser
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -52,30 +53,37 @@ func ParseFile(path string) ([]*entity.Session, error) {
 //
 // It finds all parseable files, parses them, and aggregates sessions.
 // A file that fails to parse does not stop the scan: its error, which
-// names the file, is returned for the caller to report.
+// names the file, is returned for the caller to report. The optional
+// keep hook runs before any parser opens a file, so a caller that knows
+// a file is unchanged since it last looked can skip it without reading
+// it.
 //
 // Parameters:
 //   - dir: Root directory to scan recursively
+//   - keep: Called with each candidate file's path and info before it is
+//     parsed; false skips the file. Nil parses every file.
 //
 // Returns:
 //   - []*entity.Session: Successfully parsed sessions, sorted by start time
 //   - []error: Errors from files that failed to parse
 //   - error: Non-nil if directory traversal fails
-func ScanDirectoryWithErrors(dir string) ([]*entity.Session, []error, error) {
+func ScanDirectoryWithErrors(
+	dir string, keep func(path string, info os.FileInfo) bool,
+) ([]*entity.Session, []error, error) {
 	var allSessions []*entity.Session
 	var parseErrors []error
 
-	walkErr := filepath.Walk(dir, func(
-		path string, info os.FileInfo, err error,
+	walkErr := filepath.WalkDir(dir, func(
+		path string, d fs.DirEntry, err error,
 	) error {
 		if err != nil {
 			return err
 		}
 
-		if info.IsDir() {
+		if d.IsDir() {
 			// Skip subagents directories - they contain sidechain sessions
 			// that share the parent sessionId and would cause duplicates
-			if info.Name() == parser.DirSubagents {
+			if d.Name() == parser.DirSubagents {
 				return filepath.SkipDir
 			}
 			return nil
@@ -86,6 +94,19 @@ func ScanDirectoryWithErrors(dir string) ([]*entity.Session, []error, error) {
 		subagentPath := sep + parser.DirSubagents + sep
 		if strings.Contains(path, subagentPath) {
 			return nil
+		}
+
+		if keep != nil {
+			info, infoErr := d.Info()
+			if infoErr != nil {
+				parseErrors = append(
+					parseErrors, errParser.FileError(path, infoErr),
+				)
+				return nil
+			}
+			if !keep(path, info) {
+				return nil
+			}
 		}
 
 		// Try to parse with any registered parser
@@ -130,7 +151,7 @@ func ScanDirectoryWithErrors(dir string) ([]*entity.Session, []error, error) {
 //     start time (newest first)
 //   - error: Non-nil if scanning fails (partial results may still be returned)
 func FindSessions(additionalDirs ...string) ([]*entity.Session, error) {
-	return findSessionsWithFilter(nil, additionalDirs...)
+	return findSessionsWithFilter(nil, nil, additionalDirs...)
 }
 
 // FindSessionsForCWD searches for sessions matching the given
@@ -152,30 +173,31 @@ func FindSessions(additionalDirs ...string) ([]*entity.Session, error) {
 func FindSessionsForCWD(
 	cwd string, additionalDirs ...string,
 ) ([]*entity.Session, error) {
-	// Get current project's git remote (if available)
-	currentRemote := gitRemote(cwd)
+	return FindSessionsForCWDFiltered(cwd, nil, additionalDirs...)
+}
 
-	// Get path relative to home directory
-	currentRelPath := getPathRelativeToHome(cwd)
-
-	return findSessionsWithFilter(func(s *entity.Session) bool {
-		// 1. Try git remote match (most robust)
-		if currentRemote != "" {
-			sessionRemote := gitRemote(s.CWD)
-			if sessionRemote != "" && sessionRemote == currentRemote {
-				return true
-			}
-		}
-
-		// 2. Try the path relative to the home match
-		if currentRelPath != "" {
-			sessionRelPath := getPathRelativeToHome(s.CWD)
-			if sessionRelPath != "" && sessionRelPath == currentRelPath {
-				return true
-			}
-		}
-
-		// 3. Fallback to an exact match
-		return s.CWD == cwd
-	}, additionalDirs...)
+// FindSessionsForCWDFiltered is FindSessionsForCWD with a pre-parse
+// file filter: keep sees each candidate transcript file before any
+// parser opens it, and false skips the file. Antigravity transcripts
+// are the exception: they are parsed on every call (see
+// findSessionsWithFilter). Each distinct session working directory is
+// asked for its git remote once per call.
+//
+// Parameters:
+//   - cwd: Working directory to filter by
+//   - keep: Pre-parse file filter (see ScanDirectoryWithErrors); nil
+//     parses every file
+//   - additionalDirs: Optional additional directories to scan
+//
+// Returns:
+//   - []*entity.Session: Filtered sessions sorted by start time (newest first)
+//   - error: Non-nil if scanning fails
+func FindSessionsForCWDFiltered(
+	cwd string,
+	keep func(path string, info os.FileInfo) bool,
+	additionalDirs ...string,
+) ([]*entity.Session, error) {
+	return findSessionsWithFilter(
+		cwdMatcher(cwd, gitRemote), keep, additionalDirs...,
+	)
 }

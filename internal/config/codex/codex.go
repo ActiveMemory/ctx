@@ -272,6 +272,17 @@ const (
 	// ItemCommandExecution is the item_completed item type for a
 	// shell command.
 	ItemCommandExecution = "CommandExecution"
+
+	// OutputHeaderLabel marks the line before raw command output in
+	// plain-text Codex CLI tool results ("Output:\n...").
+	OutputHeaderLabel = "Output:"
+	// ExitHeaderMaxLines bounds how many leading lines are scanned for
+	// an exit-code status header when a plain-text tool result has no
+	// "Output:" boundary line.
+	ExitHeaderMaxLines = 5
+	// JSONObjectPrefix is the leading brace of a JSON-encoded tool
+	// output envelope.
+	JSONObjectPrefix = "{"
 )
 
 // InjectedUserPrefixes are the opening markers of user-role items

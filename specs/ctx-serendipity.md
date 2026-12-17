@@ -41,6 +41,8 @@ Two locked principles carried from ctx-dream:
   **full source** (never the lossy summary) to draft the spec or merged
   note. `promote → specs/` is the one deliberate declassification across
   the don't-leak boundary; everything else stays inside `ideas/`/`dreams/`.
+  The agent then completes the accept with `--file <artifact>`; a
+  generative decision reaches the ledger only after that check passes.
 
 Every decision is appended to the dream **ledger** (the shared contract),
 so a rejected proposal is not re-surfaced unless its source changes
@@ -63,8 +65,10 @@ so a rejected proposal is not re-surfaced unless its source changes
    resolves `archive`/`keep`/`mark-blog`, `reject` records). Generative
    ones drop to the agent: `promote` drafts `specs/<name>.md` via
    `/ctx-spec` from the full source; `merge` reads the full sources and
-   writes the merged `ideas/` note (backup-before-mutate first).
-6. **Record.** Every decision appends to `dreams/ledger.md`; the source's
+   writes the merged `ideas/` note (backup-before-mutate first). The
+   agent then runs `ctx dream accept <id> --file <artifact>`.
+6. **Record.** Every decision appends to `dreams/ledger.md` (a generative
+   one only once its `--file` completion passes); the source's
    `status`/`last_surfaced`/`history` update so nothing rots or re-nags.
 
 ### Edge Cases
@@ -74,7 +78,7 @@ so a rejected proposal is not re-surfaced unless its source changes
 | No pending proposals | The walk reports "garden's quiet — nothing waiting" and exits; no empty ritual. |
 | User skips an entry | No decision recorded; it remains pending and may re-surface next round (not a rejection). |
 | `amend` changes the action (e.g. promote→keep) | The amended action is what's applied + logged; provenance of the original proposal is preserved in the ledger. |
-| Accept `promote` but `/ctx-spec` fails | Surface the error; leave the idea in `ideas/` untagged; ledger records the attempt, not a success. |
+| Accept `promote` but `/ctx-spec` fails | Surface the error; leave the idea in `ideas/` untagged; nothing is recorded, so the proposal stays pending. |
 | Accept `merge`/destructive but backup fails | Abort the mutation (backup-before-mutate precondition); item stays pending, surfaced again. |
 | A dream pass runs while a review is open | The review reads a committed proposal set; a new pass is serialized by the dream's lock and doesn't disturb the open walk. |
 | Proposal's source idea changed since the proposal was generated | Flag as stale in the walk; prefer re-triage over acting on a stale summary. |
@@ -84,9 +88,13 @@ so a rejected proposal is not re-surfaced unless its source changes
 
 - Accept/reject/amend operate by stable proposal `id`; an unknown id is
   rejected with a clear error (no silent no-op).
-- `promote` is the **only** action permitted to write a tracked path
-  (`specs/`); all other writes stay within gitignored `ideas/`/`dreams/`
-  (the don't-leak guard still applies).
+- Only the promotions write tracked paths: `promote` (`specs/`) and the
+  session-trace promotions of `specs/ctx-dream-session-distill.md`
+  (`.context/` entries written by `ctx dream accept --json-file` from a
+  sanitized draft, and a project-local `SKILL.md`). All other writes stay
+  within gitignored `ideas/`/`dreams/` (the don't-leak guard still
+  applies). A generative decision is recorded only after its write
+  succeeds.
 - A generative disposition must read the **full source**, not the cached
   summary, before writing.
 
@@ -108,6 +116,7 @@ Serendipity drives the primitives defined in `specs/ctx-dream.md`:
 ```
 ctx dream review                       # interactive ~15-min round
 ctx dream accept|reject|amend <id>     # primitives the skill (and agent) drive
+ctx dream accept <id> --file <path>    # complete an accepted promote or merge
 ```
 
 ### Skill
@@ -149,8 +158,9 @@ garden", "what did the dream find?". Sibling to `/ctx-remember`,
   appends to the ledger and the item does not re-surface; amend changes
   the applied action while preserving original provenance; unknown id
   errors.
-- **Integration:** a fixture proposal set → `accept promote` lands a spec
-  in tracked `specs/` and tags the idea; `reject` → ledger → absent next
+- **Integration:** a fixture proposal set → a bare `accept` of a
+  `promote` records nothing, and `accept --file <spec>` records a clean
+  spec in tracked `specs/`; `reject` → ledger → absent next
   round; `merge` reads full source and backs up before mutating.
 - **Edge:** empty proposal set exits cleanly; stale-source proposal is
   flagged not acted on.

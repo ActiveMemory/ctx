@@ -76,3 +76,10 @@ const (
 	// RoleAssistant is an assistant message.
 	RoleAssistant = "assistant"
 )
+
+// Claude Code transcript origin kinds (the origin.kind envelope field).
+const (
+	// OriginKindHuman marks a user record typed by the person; any
+	// other non-empty kind (e.g. task-notification) is harness-injected.
+	OriginKindHuman = "human"
+)

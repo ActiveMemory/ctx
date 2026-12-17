@@ -112,6 +112,22 @@ func FlagPlaceholder(name, value string) error {
 	)
 }
 
+// FlagNotPositive returns an error for an integer flag that must be
+// positive but was given zero or a negative value.
+//
+// Parameters:
+//   - name: the flag name (without leading dashes)
+//   - value: the offending value
+//
+// Returns:
+//   - error: "flag --<name> must be a positive integer, got <value>"
+func FlagNotPositive(name string, value int) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrValidateFlagNotPositive),
+		name, value,
+	)
+}
+
 // UnknownSubcommand returns the terse error for an unrecognised
 // `ctx system` subcommand. The rich, user-facing guidance (likely
 // plugin/binary version skew) is emitted separately as a stdout
