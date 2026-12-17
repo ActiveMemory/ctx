@@ -248,6 +248,12 @@ const (
 	// out of the packet. Takes (path, its branch, current branch).
 	HandoverOtherBranch = "skipping latest handover %s: written " +
 		"on branch %s, current branch is %s"
+
+	// HandoverBudgetSqueezed is the stderr format for a loaded
+	// handover that ctx agent leaves out because the remaining
+	// token budget is too small to fit it. Takes (budget).
+	HandoverBudgetSqueezed = "skipping latest handover: " +
+		"does not fit in token budget %d"
 )
 
 // Pad history warning formats.

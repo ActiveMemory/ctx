@@ -16,7 +16,9 @@ import (
 	cfgHandover "github.com/ActiveMemory/ctx/internal/config/handover"
 	"github.com/ActiveMemory/ctx/internal/config/regex"
 	"github.com/ActiveMemory/ctx/internal/config/token"
+	cfgWarn "github.com/ActiveMemory/ctx/internal/config/warn"
 	ctxToken "github.com/ActiveMemory/ctx/internal/context/token"
+	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
 	"github.com/ActiveMemory/ctx/internal/parse"
 )
 
@@ -258,4 +260,20 @@ func cutTail(cut string) string {
 		tail += token.NewlineLF + open
 	}
 	return tail
+}
+
+// warnHandoverSqueezed warns on stderr when a loaded handover was
+// supplied to packet assembly but could not fit in the remaining
+// token budget (either after Tier 1 or inside [FitHandover]).
+//
+// Parameters:
+//   - handoverBody: Loaded handover body passed to packet assembly
+//   - fitted: Handover body kept in the assembled packet
+//   - tokenBudget: Total packet token budget
+func warnHandoverSqueezed(
+	handoverBody, fitted string, tokenBudget int,
+) {
+	if strings.TrimSpace(handoverBody) != "" && fitted == "" {
+		logWarn.Warn(cfgWarn.HandoverBudgetSqueezed, tokenBudget)
+	}
 }

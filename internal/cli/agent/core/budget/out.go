@@ -46,6 +46,7 @@ func OutputAgentJSON(
 		ctx, budget, steeringBodies,
 		skillBody, hubBodies, handoverBody,
 	)
+	warnHandoverSqueezed(handoverBody, pkt.Handover, budget)
 
 	packet := packet{
 		Generated:    time.Now().UTC().Format(time.RFC3339),
@@ -102,6 +103,7 @@ func OutputAgentMarkdown(
 		ctx, budget, steeringBodies,
 		skillBody, hubBodies, handoverBody,
 	)
+	warnHandoverSqueezed(handoverBody, pkt.Handover, budget)
 	writeAgent.Packet(cmd, RenderMarkdownPacket(pkt))
 	return nil
 }

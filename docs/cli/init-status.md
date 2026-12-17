@@ -160,8 +160,9 @@ in priority tiers:
     and commit. It is fitted section by section: Next session and Dead
     ends are kept first, and a long section is cut instead of pushing
     out the sections after it. It is skipped with a warning when it
-    was written on another branch or cannot be read; an older handover
-    never takes its place.
+    was written on another branch, cannot be read, or does not fit in
+    the remaining token budget; an older handover never takes its
+    place.
 
 2. **Tasks**: all active tasks, up to 40% of budget
 3. **Conventions**: all conventions, up to 20% of budget

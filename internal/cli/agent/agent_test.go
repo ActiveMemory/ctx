@@ -9,7 +9,6 @@ package agent
 import (
 	"bytes"
 	"encoding/json"
-	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -77,9 +76,46 @@ func TestAgentHandoverOptInJSON(t *testing.T) {
 	}
 }
 
+// TestAgentHandoverBudgetSqueezed checks that ctx agent emits a
+// warning when --include-handover is set and the handover cannot fit
+// in the remaining token budget, for both Markdown and JSON output.
+func TestAgentHandoverBudgetSqueezed(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+	}{
+		{"markdown", []string{"--budget", "50", "--include-handover"}},
+		{
+			"json",
+			[]string{"--format", "json", "--budget", "50", "--include-handover"},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			out, warned := runAgentWithHandoverWarn(t, "", c.args...)
+			if strings.Contains(out, "HANDOVER-MARKER") {
+				t.Errorf("want squeezed handover omitted from packet\n%s", out)
+			}
+			if !strings.Contains(warned, "does not fit in token budget 50") {
+				t.Errorf("want budget-squeezed warning, got %q", warned)
+			}
+		})
+	}
+}
+
 // runAgentWithHandover writes ctxrc and one handover into a fresh
 // project, runs ctx agent with args and returns its output.
 func runAgentWithHandover(t *testing.T, ctxrc string, args ...string) string {
+	t.Helper()
+	out, _ := runAgentWithHandoverWarn(t, ctxrc, args...)
+	return out
+}
+
+// runAgentWithHandoverWarn writes ctxrc and one handover into a fresh
+// project, runs ctx agent with args and returns stdout and warnings.
+func runAgentWithHandoverWarn(
+	t *testing.T, ctxrc string, args ...string,
+) (string, string) {
 	t.Helper()
 	tmp := t.TempDir()
 	if ctxrc != "" {
@@ -100,7 +136,8 @@ func runAgentWithHandover(t *testing.T, ctxrc string, args ...string) string {
 	); err != nil {
 		t.Fatalf("write handover: %v", err)
 	}
-	t.Cleanup(logWarn.SetSink(io.Discard))
+	var warnBuf bytes.Buffer
+	t.Cleanup(logWarn.SetSink(&warnBuf))
 
 	var buf bytes.Buffer
 	agentCmd := Cmd()
@@ -109,7 +146,7 @@ func runAgentWithHandover(t *testing.T, ctxrc string, args ...string) string {
 	if err := agentCmd.Execute(); err != nil {
 		t.Fatalf("ctx agent %v: %v", args, err)
 	}
-	return buf.String()
+	return buf.String(), warnBuf.String()
 }
 
 // TestAgentCommand tests the agent command.

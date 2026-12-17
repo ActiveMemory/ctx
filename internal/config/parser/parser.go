@@ -13,6 +13,15 @@ const (
 	// DirSubagents is the directory name for sidechain sessions that share
 	// the parent sessionId and would cause duplicates if scanned.
 	DirSubagents = "subagents"
+	// TabStopWidth is the CommonMark tab stop width used when tabs
+	// participate in block-structure indentation.
+	TabStopWidth = 4
+	// MaxFenceIndent is the maximum leading column indent before a code
+	// fence opener or list item marker starts an indented code block.
+	MaxFenceIndent = 3
+	// MaxListMarkerDigits is the CommonMark limit on digits in an
+	// ordered list item marker.
+	MaxListMarkerDigits = 9
 )
 
 // DefaultSessionPrefixes are the built-in session header prefixes

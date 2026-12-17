@@ -74,6 +74,8 @@ var listFences = []string{
 	"- ```sh\n  make test\n  ```",
 	"  - ```sh\n    make test\n    ```",
 	"10. ~~~\n    make test\n    ~~~",
+	"-\t```sh\n\tmake test\n\t```",
+	"- ```sh\n\tmake test\n\t```",
 }
 
 // fencedNext is a Next session holding a closed fenced command block.

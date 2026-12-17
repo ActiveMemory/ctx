@@ -138,6 +138,7 @@ In `ctx` today, three gaps prevent an end-to-end EoCC workflow:
 | git HEAD cannot be resolved (no repository, git missing) | Warning on stderr; the handover is kept and its source line shows the branch and commit it was written on. |
 | HEAD has moved past the handover's commit | Kept; the source line adds `; HEAD is now <sha>`. An abbreviated SHA on either side matches its full form. |
 | Latest handover exceeds 15% of the `ctx agent` token budget | The handover is fitted section by section into `min(int(float64(budget)*0.15), remaining)`: the source line and the execution-brief sections share it (max-min fair share; each kept section gets its whole size or at least 32 tokens), dropping `Applied changes and verification`, then `Established facts`, then `Summary` when even that does not fit, so `Next session` and `Dead ends` go last. A cut section keeps its heading and ends with an ellipsis, then closes any code fence the cut leaves open; an ellipsis that follows a fence line goes on a line of its own, indented as the open fence is, so after the opener of a list item's fence it stays inside the item. Fences are read by CommonMark's rules (`parse.FenceAfter`: an opener indented at most three spaces, after an optional list item marker; a backtick opener's info string holds no backtick, so a line such as `` ```make test``` passed `` opens none; the closer uses the same character, is at least as long and has nothing after it but spaces or tabs; in a list item it is indented to the item's content column, and a less indented line ends the item and its fence). A `## ` line inside a code fence starts no section. `ctx handover write` closes a fence a field leaves open, so no fence in a handover it wrote crosses a section heading. In an older or hand-edited file, a fence that no later line closes ends before the first exact heading `ctx handover write` emits inside it, and one still open at the end of the body is closed there, before the body is measured, whether the handover fits whole or is cut. A later line that opens a fence with an info string, such as `` ```sh ``, pairs with the next closer, which then does not count as closing the earlier fence; a later block opened by a bare fence line does close it, and the sections in between stay inside it. A fence that is closed later, such as a quoted brief or pull request body, stays code, ctx's headings in it included. CRLF line endings are read as LF. Other sections get what is left. |
+| Latest handover does not fit in the remaining token budget (after Tier 1 or when `FitHandover` returns empty) | The handover is left out and `OutputAgentMarkdown` / `OutputAgentJSON` emit a stderr warning (`cfgWarn.HandoverBudgetSqueezed`) naming the token budget. |
 | User ran `/ctx-wrap-up` recently (`check.WrappedUpRecently()`) | EoCC nudge is suppressed alongside checkpoint and window nudges so wrap-up ceremony commands are not interrupted. A suppressed turn does not set the EoCC guard, so the nudge fires on the first prompt after the marker expires if usage is still over the threshold; a nonzero reading under the threshold during wrap-up still re-arms it. |
 | Both `eocc_threshold_tokens` and the 60% checkpoint trigger are crossed on the same turn | The EoCC nudge replaces the 60% checkpoint nudge on that turn and consumes the checkpoint guard, so the two compaction boxes never stack. When the EoCC nudge fires on a turn where the checkpoint is not due (below 60%), the checkpoint guard is left alone and the checkpoint still fires once usage reaches 60%. |
 
@@ -201,12 +202,12 @@ ctx agent [--budget 8000] [--format md|json] [--include-handover]
 | `internal/rc/types.go`, `internal/rc/rc.go` & `internal/assets/schema/ctxrc.schema.json` | Add `agent_include_handover` (`bool`, default `false`) and its `AgentIncludeHandover()` accessor. |
 | `internal/write/handover/latest.go` | Add `LatestFile(handoversDir string) (File, bool, error)` to return the parsed newest handover file and body. |
 | `internal/cli/agent/core/handover/handover.go` | Add `Load` (newest file, branch check, warnings) and `Compose` (source line on top of the body). |
-| `internal/config/warn/warn.go` | Add `ReadStartTokens`, `HandoverSkipped`, `HandoverHeadUnresolved` and `HandoverOtherBranch` warning formats. |
+| `internal/config/warn/warn.go` | Add `ReadStartTokens`, `HandoverSkipped`, `HandoverHeadUnresolved`, `HandoverOtherBranch` and `HandoverBudgetSqueezed` warning formats. |
 | `internal/config/embed/text/agent.go` & `internal/assets/commands/text/ui.yaml` | Add the `agent.handover-source` and `agent.handover-head-moved` source-line text. |
 | `internal/cli/agent/cmd/root/cmd.go` | Bind `--include-handover` (default from `rc.AgentIncludeHandover()`) and call `Load` only when it is set. |
 | `internal/cli/agent/cmd/root/run.go` | Pass the loaded handover into `OutputAgentMarkdown` / `OutputAgentJSON`. |
 | `internal/cli/agent/core/budget/types.go` | Add `Handover string` (`json:"handover,omitempty"`) to `packet` and `AssembledPacket`. |
-| `internal/cli/agent/core/budget/out.go` | Forward `handoverBody` to `AssemblePacket`. |
+| `internal/cli/agent/core/budget/out.go` | Forward `handoverBody` to `AssemblePacket` and warn via `warnHandoverSqueezed` when a non-empty handover does not fit. |
 | `internal/cli/agent/core/budget/assemble.go` & `budget.go` | Allocate the handover budget (`internal/config/agent` `HandoverBudgetPct`, 15%) after the constitution and fit it with `FitHandover`. |
 | `internal/cli/agent/core/budget/handover.go` | Split the handover into sections and share the budget among them (`internal/config/handover` `BriefSections`, `internal/config/agent` `HandoverSectionMinTokens`). |
 | `internal/cli/agent/core/budget/render.go` & `heading.go` | Render the `## Latest Handover` section in Markdown output when `pkt.Handover != ""`, with the handover's headings nested one level below it (`internal/config/regex` `NestableHeading`). |
@@ -304,7 +305,9 @@ agent_include_handover: true   # every ctx agent packet carries the newest hando
   Verify the packet carries the handover only with `--include-handover`
   or `agent_include_handover: true`, that the flag overrides the `.ctxrc`
   key, that the JSON packet's `handover` field starts with the source
-  line, and that `AgentIncludeHandover()` defaults to `false`.
+  line, that a handover squeezed out by a tiny `--budget` logs a stderr
+  warning in both Markdown and JSON formats, and that
+  `AgentIncludeHandover()` defaults to `false`.
 - **Unit (`internal/cli/system/core/nudge/trigger_test.go`):** Verify the
   EoCC box wording (`ctx handover write`, `/ctx-remember`), that the box
   fires once per climb and again after `RearmEoCC`, and that a threshold
