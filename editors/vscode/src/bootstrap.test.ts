@@ -240,6 +240,108 @@ describe("ensureCtxAvailable after activation", () => {
     expect(executed).toEqual([bin()]);
   });
 
+  function seedStaleStorage() {
+    fs.mkdirSync(storage.fsPath, { recursive: true });
+    for (const name of ["ctx", "ctx.exe", "ctx-0.8.0", "ctx-0.8.0.exe"]) {
+      fs.writeFileSync(path.join(storage.fsPath, name), "stale");
+    }
+    fs.writeFileSync(path.join(storage.fsPath, `ctx-${VERSION}${ext}.abc.download`), "part");
+    fs.writeFileSync(path.join(storage.fsPath, "notes.txt"), "keep");
+    fs.mkdirSync(path.join(storage.fsPath, "ctx-0.7.0"));
+    try {
+      fs.symlinkSync("notes.txt", path.join(storage.fsPath, "ctx-0.6.0"));
+    } catch {
+      // Symlinks may require elevation on Windows.
+    }
+  }
+
+  function expectOnlyPreserved(extra: string[] = []) {
+    const kept = fs.readdirSync(storage.fsPath).sort();
+    const expected = [
+      "ctx-0.7.0",
+      `ctx-${VERSION}${ext}.abc.download`,
+      "notes.txt",
+      ...extra,
+    ];
+    if (fs.existsSync(path.join(storage.fsPath, "ctx-0.6.0"))) {
+      expected.push("ctx-0.6.0");
+    }
+    expect(kept).toEqual(expected.sort());
+  }
+
+  it.each(["configured/PATH", "cached", "downloaded"] as const)(
+    "prunes stale cached ctx binaries on the %s resolution path",
+    async (mode) => {
+      seedStaleStorage();
+      if (mode === "configured/PATH") {
+        fs.writeFileSync(bin(), "current");
+        probe((p) => p === FAKE_CTX && true);
+      } else if (mode === "cached") {
+        fs.writeFileSync(bin(), "current");
+        probe(storedRuns);
+      } else {
+        published();
+        probe(storedRuns);
+      }
+      await ensureCtxAvailable();
+      expectOnlyPreserved([`ctx-${VERSION}${ext}`]);
+    }
+  );
+
+  it("keeps a stale-named cached binary when explicitly configured as resolvedCtxPath", async () => {
+    seedStaleStorage();
+    const explicit = path.join(storage.fsPath, "ctx-0.8.0");
+    vi.mocked(vscode.workspace.getConfiguration).mockReturnValueOnce({
+      get: () => explicit,
+    } as never);
+    probe((p) => p === explicit && "dev");
+    await ensureCtxAvailable();
+    expect(getCtxPath()).toBe(explicit);
+    expectOnlyPreserved(["ctx-0.8.0"]);
+  });
+
+  it("keeps a stale-named cached binary on case-insensitive platforms when configured with different casing", async () => {
+    seedStaleStorage();
+    const onDisk = path.join(storage.fsPath, "ctx-0.8.0.exe");
+    const explicit = path.join(storage.fsPath, "CTX-0.8.0.EXE");
+    const originalPlatform = Object.getOwnPropertyDescriptor(process, "platform");
+    Object.defineProperty(process, "platform", { value: "win32", configurable: true });
+    try {
+      vi.mocked(vscode.workspace.getConfiguration).mockReturnValueOnce({
+        get: () => explicit,
+      } as never);
+      probe((p) => p === explicit && "dev");
+      await ensureCtxAvailable();
+      expect(getCtxPath()).toBe(explicit);
+      expectOnlyPreserved(["ctx-0.8.0.exe"]);
+      expect(fs.existsSync(onDisk)).toBe(true);
+    } finally {
+      if (originalPlatform) {
+        Object.defineProperty(process, "platform", originalPlatform);
+      }
+    }
+  });
+
+  it("keeps a stale-named cached binary when resolvedCtxPath is a symlink pointing to it", async () => {
+    seedStaleStorage();
+    const target = path.join(storage.fsPath, "ctx-0.8.0");
+    const linkDir = fs.mkdtempSync(path.join(root, "bin-"));
+    const linkPath = path.join(linkDir, "ctx");
+    try {
+      fs.symlinkSync(target, linkPath);
+    } catch {
+      // Symlinks may require elevation on Windows.
+      return;
+    }
+    vi.mocked(vscode.workspace.getConfiguration).mockReturnValueOnce({
+      get: () => linkPath,
+    } as never);
+    probe((p) => p === linkPath && "dev");
+    await ensureCtxAvailable();
+    expect(getCtxPath()).toBe(linkPath);
+    expectOnlyPreserved(["ctx-0.8.0"]);
+  });
+
   const [major, minor] = VERSION.split(".").map(Number);
   // A later minor whose number sorts before VERSION's as text.
   const laterMinor = `${major}.${minor + 10}.0`;

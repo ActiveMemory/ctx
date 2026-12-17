@@ -44,6 +44,10 @@ const INSTALL_HINT =
 const DEV_VERSION = "dev";
 // A release version as `ctx --version` reports it.
 const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
+// File names produced by auto-install in global storage: legacy fixed
+// names (`ctx`, `ctx.exe`) and versioned copies (`ctx-<major.minor.patch>`
+// with optional `.exe`).
+const CACHED_CTX_BINARY = /^ctx(?:-\d+\.\d+\.\d+)?(?:\.exe)?$/;
 // Global-state key prefix recording the warning about a too-old ctx,
 // followed by `<binary path>@<version>`.
 const OLD_CTX_WARNED_KEY = "ctx.oldCtxWarned:";
@@ -345,6 +349,75 @@ function isCtxUsable(binPath: string): Promise<boolean> {
 }
 
 /**
+ * Normalize a filesystem path for equality checks, folding case on
+ * platforms whose default filesystems are case-insensitive (Windows and
+ * macOS, where e.g. VS Code's `Uri.fsPath` lowercases `c:\` while user
+ * settings commonly use `C:\`).
+ */
+function normalizeComparablePath(p: string): string {
+  const resolved = path.resolve(p);
+  return process.platform === "win32" || process.platform === "darwin"
+    ? resolved.toLowerCase()
+    : resolved;
+}
+
+/** Canonical realpath normalized for comparison, or undefined on error. */
+function tryComparableRealpath(p: string): string | undefined {
+  try {
+    return normalizeComparablePath(fs.realpathSync(p));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Remove stale cached ctx binaries (legacy `ctx`/`ctx.exe` and other
+ * `ctx-<version>` release copies) from global storage once a usable ctx
+ * has been resolved. Keeps `keepName`, `resolvedPath`, directories and
+ * symlinks, in-progress `.download` files, and unrelated files. Errors
+ * are ignored so cleanup never breaks activation.
+ */
+function pruneStaleCachedBinaries(keepName: string, resolvedPath: string): void {
+  const storagePath = extensionCtx?.globalStorageUri?.fsPath;
+  if (!storagePath) {
+    return;
+  }
+  const caseInsensitive = process.platform === "win32" || process.platform === "darwin";
+  const normalizedKeep = caseInsensitive ? keepName.toLowerCase() : keepName;
+  const normalizedResolved = normalizeComparablePath(resolvedPath);
+  const realResolved = tryComparableRealpath(resolvedPath);
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(storagePath);
+  } catch {
+    return;
+  }
+  for (const name of entries) {
+    if (
+      (caseInsensitive ? name.toLowerCase() : name) === normalizedKeep ||
+      name.endsWith(PARTIAL_SUFFIX) ||
+      !CACHED_CTX_BINARY.test(name)
+    ) {
+      continue;
+    }
+    const fullPath = path.join(storagePath, name);
+    if (
+      normalizeComparablePath(fullPath) === normalizedResolved ||
+      (realResolved !== undefined && tryComparableRealpath(fullPath) === realResolved)
+    ) {
+      continue;
+    }
+    try {
+      if (fs.lstatSync(fullPath).isFile()) {
+        fs.unlinkSync(fullPath);
+      }
+    } catch {
+      // Best-effort cleanup (e.g. a binary still open in another window).
+    }
+  }
+}
+
+/**
  * Ensure the ctx CLI binary is available and store its absolute path.
  * The first that runs and reports a dev build or at least
  * EXTENSION_VERSION wins: an absolute `ctx.executablePath` (else ctx in
@@ -354,6 +427,9 @@ function isCtxUsable(binPath: string): Promise<boolean> {
  * against the `.sha256` file published with it.
  */
 async function ensureCtxAvailable(): Promise<void> {
+  const { goos, goarch, ext } = getPlatformInfo();
+  const localName = `ctx-${EXTENSION_VERSION}${ext}`;
+
   // 1. An absolute ctx.executablePath, else ctx in the absolute PATH
   //    entries; a bare or relative name is never run (see findOnPath).
   //    The setting is machine-scoped, so VS Code reads it from user or
@@ -367,19 +443,19 @@ async function ensureCtxAvailable(): Promise<void> {
       : await findOnPath(CTX_BINARY);
   if (candidate && (await isCtxUsable(candidate))) {
     resolvedCtxPath = candidate;
+    pruneStaleCachedBinaries(localName, candidate);
     return;
   }
 
   // 2. Check if we already downloaded this version to global storage. The
   //    name carries the version, so an extension update never runs an
   //    older download, nor one cached under the old fixed name.
-  const { goos, goarch, ext } = getPlatformInfo();
-  const localName = `ctx-${EXTENSION_VERSION}${ext}`;
   if (extensionCtx) {
     const storagePath = extensionCtx.globalStorageUri.fsPath;
     const localBin = path.join(storagePath, localName);
     if (fs.existsSync(localBin) && (await isCtxUsable(localBin))) {
       resolvedCtxPath = localBin;
+      pruneStaleCachedBinaries(localName, localBin);
       return;
     }
   }
@@ -452,6 +528,7 @@ async function ensureCtxAvailable(): Promise<void> {
   }
 
   resolvedCtxPath = localBin;
+  pruneStaleCachedBinaries(localName, localBin);
 }
 
 // Bootstrap state — ensures we only download once per session
