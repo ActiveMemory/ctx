@@ -27,6 +27,9 @@ import (
 //   - budget: Token budget for content selection
 //   - steeringBodies: Pre-filtered steering file bodies
 //   - skillBody: Skill content (empty if none)
+//   - hubBodies: Shared hub entries (may be nil)
+//   - handoverBody: Newest handover headed by its source line (empty
+//     if none)
 //
 // Returns:
 //   - error: Non-nil if JSON encoding fails
@@ -37,11 +40,13 @@ func OutputAgentJSON(
 	steeringBodies []string,
 	skillBody string,
 	hubBodies []string,
+	handoverBody string,
 ) error {
 	pkt := AssemblePacket(
 		ctx, budget, steeringBodies,
-		skillBody, hubBodies,
+		skillBody, hubBodies, handoverBody,
 	)
+	warnHandoverSqueezed(handoverBody, pkt.Handover, budget)
 
 	packet := packet{
 		Generated:    time.Now().UTC().Format(time.RFC3339),
@@ -49,6 +54,7 @@ func OutputAgentJSON(
 		TokensUsed:   pkt.TokensUsed,
 		ReadOrder:    pkt.ReadOrder,
 		Constitution: pkt.Constitution,
+		Handover:     pkt.Handover,
 		Tasks:        pkt.Tasks,
 		Conventions:  pkt.Conventions,
 		Decisions:    pkt.Decisions,
@@ -78,6 +84,9 @@ func OutputAgentJSON(
 //   - budget: Token budget for content selection
 //   - steeringBodies: Pre-filtered steering file bodies
 //   - skillBody: Skill content (empty if none)
+//   - hubBodies: Shared hub entries (may be nil)
+//   - handoverBody: Newest handover headed by its source line (empty
+//     if none)
 //
 // Returns:
 //   - error: Always nil (included for interface consistency)
@@ -88,11 +97,13 @@ func OutputAgentMarkdown(
 	steeringBodies []string,
 	skillBody string,
 	hubBodies []string,
+	handoverBody string,
 ) error {
 	pkt := AssemblePacket(
 		ctx, budget, steeringBodies,
-		skillBody, hubBodies,
+		skillBody, hubBodies, handoverBody,
 	)
+	warnHandoverSqueezed(handoverBody, pkt.Handover, budget)
 	writeAgent.Packet(cmd, RenderMarkdownPacket(pkt))
 	return nil
 }

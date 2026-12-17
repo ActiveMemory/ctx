@@ -29,10 +29,20 @@
 // physically moves the file to .context/archive/closeouts/
 // without modifying its contents.
 //
+// Two handover writers that fold at the same time can list the
+// same closeouts. [Archive] skips a closeout that the other
+// writer already moved into the archive, and [List] skips one
+// that vanished after the directory read. On Windows, Go opens
+// files without delete sharing, so a read that races the other
+// writer's rename can fail with a sharing violation: the reader
+// reports the closeout as malformed (the other writer folds it),
+// or the rename fails, the fold returns the error and the
+// closeout stays queued for the next fold.
+//
 // # Related packages
 //
 //   - [github.com/ActiveMemory/ctx/internal/write/handover]
-//     consumes closeouts via [List] + [PostdatedBy] + [Archive]
+//     consumes closeouts via [List] + [Archive]
 //     during handover fold.
 //   - [github.com/ActiveMemory/ctx/internal/gitmeta] supplies
 //     the (sha, branch) pair stamped into the frontmatter.

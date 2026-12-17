@@ -1,6 +1,6 @@
 ---
 name: ctx-handover
-description: Per-session handover artifact writer. Wraps `ctx handover write` with `--summary` and `--next` (both required, both validated non-placeholder by the CLI). Always invoked as the final step of `/ctx-wrap-up`; not the user-facing trigger. When `.context/kb/` exists, also folds postdated closeouts into the handover and archives them.
+description: "Per-session handover artifact writer. Wraps `ctx handover write` with the execution brief: `--summary` and `--next` (required, validated non-placeholder by the CLI) plus `--facts`, `--verified` and `--dead-ends` (recommended; the CLI warns when one is missing). Always invoked as the final step of `/ctx-wrap-up` or at a mid-session context checkpoint; not the user-facing trigger. When `.context/kb/` exists, also folds every queued closeout into the handover and archives it."
 allowed-tools: Bash(ctx:*), Bash(git status), Bash(git log:*), Read
 ---
 
@@ -49,8 +49,8 @@ step. Do not advertise this skill as a direct user trigger.
 ## Authority Boundary (vs Other Skills)
 
 - **`/ctx-handover`**: writes
-  `.context/handovers/<TS>-<slug>.md`; folds postdated
-  closeouts from `.context/ingest/closeouts/` into the
+  `.context/handovers/<TS>-<slug>.md`; folds every closeout
+  queued in `.context/ingest/closeouts/` into the
   handover's `## Folded closeouts` section; archives folded
   closeouts to `.context/archive/closeouts/`. Single writer of
   this artifact.
@@ -58,9 +58,11 @@ step. Do not advertise this skill as a direct user trigger.
   trigger. Drives the broader capture ceremony (learnings,
   decisions, conventions, tasks) and always delegates to
   `/ctx-handover` as its final step.
-- **`/ctx-remember`**: reads the latest handover plus any
-  closeouts whose `generated-at` postdates the handover; the
-  read-side counterpart to this skill's write surface.
+- **`/ctx-remember`**: reads the latest handover (through
+  `ctx agent --include-handover`, which leaves out one
+  written on another branch) plus every closeout still
+  queued (not yet folded); the read-side counterpart to this
+  skill's write surface.
 - **Capture skills** (`/ctx-task-add`, `/ctx-decision-add`,
   `/ctx-learning-add`, `/ctx-convention-add`): write to the
   five canonical files. This skill never modifies those files;
@@ -78,16 +80,26 @@ step. Do not advertise this skill as a direct user trigger.
 
 ## Input Contract
 
-The skill wraps `ctx handover write`, which enforces required
-flags via `MarkFlagRequired` and rejects placeholder bodies via
-the Phase SK validation pattern. Empty `TBD`, `see chat`,
-whitespace-only values are rejected by the CLI, not just by the
-skill text.
+The skill wraps `ctx handover write`. `--summary` and `--next`
+are required (`MarkFlagRequired`), and the CLI rejects
+placeholder bodies for them (`TBD`, `none`, `n/a`, `pending`,
+`see chat`, whitespace-only values) via the Phase SK validation
+pattern. `--facts`, `--verified` and `--dead-ends` are
+recommended: the CLI writes them verbatim, omits the section of
+any left empty, and prints one warning naming the missing ones.
+Always supply all five. When a session has no failed approaches
+or no file modifications, supply a concrete descriptive
+sentence (such as `"no failed approaches in this stretch"` or
+`"read-only investigation; no files modified"`) rather than a
+bare placeholder token.
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--summary` | string | (required) | Past tense; what happened this session. |
-| `--next` | string | (required) | Future tense; what the next agent should do FIRST. Specific, not vague. |
+| `--summary` | string | (required) | Past tense; objective summary of what happened this stretch, retaining the core goal. |
+| `--facts` | string | (recommended) | Established facts (exact paths, symbols, commands, observed values) separated from assumptions. |
+| `--verified` | string | (recommended) | Applied file changes and exact verification checks run with outcomes. |
+| `--dead-ends` | string | (recommended) | Failed approaches and rejected paths that must not be repeated. |
+| `--next` | string | (required) | Future tense; immediate next action/command, ordered subgoals, and completion condition. |
 | `--highlights` | string | "" | Notable artifacts produced this session. |
 | `--open-questions` | string | "" | Things that remain undecided. |
 | `--no-fold` | bool | false | Skip closeout consumption (mid-session checkpoint). |
@@ -128,16 +140,30 @@ conditional on the directory's existence (see §Process).
    - Open questions surfaced but not resolved.
    - The specific first action the next session should take.
 
-3. **Draft `--summary` and `--next`.** Both are required, both
-   are validated non-placeholder by the CLI:
+3. **Draft the five execution-brief fields (`--summary`,
+   `--facts`, `--verified`, `--dead-ends`, `--next`).**
+   `--summary` and `--next` are required and validated
+   non-placeholder by the CLI; the other three are written
+   verbatim, so draft them with the same care:
 
-   - **`--summary`**: past tense. One paragraph. Names what
-     was done, not what was attempted. Concrete: *"drafted six
-     Phase KB skill files; reconciled rev2 spec changes;
-     deferred CLI wiring to next session"*, not *"made
-     progress on KB stuff"*.
-   - **`--next`**: future tense. One paragraph. Names the
-     specific first action the next agent should take.
+   - **`--summary`**: past tense. One paragraph naming what was
+     accomplished in this stretch while retaining the core goal.
+     Concrete: *"drafted six Phase KB skill files; reconciled
+     rev2 spec changes; deferred CLI wiring to next session"*,
+     not *"made progress on KB stuff"*.
+   - **`--facts`**: established observations (exact file paths,
+     symbols, commands, observed values, error messages)
+     explicitly separated from unverified hypotheses.
+   - **`--verified`**: applied changes (each created or modified
+     file and what changed) plus the exact verification checks
+     run and their outcomes (or `"read-only session; no files
+     modified"` when no edits occurred).
+   - **`--dead-ends`**: failed approaches and obstacles that the
+     next stretch must not repeat (or `"no failed approaches in
+     this stretch"` when none occurred, not a bare `"none"`).
+   - **`--next`**: future tense. Names the specific first
+     command or edit the next agent should execute, the
+     remaining subgoals in order, and the completion condition.
      Concrete: *"start `internal/cli/handover/cmd/write/cmd.go`
      using Phase SK validation pattern"*, not *"continue
      work" or "look at the kb"*.
@@ -151,6 +177,9 @@ conditional on the directory's existence (see §Process).
    ```bash
    ctx handover write "<title>" \
      --summary "<one-paragraph past tense>" \
+     --facts "<verified facts vs assumptions>" \
+     --verified "<applied changes and verification outcomes>" \
+     --dead-ends "<failed approaches not to repeat>" \
      --next "<one-paragraph future tense>" \
      [--highlights "<bullet list>"] \
      [--open-questions "<bullet list>"] \
@@ -159,31 +188,29 @@ conditional on the directory's existence (see §Process).
    ```
 
    The CLI:
-   - Validates flags (placeholder rejection per Phase SK).
+   - Validates flags (placeholder rejection per Phase SK for
+     `--summary` and `--next`) and warns on stderr when
+     `--facts`, `--verified` or `--dead-ends` is missing.
    - Resolves git HEAD via `gitmeta.ResolveHead` (honors
      `CTX_TASK_COMMIT` and `GITHUB_SHA` for CI replay).
-   - Reads `LatestHandoverCursor` to find the postdated
-     closeout window.
-   - Lists `UnconsumedCloseouts` (closeouts whose
-     `generated-at` postdates the cursor).
-   - For each unconsumed closeout, folds its body into the
-     handover's `## Folded closeouts` section. Malformed
-     closeouts (missing `generated-at`, malformed frontmatter)
-     are skipped with a warning.
-   - Calls `ArchiveCloseouts` to move folded closeouts to
-     `.context/archive/closeouts/`. Archived closeouts are
-     immutable.
-   - Writes `.context/handovers/<TS>-<slug>.md`.
+   - Lists every closeout in `.context/ingest/closeouts/` (the
+     queue) and folds each into the handover's
+     `## Folded closeouts` section. Malformed closeouts
+     (missing `generated-at`, malformed frontmatter) are
+     skipped with a warning and stay queued.
+   - Writes `.context/handovers/<TS>-<slug>.md`, then archives
+     the folded closeouts to `.context/archive/closeouts/`.
+     Archived closeouts are immutable.
 
    When `--no-fold` is set, the fold + archive steps are
-   skipped; closeouts stay in place. Use for mid-session
-   checkpoints where the user wants the handover artifact but
-   intends to keep ingesting before the next session boundary.
+   skipped; closeouts stay queued for the next handover written
+   without `--no-fold`. Use for mid-session checkpoints where
+   the user wants the handover artifact but intends to keep
+   ingesting before the next session boundary.
 
 5. **Report the result.** Surface:
    - The handover filename written.
-   - Count of closeouts folded (or *"none postdated the prior
-     handover"*).
+   - Count of closeouts folded (or *"none queued"*).
    - Count of malformed closeouts skipped (with filenames so
      the user can fix or delete; site-review's job to flag,
      but the warning here is opportunistic).
@@ -196,23 +223,21 @@ The fold mechanism is the integration point between the
 editorial pipeline (`/ctx-kb-*` closeouts) and session continuity
 (handover artifacts). Mechanically:
 
-- `LatestHandoverCursor` reads `.context/handovers/` and returns
-  the `generated-at` of the newest handover (or zero time if
-  none exists).
-- `UnconsumedCloseouts` walks `.context/ingest/closeouts/` and
-  returns every closeout whose `generated-at` postdates the
-  cursor.
-- Each folded closeout's body is embedded under
-  `## Folded closeouts` in the new handover, in `generated-at`
-  order. The frontmatter is preserved verbatim so the audit
-  trail survives the fold.
-- After the fold, `ArchiveCloseouts` moves the source files to
+- The queue is the source of truth: `.context/ingest/closeouts/`
+  holds every closeout no handover has folded; the fold
+  consumes the whole queue and archives it. Timestamps and
+  earlier `--no-fold` checkpoints do not matter.
+- Each folded closeout gets one line under
+  `## Folded closeouts` in the new handover (file name, mode,
+  pass-mode, `generated-at`), in `generated-at` order. The
+  closeout itself, frontmatter included, moves unchanged into
+  the archive, so the audit trail survives the fold.
+- After the handover is written, the folded closeouts move to
   `.context/archive/closeouts/`. Archived closeouts are
   immutable; subsequent passes never re-fold them.
 
-A handover with no postdated closeouts to fold writes a
-`## Folded closeouts` section with the body *"none"*; never
-omit the section, so the audit trail is explicit.
+A handover with no queued closeouts to fold (or written with
+`--no-fold`) has no `## Folded closeouts` section.
 
 ## Edge Cases
 
@@ -222,11 +247,12 @@ omit the section, so the audit trail is explicit.
 | `.context/handovers/` missing | Refuse; suggest `ctx init --upgrade`. No residue. |
 | Empty `--summary` or `--next` | The CLI rejects with the placeholder-rejection message; surface verbatim. |
 | Placeholder values (`TBD`, `see chat`, whitespace-only) for `--summary` or `--next` | The CLI rejects; surface verbatim and ask the user to redraft. |
-| No postdated closeouts to fold | Write the handover with `## Folded closeouts` body *"none"*. Never omit the section. |
-| Postdated closeout has malformed frontmatter | The CLI skips the file with a warning naming it. Report the warning to the user so they can fix or delete. |
+| `unknown flag: --facts` (ctx binary older than the execution brief) | Rerun without `--facts`, `--verified` and `--dead-ends` and put their content into `--summary`. |
+| No queued closeouts | The CLI writes the handover without a `## Folded closeouts` section. |
+| Queued closeout has malformed frontmatter | The CLI skips the file with a warning naming it; it stays queued. Report the warning so the user can fix it; the next fold picks it up. |
 | `--no-fold` set | Skip the fold + archive steps; the handover stands alone; closeouts stay in `.context/ingest/closeouts/` for the next invocation. |
 | Mid-session re-invocation | Each invocation writes a new handover file. The newest one is what `/ctx-remember` reads next session. Multiple per session are fine. |
-| Session aborted before wrap-up | Closeouts stay in place; next session's `/ctx-remember` reads canonical files + the last handover + any postdated unfolded closeouts. Editorial work survives. |
+| Session aborted before wrap-up | Closeouts stay in place; next session's `/ctx-remember` reads canonical files + the last handover + every closeout still queued. Editorial work survives. |
 | User runs `/ctx-wrap-up` without `.context/kb/` present | `/ctx-wrap-up` still drives `/ctx-handover` as its final step; kb-presence affects what gets folded, not whether the handover is written. |
 | `gitmeta.ResolveHead` returns an error (no git, detached HEAD with no fallback) | The CLI surfaces the typed `MissingGitError`; relay verbatim. Phase RG owns the recovery path; this skill does not invent one. |
 | `CTX_TASK_COMMIT` or `GITHUB_SHA` set | Honoured for the Provenance line per `gitmeta.ResolveHead`'s precedence rules; no special handling here. |
@@ -260,7 +286,7 @@ summary:
 
 - **Handover**: filename on its own line.
 - **Folded closeouts**: count + filenames (or *"none
-  postdated the prior handover"*).
+  queued"*).
 - **Malformed skipped**: count + filenames (or `none`).
 - **Provenance**: `sha=<short> branch=<name>` as resolved by
   the CLI.

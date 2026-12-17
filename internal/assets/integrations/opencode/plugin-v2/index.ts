@@ -41,15 +41,19 @@
 // including ones older than the plugin, and is awaited, so what it
 // writes is in place before the first model request.
 //
-// Compaction: V1 re-ran `ctx system bootstrap` on every compaction
-// and pushed its output into the compaction prompt, hoping the
-// summary kept it. OpenCode 2 has a durable place for that text: a
-// keyed session instruction entry. The plugin writes the bootstrap
-// output once per session under the key "ctx"; OpenCode 2 renders
-// it in the session's instructions, carries it across compaction and
-// into forks itself, and ignores a repeat write of the same value.
-// So this plugin registers no compaction hook and spends nothing
-// when a session compacts.
+// Compaction: V1 re-runs `ctx system bootstrap` and `ctx agent
+// --budget 4000` on every compaction and pushes their output into
+// the compaction prompt, hoping the summary keeps it. OpenCode 2 has
+// a durable place for the bootstrap text: a keyed session
+// instruction entry. The plugin writes the bootstrap output once per
+// session under the key "ctx"; OpenCode 2 renders it in the
+// session's instructions, carries it across compaction and into
+// forks itself, and ignores a repeat write of the same value. So
+// this plugin registers no compaction hook and spends nothing when a
+// session compacts. The newest handover is not pushed either: the
+// entry's rules and next steps tell the agent to run `ctx agent`,
+// which includes it when .ctxrc sets agent_include_handover: true,
+// and /ctx-remember reads it in full.
 //
 // Subagents: a child session (one with a parent) is skipped by the
 // prompt and idle hooks. Preparing each one would cost a bootstrap,

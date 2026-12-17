@@ -41,4 +41,10 @@ const (
 	// DescKeyErrSiteNoSiteConfig is the text key for err site no site config
 	// messages.
 	DescKeyErrSiteNoSiteConfig = "err.site.no-site-config"
+	// DescKeyErrSessionInvalidTurnRange is the text key for invalid --turns
+	// range errors.
+	DescKeyErrSessionInvalidTurnRange = "err.session.invalid-turn-range"
+	// DescKeyErrSessionNegativeMaxChars is the text key for negative
+	// --max-chars errors.
+	DescKeyErrSessionNegativeMaxChars = "err.session.negative-max-chars"
 )

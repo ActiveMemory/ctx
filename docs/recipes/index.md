@@ -74,7 +74,7 @@ findings, wrap up via the mandatory handover.
 What to do when the session ends after one or more editorial
 passes but before `/ctx-handover`. Closeouts survive the abort;
 the next session's `/ctx-remember` reads them as unfolded
-postdated artifacts; the next `/ctx-handover` folds them
+queued artifacts; the next `/ctx-handover` folds them
 retroactively.
 
 **Uses**: `/ctx-remember`, `/ctx-handover`

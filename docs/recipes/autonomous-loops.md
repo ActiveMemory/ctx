@@ -307,8 +307,13 @@ The following signals are conventions used in `.context/loop.md`:
 | `BOOTSTRAP_COMPLETE` | Initial scaffolding done         | Only detected if you set `--completion` to this    |
 
 The script uses `grep -q` on the agent's output, so any string works as a
-signal. If you need to detect multiple signals in one run, edit the
-generated `loop.sh` to add additional `grep` checks.
+signal. With `--regime eocc` or `--regime sac`, the signal must appear
+alone on its own line, wrapped at most in the Markdown markers `*`, `_`
+and `` ` `` right against it and in whitespace around them, so an agent
+that mentions it while explaining why it is not done, or lists it as a
+list item or an open checkbox, does not end the loop. If you need to
+detect multiple signals in one run, edit the generated `loop.sh` to add
+additional `grep` checks.
 
 When you return in the morning, check the log and the context files:
 

@@ -2995,8 +2995,13 @@ default this is <code>SYSTEM_CONVERGED</code>. You can change it with the
 </tbody>
 </table>
 <p>The script uses <code>grep -q</code> on the agent's output, so any string works as a
-signal. If you need to detect multiple signals in one run, edit the
-generated <code>loop.sh</code> to add additional <code>grep</code> checks.</p>
+signal. With <code>--regime eocc</code> or <code>--regime sac</code>, the signal must appear
+alone on its own line, wrapped at most in the Markdown markers <code>*</code>, <code>_</code>
+and <code>`</code> right against it and in whitespace around them, so an agent
+that mentions it while explaining why it is not done, or lists it as a
+list item or an open checkbox, does not end the loop. If you need to
+detect multiple signals in one run, edit the generated <code>loop.sh</code> to add
+additional <code>grep</code> checks.</p>
 <p>When you return in the morning, check the log and the context files:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>tail<span class="w"> </span>-100<span class="w"> </span>/tmp/loop.log
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>ctx<span class="w"> </span>status

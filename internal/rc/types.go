@@ -28,6 +28,14 @@ import cfgMemory "github.com/ActiveMemory/ctx/internal/config/memory"
 //     session tokens exceed this value. Useful for Claude
 //     Pro users with 1M context where tokens beyond the
 //     included allowance incur extra cost.
+//   - EoCCThresholdTokens: Token threshold for the
+//     End-of-Conversation Compaction (EoCC) nudge, Claude Code
+//     only (reads the session transcript); the nudge asks for an
+//     execution brief, and the next session resumes from it with
+//     /ctx-remember (or agent_include_handover). Default 0 =
+//     disabled; skipped, and logged, if the session starts at or
+//     above it; re-arms after usage drops back under it (for
+//     example after /compact)
 //   - EventLog: Whether to log hook events locally
 //     (default false)
 //   - KeyRotationDays: Days before encryption key
@@ -73,6 +81,9 @@ import cfgMemory "github.com/ActiveMemory/ctx/internal/config/memory"
 //     `ctx agent` context packet emissions. Pointer type
 //     distinguishes unset (nil → default 10) from an explicit
 //     0, which disables the cooldown (matches `--cooldown 0`).
+//   - AgentIncludeHandover: Whether `ctx agent` includes the
+//     newest handover from .context/handovers/ when
+//     --include-handover is not given (default false)
 //   - TaskBudgetPct: Fraction of the token budget allocated
 //     to tasks in the agent context packet. Pointer type: nil
 //     → default 0.40; an explicit 0 zeroes the section;
@@ -102,6 +113,7 @@ type CtxRC struct {
 	InjectionTokenWarn   int                      `yaml:"injection_token_warn"`
 	ContextWindow        int                      `yaml:"context_window"`
 	BillingTokenWarn     int                      `yaml:"billing_token_warn"`
+	EoCCThresholdTokens  int                      `yaml:"eocc_threshold_tokens"`
 	EventLog             bool                     `yaml:"event_log"`
 	KeyRotationDays      int                      `yaml:"key_rotation_days"`
 	TaskNudgeInterval    int                      `yaml:"task_nudge_interval"`
@@ -122,6 +134,7 @@ type CtxRC struct {
 	Dream                *DreamRC                 `yaml:"dream"`
 	AutoPruneDays        int                      `yaml:"auto_prune_days"`
 	AgentCooldownMinutes *int                     `yaml:"agent_cooldown_minutes"`
+	AgentIncludeHandover bool                     `yaml:"agent_include_handover"`
 	TaskBudgetPct        *float64                 `yaml:"task_budget_pct"`
 	ConventionBudgetPct  *float64                 `yaml:"convention_budget_pct"`
 	TitleSlugMaxLen      int                      `yaml:"title_slug_max_len"`

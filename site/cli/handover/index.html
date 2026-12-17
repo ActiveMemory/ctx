@@ -2091,13 +2091,19 @@
 <p>Writes the per-session handover under
 <code>.context/handovers/&lt;TS&gt;-&lt;slug&gt;.md</code>: a former-agent-to-next-agent
 note created at session end by <code>/ctx-wrap-up</code> and read at
-session start by <code>/ctx-remember</code>. When <code>.context/kb/</code> exists,
-the writer additionally folds postdated closeouts into the
-handover's <code>## Folded Closeouts</code> section and archives them.</p>
+session start by <code>/ctx-remember</code> (through
+<code>ctx agent --include-handover</code>, which leaves out a handover
+written on another branch). When <code>.context/kb/</code> exists,
+the writer additionally folds every closeout still queued under
+<code>.context/ingest/closeouts/</code> into the handover's
+<code>## Folded closeouts</code> section and archives them.</p>
 <h3 id="ctx-handover-write-title"><code>ctx handover write &lt;title&gt;</code><a class="headerlink" href="#ctx-handover-write-title" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ctx<span class="w"> </span>handover<span class="w"> </span>write<span class="w"> </span><span class="s2">"Cursor Hooks deep dive"</span><span class="w"> </span><span class="se">\</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--summary<span class="w"> </span><span class="s2">"Drafted topic-page; minted EV-018..EV-024; cold-reader passed."</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span>--next<span class="w"> </span><span class="s2">"Re-ingest the v1.1 release notes URL once you have it."</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span>--facts<span class="w"> </span><span class="s2">"Hook events fire synchronously; verified in v1.0 schema."</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>--verified<span class="w"> </span><span class="s2">"Updated topics/cursor-hooks/index.md; site-review clean."</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span>--dead-ends<span class="w"> </span><span class="s2">"No failed approaches in this stretch."</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span>--next<span class="w"> </span><span class="s2">"Re-ingest the v1.1 release notes URL once you have it."</span>
 </span></code></pre></div>
 <p><strong>Required flags</strong>:</p>
 <table>
@@ -2110,14 +2116,43 @@ handover's <code>## Folded Closeouts</code> section and archives them.</p>
 <tbody>
 <tr>
 <td><code>--summary</code></td>
-<td>What happened this session (past tense). Placeholder values (<code>TBD</code>, <code>see chat</code>, <code>n/a</code>) are rejected.</td>
+<td>What happened this session (past tense, retaining core goal). Placeholder values (<code>TBD</code>, <code>see chat</code>, <code>n/a</code>, <code>none</code>) are rejected.</td>
 </tr>
 <tr>
 <td><code>--next</code></td>
-<td>What the next agent should do FIRST (future tense, specific). Same placeholder rejection.</td>
+<td>What the next agent should do FIRST (future tense, specific, with completion criteria). Same placeholder rejection.</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Recommended flags</strong> (written verbatim, except that a code fence
+a field leaves open is closed at its end; the section of a flag
+left empty is omitted):</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--facts</code></td>
+<td>Established facts (exact paths, symbols, observed values) separated from unverified assumptions.</td>
+</tr>
+<tr>
+<td><code>--verified</code></td>
+<td>Applied file changes and exact verification checks run with outcomes.</td>
+</tr>
+<tr>
+<td><code>--dead-ends</code></td>
+<td>Failed approaches and obstacles that must not be repeated.</td>
+</tr>
+</tbody>
+</table>
+<p>When any of the three is missing, the handover is still
+written and one warning on stderr names the missing flags:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>warning: handover written without --facts, --verified, --dead-ends; if a skill made this call it predates the execution brief: update the ctx plugin or rerun ctx setup &lt;tool&gt; --write
+</span></code></pre></div>
 <p><strong>Optional flags</strong>:</p>
 <table>
 <thead>
@@ -2147,18 +2182,22 @@ handover's <code>## Folded Closeouts</code> section and archives them.</p>
 </table>
 <p><strong>Writes</strong>: <code>.context/handovers/&lt;TS&gt;-&lt;slug&gt;.md</code> with frontmatter
 (<code>sha</code>, <code>branch</code>, <code>generated-at</code>, <code>title</code>) and body sections
-(<code>## Summary</code>, <code>## Next Session</code>, optionally <code>## Highlights</code>,
-<code>## Open Questions</code>, <code>## Folded Closeouts</code>). The
+(<code>## Summary</code>; <code>## Established facts</code>,
+<code>## Applied changes and verification</code> and <code>## Dead ends</code> when
+given; <code>## Next session</code>; optionally <code>## Highlights</code>,
+<code>## Open questions</code>, <code>## Folded closeouts</code>). The
 <code>&lt;TS&gt;-&lt;slug&gt;.md</code> filename is timestamped so multiple concurrent
 agent runs never overwrite one another's handover.</p>
 <p><strong>Side effect</strong> (when <code>--no-fold</code> is absent and <code>.context/kb/</code>
-exists): closeouts that postdate the latest handover are
-folded into the new handover and <strong>physically archived</strong> under
+exists): closeouts still queued under
+<code>.context/ingest/closeouts/</code> (including closeouts written before
+an earlier <code>--no-fold</code> checkpoint) are folded into the new
+handover and <strong>physically archived</strong> under
 <code>.context/archive/closeouts/</code>.</p>
 <h3 id="how-to-trigger">How to Trigger<a class="headerlink" href="#how-to-trigger" title="Permanent link">&para;</a></h3>
 <p>In ordinary sessions you do not invoke <code>ctx handover write</code>
 directly. The user-facing trigger is <code>/ctx-wrap-up</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>/ctx-wrap-up "session title"
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/ctx-wrap-up "session title"
 </span></code></pre></div>
 <p><code>/ctx-wrap-up</code> owns session-end and always delegates to
 <code>/ctx-handover</code> as its final step. Direct invocation of

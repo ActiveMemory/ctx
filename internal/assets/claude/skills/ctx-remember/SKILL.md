@@ -1,7 +1,7 @@
 ---
 name: ctx-remember
 description: "Recall project context and present structured readback. Use when the user asks 'do you remember?', at session start, or when context seems lost."
-allowed-tools: Bash(ctx:*), Read
+allowed-tools: Bash(ctx:*), Bash(git branch --show-current), Read
 ---
 
 Recall project context and present a structured readback as if
@@ -36,32 +36,58 @@ tracking, then there will be something to remember."
 Do all of this **silently**: narrating the steps makes the readback
 feel like a file search rather than genuine recall:
 
-1. **Load context packet**:
+1. **Load context packet** with the newest handover:
    ```bash
-   ctx agent
+   ctx agent --include-handover
    ```
+   If ctx rejects the flag with
+   `unknown flag: --include-handover` (a ctx binary older
+   than the flag), run `ctx agent` instead; step 4 says
+   how to read the handover then.
 2. **Read the files** listed in the packet's "Read These Files"
    section (TASKS.md, DECISIONS.md, LEARNINGS.md, etc.)
 3. **List recent sessions**:
    ```bash
    ctx journal source --limit 3
    ```
-4. **Read the latest handover.** Look under
-   `.context/handovers/`, sort by filename (timestamped
-   `<TS>-<slug>.md`; the newest is the lexicographically
-   last), and read its `## Summary` and `## Next Session`
-   sections as the authoritative recall surface. The
-   handover is the previous session's note to this one.
-   Skip only if `.context/handovers/` is empty or absent.
-5. **Read postdated closeouts, if any.** When
-   `.context/ingest/closeouts/` exists, list closeouts whose
-   `generated-at` postdates the handover's `generated-at`
-   and read their `## What Changed` sections. These are
-   per-pass audit notes the previous wrap-up did not get a
-   chance to fold into a handover. This step is read-only:
+   When deeper inspection of a recent session is needed,
+   use selective reading (`ctx journal source --show <id>
+   --grep "<text>"` or `--turns 1:15`) instead of
+   `--full`.
+4. **Read the handover the packet names, in full.** The
+   packet's `## Latest Handover` section opens with
+   `Source: <file> (generated …, branch …, commit …)`.
+   Read that whole file, not the packet's copy (it is
+   size-capped and may be cut short), as the authoritative
+   recall surface: `## Summary`, `## Established facts`,
+   `## Applied changes and verification`, `## Dead ends`,
+   `## Next session`, and any optional sections. Sections
+   the writer left empty are omitted, and older handovers
+   lack the middle three; a missing section is not an
+   error. Never retry an approach listed under
+   `## Dead ends` without new evidence. The handover is the
+   previous session's note to this one. When the packet has
+   no `## Latest Handover` section, do not pick a file from
+   `.context/handovers/` yourself: `ctx agent` leaves the
+   newest handover out when another branch wrote it or it
+   cannot be read, and says so on stderr. Put that reason
+   in one line under **Last session** and go on. Without
+   such a warning there is no handover; skip the step.
+   Only when step 1 fell back to plain `ctx agent`, read
+   the newest `<TS>-<slug>.md` under `.context/handovers/`
+   (the lexicographically last name) yourself, and only
+   when its `branch:` frontmatter matches
+   `git branch --show-current`; say under **Last session**
+   that this ctx predates the branch gate.
+5. **Read unfolded closeouts, if any.** When
+   `.context/ingest/closeouts/` exists, read the
+   `## What Changed` section of every `*-closeout.md` in
+   it. Every closeout still there is unfolded; the fold
+   archives what it consumes, including closeouts written
+   before a `--no-fold` checkpoint. This step is read-only:
    `/ctx-remember` does not run any editorial pass. If the
-   directory does not exist or holds no postdated entries,
-   skip the step.
+   directory does not exist or holds no closeouts, skip the
+   step.
 6. **Check knowledge health (read-only).** Run:
 
    ```bash
@@ -189,6 +215,8 @@ transparently.
 Before presenting the readback, verify:
 - [ ] Context packet was loaded (not skipped)
 - [ ] Files from the read order were actually read
+- [ ] The handover the packet named was read in full, or the
+      reason `ctx agent` left it out was noted
 - [ ] Structured readback has all four sections
 - [ ] No narration of the discovery process leaked into output
 - [ ] Readback feels like recall, not a file system tour

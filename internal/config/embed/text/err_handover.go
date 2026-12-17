@@ -11,9 +11,9 @@ package text
 // internal/err/handover/ resolve them via desc.Text at error
 // construction time.
 const (
-	// DescKeyErrHandoverLatest is the text key for the
-	// latest-handover lookup failure wrapper.
-	DescKeyErrHandoverLatest = "err.handover.latest"
+	// DescKeyErrHandoverParseLatest is the text key for the
+	// unreadable-newest-handover wrapper.
+	DescKeyErrHandoverParseLatest = "err.handover.parse-latest"
 	// DescKeyErrHandoverListCloseouts is the text key for the
 	// fold-time closeout-listing failure wrapper.
 	DescKeyErrHandoverListCloseouts = "err.handover.list-closeouts"

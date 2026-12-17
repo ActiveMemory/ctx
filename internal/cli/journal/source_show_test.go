@@ -37,9 +37,9 @@ func isolateSessionSources(t *testing.T) string {
 }
 
 // TestSource_ShowAmbiguousShortIDs runs `journal source --show` against
-// two Markdown sessions whose file-name IDs are shorter than the
-// 12-character hint: the ambiguous-match path must report the match
-// instead of panicking on the ID slice.
+// two Markdown sessions whose file-name IDs are short, with a query
+// that is a prefix of both (a query equal to one ID selects that
+// session outright): the ambiguous-match path must report the matches.
 func TestSource_ShowAmbiguousShortIDs(t *testing.T) {
 	tmp := isolateSessionSources(t)
 
@@ -60,7 +60,7 @@ func TestSource_ShowAmbiguousShortIDs(t *testing.T) {
 	var stderr bytes.Buffer
 	cmd.SetOut(&bytes.Buffer{})
 	cmd.SetErr(&stderr)
-	cmd.SetArgs([]string{"source", "--show", "abcdefgh", "--all-projects"})
+	cmd.SetArgs([]string{"source", "--show", "abcdefg", "--all-projects"})
 	err := cmd.Execute()
 	want := desc.Text(text.DescKeyErrSessionAmbiguousQuery)
 	if err == nil || err.Error() != want {

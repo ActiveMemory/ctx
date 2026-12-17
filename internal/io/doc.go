@@ -33,6 +33,8 @@
 //   - [SafeCreateFile] creates or truncates a file.
 //   - [SafeWriteFile] writes data after deny-list
 //     check.
+//   - [SafeWriteNewFile] writes data to a file that
+//     must not exist yet (exclusive create).
 //   - [SafeMkdirAll] creates a directory tree after
 //     deny-list check.
 //   - [SafeStat] returns file info after deny-list

@@ -2645,7 +2645,7 @@ summaries to exported journal entries, making them easier to find.</p>
 <h3 id="step-2-inspect-a-specific-session">Step 2: Inspect a Specific Session<a class="headerlink" href="#step-2-inspect-a-specific-session" title="Permanent link">&para;</a></h3>
 <p>Before exporting everything, inspect a single session to see its metadata and
 conversation summary:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>--latest
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--latest
 </span></code></pre></div>
 <p>Or look up a specific session by its slug, partial ID, or UUID:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>gleaming-wobbling-sutherland
@@ -2653,7 +2653,7 @@ conversation summary:</p>
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>abc123
 </span></code></pre></div>
 <p>Add <code>--full</code> to see the complete message content instead of the summary view:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--show<span class="w"> </span>--latest<span class="w"> </span>--full
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>ctx<span class="w"> </span>journal<span class="w"> </span><span class="nb">source</span><span class="w"> </span>--latest<span class="w"> </span>--full
 </span></code></pre></div>
 <p>This is useful for checking what happened before deciding whether to export and
 enrich it.</p>

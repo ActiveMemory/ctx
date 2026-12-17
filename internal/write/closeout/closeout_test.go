@@ -200,20 +200,6 @@ func TestList_SortedAscending(t *testing.T) {
 	}
 }
 
-func TestPostdatedBy(t *testing.T) {
-	now := time.Now()
-	files := []closeout.File{
-		{Frontmatter: closeout.Frontmatter{GeneratedAt: now.Add(-2 * time.Hour)}},
-		{Frontmatter: closeout.Frontmatter{GeneratedAt: now.Add(-1 * time.Hour)}},
-		{Frontmatter: closeout.Frontmatter{GeneratedAt: now}},
-	}
-	cursor := now.Add(-90 * time.Minute)
-	got := closeout.PostdatedBy(files, cursor)
-	if len(got) != 2 {
-		t.Errorf("want 2 postdated; got %d", len(got))
-	}
-}
-
 func TestArchive_MovesFiles(t *testing.T) {
 	root := t.TempDir()
 	gitInit(t, root)
@@ -236,5 +222,63 @@ func TestArchive_MovesFiles(t *testing.T) {
 	moved := filepath.Join(archiveDir, filepath.Base(f.Path))
 	if _, err := os.Stat(moved); err != nil {
 		t.Errorf("archived file missing: %v", err)
+	}
+}
+
+// TestArchive_SkipsAlreadyArchived covers the second of two
+// concurrent handover writers: its fold list predates the first
+// writer's archive pass, so the sources are already gone.
+func TestArchive_SkipsAlreadyArchived(t *testing.T) {
+	root := t.TempDir()
+	gitInit(t, root)
+	closeoutsDir := filepath.Join(root, "closeouts")
+	archiveDir := filepath.Join(root, "archive")
+
+	f, err := closeout.Write(
+		closeoutsDir, root,
+		cfgKB.CloseoutModeIngest, "", "", "body",
+	)
+	if err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	files := []closeout.File{f}
+	if err := closeout.Archive(archiveDir, files); err != nil {
+		t.Fatalf("first Archive: %v", err)
+	}
+	if err := closeout.Archive(archiveDir, files); err != nil {
+		t.Fatalf("second Archive: want nil; got %v", err)
+	}
+	moved := filepath.Join(archiveDir, filepath.Base(f.Path))
+	if _, err := os.Stat(moved); err != nil {
+		t.Errorf("archived file missing: %v", err)
+	}
+}
+
+func TestArchive_MissingEverywhereFails(t *testing.T) {
+	root := t.TempDir()
+	gone := closeout.File{
+		Path: filepath.Join(root, "20260101T000000Z-ingest-closeout.md"),
+	}
+	err := closeout.Archive(filepath.Join(root, "archive"), []closeout.File{gone})
+	if !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("want ErrNotExist for a closeout that is nowhere; got %v", err)
+	}
+}
+
+// TestList_SkipsVanishedFile stands in for a closeout archived by
+// a concurrent writer between the directory read and the parse.
+func TestList_SkipsVanishedFile(t *testing.T) {
+	closeoutsDir := t.TempDir()
+	link := filepath.Join(closeoutsDir, "20260101T000000Z-ingest-closeout.md")
+	target := filepath.Join(closeoutsDir, "absent.md")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	files, bad, err := closeout.List(closeoutsDir)
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	if len(files) != 0 || len(bad) != 0 {
+		t.Errorf("want no files and no malformed; got %d, %v", len(files), bad)
 	}
 }

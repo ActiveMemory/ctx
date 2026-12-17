@@ -7,6 +7,7 @@
 package io
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -137,5 +138,23 @@ func TestSafeTryLockStale_TakesOverOnlyStaleLocks(t *testing.T) {
 	// The takeover leaves a fresh lock, which the next caller finds held.
 	if ok, err := SafeTryLockStale(lock, 0o600, time.Hour); err != nil || ok {
 		t.Fatalf("after takeover: acquired=%v err=%v, want held", ok, err)
+	}
+}
+
+func TestSafeWriteNewFile_RefusesExisting(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "h.md")
+	if err := SafeWriteNewFile(target, []byte("first"), 0o600); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	err := SafeWriteNewFile(target, []byte("second"), 0o600)
+	if !errors.Is(err, os.ErrExist) {
+		t.Fatalf("want os.ErrExist; got %v", err)
+	}
+	got, readErr := os.ReadFile(target)
+	if readErr != nil {
+		t.Fatalf("read back: %v", readErr)
+	}
+	if string(got) != "first" {
+		t.Errorf("existing file changed: %q", got)
 	}
 }

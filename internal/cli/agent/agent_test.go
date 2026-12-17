@@ -15,10 +15,139 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	"github.com/ActiveMemory/ctx/internal/cli/initialize"
 	cfgCtx "github.com/ActiveMemory/ctx/internal/config/ctx"
+	"github.com/ActiveMemory/ctx/internal/config/embed/text"
+	cfgHandover "github.com/ActiveMemory/ctx/internal/config/handover"
+	logWarn "github.com/ActiveMemory/ctx/internal/log/warn"
 	"github.com/ActiveMemory/ctx/internal/testutil/testctx"
+	writeHandover "github.com/ActiveMemory/ctx/internal/write/handover"
 )
+
+// TestAgentHandoverOptIn checks that the packet carries the newest
+// handover only when --include-handover or agent_include_handover
+// asks for it, and that the flag wins over the .ctxrc key.
+func TestAgentHandoverOptIn(t *testing.T) {
+	cases := []struct {
+		name  string
+		ctxrc string
+		args  []string
+		want  bool
+	}{
+		{"default", "", nil, false},
+		{"flag", "", []string{"--include-handover"}, true},
+		{"ctxrc", "agent_include_handover: true\n", nil, true},
+		{
+			"flag overrides ctxrc", "agent_include_handover: true\n",
+			[]string{"--include-handover=false"}, false,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			out := runAgentWithHandover(t, c.ctxrc, c.args...)
+			heading := desc.Text(text.DescKeyAgentSectionHandover)
+			marked := strings.Contains(out, "HANDOVER-MARKER")
+			if c.want && (!marked ||
+				!strings.Contains(out, heading+"\nSource: ")) {
+				t.Errorf("want the sourced handover in the packet\n%s", out)
+			}
+			if !c.want && (marked || strings.Contains(out, heading)) {
+				t.Errorf("want no handover in the packet\n%s", out)
+			}
+		})
+	}
+}
+
+// TestAgentHandoverOptInJSON checks the JSON packet's handover field.
+func TestAgentHandoverOptInJSON(t *testing.T) {
+	out := runAgentWithHandover(t, "",
+		"--format", "json", "--include-handover")
+	var pkt struct {
+		Handover string `json:"handover"`
+	}
+	if err := json.Unmarshal([]byte(out), &pkt); err != nil {
+		t.Fatalf("decode packet: %v\n%s", err, out)
+	}
+	if !strings.HasPrefix(pkt.Handover, "Source: .context/handovers/") ||
+		!strings.Contains(pkt.Handover, "HANDOVER-MARKER") {
+		t.Errorf("handover = %q; want the source line and the brief",
+			pkt.Handover)
+	}
+}
+
+// TestAgentHandoverBudgetSqueezed checks that ctx agent emits a
+// warning when --include-handover is set and the handover cannot fit
+// in the remaining token budget, for both Markdown and JSON output.
+func TestAgentHandoverBudgetSqueezed(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+	}{
+		{"markdown", []string{"--budget", "50", "--include-handover"}},
+		{
+			"json",
+			[]string{"--format", "json", "--budget", "50", "--include-handover"},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			out, warned := runAgentWithHandoverWarn(t, "", c.args...)
+			if strings.Contains(out, "HANDOVER-MARKER") {
+				t.Errorf("want squeezed handover omitted from packet\n%s", out)
+			}
+			if !strings.Contains(warned, "does not fit in token budget 50") {
+				t.Errorf("want budget-squeezed warning, got %q", warned)
+			}
+		})
+	}
+}
+
+// runAgentWithHandover writes ctxrc and one handover into a fresh
+// project, runs ctx agent with args and returns its output.
+func runAgentWithHandover(t *testing.T, ctxrc string, args ...string) string {
+	t.Helper()
+	out, _ := runAgentWithHandoverWarn(t, ctxrc, args...)
+	return out
+}
+
+// runAgentWithHandoverWarn writes ctxrc and one handover into a fresh
+// project, runs ctx agent with args and returns stdout and warnings.
+func runAgentWithHandoverWarn(
+	t *testing.T, ctxrc string, args ...string,
+) (string, string) {
+	t.Helper()
+	tmp := t.TempDir()
+	if ctxrc != "" {
+		if err := os.WriteFile(
+			filepath.Join(tmp, ".ctxrc"), []byte(ctxrc), 0o600,
+		); err != nil {
+			t.Fatalf("write .ctxrc: %v", err)
+		}
+	}
+	ctxDir := testctx.Declare(t, tmp)
+	if _, err := writeHandover.Write(
+		filepath.Join(ctxDir, cfgHandover.Subdir),
+		filepath.Join(tmp, "closeouts"), filepath.Join(tmp, "archive"),
+		tmp, writeHandover.Entry{
+			Title: "resume", Summary: "HANDOVER-MARKER", Next: "Run the gate.",
+			CommitOverride: "abc1234", NoFold: true,
+		},
+	); err != nil {
+		t.Fatalf("write handover: %v", err)
+	}
+	var warnBuf bytes.Buffer
+	t.Cleanup(logWarn.SetSink(&warnBuf))
+
+	var buf bytes.Buffer
+	agentCmd := Cmd()
+	agentCmd.SetOut(&buf)
+	agentCmd.SetArgs(args)
+	if err := agentCmd.Execute(); err != nil {
+		t.Fatalf("ctx agent %v: %v", args, err)
+	}
+	return buf.String(), warnBuf.String()
+}
 
 // TestAgentCommand tests the agent command.
 func TestAgentCommand(t *testing.T) {

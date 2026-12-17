@@ -7,6 +7,7 @@
 package nudge
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -20,8 +21,10 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/hook"
 	"github.com/ActiveMemory/ctx/internal/config/stats"
 	"github.com/ActiveMemory/ctx/internal/config/token"
+	"github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/entity"
 	"github.com/ActiveMemory/ctx/internal/io"
+	ctxLog "github.com/ActiveMemory/ctx/internal/log/warn"
 )
 
 // EmitCheckpoint builds the standard checkpoint box with optional token usage.
@@ -239,4 +242,135 @@ func EmitBillingWarning(
 	}
 	io.TouchFile(warnedFile) // one-shot: mark as fired only on success
 	return box, nil
+}
+
+// EmitEoCCWarning builds the compaction nudge when token usage crosses
+// the eocc_threshold_tokens threshold. It fires once per climb over
+// the threshold: a guard file silences it until [RearmEoCC] clears it.
+//
+// Parameters:
+//   - logFile: absolute path to the log file
+//   - sessionID: session identifier
+//   - count: current prompt count
+//   - tokens: token usage count
+//   - threshold: EoCC token compaction threshold
+//
+// Returns:
+//   - string: formatted nudge box, or empty string if silenced, already
+//     fired, or skipped because the session started at or above the
+//     threshold
+//   - error: propagated from [EmitAndRelay] so callers can honour the
+//     log-first principle
+func EmitEoCCWarning(
+	logFile, sessionID string,
+	count, tokens, threshold int,
+) (string, error) {
+	stateDir, dirErr := state.Dir()
+	if dirErr != nil {
+		return "", dirErr
+	}
+	nudgedFile := filepath.Join(
+		stateDir, stats.ContextSizeEoCCNudgedPrefix+sessionID,
+	)
+	if _, statErr := os.Stat(nudgedFile); statErr == nil {
+		return "", nil
+	}
+
+	// A fresh session starts from about this session's first request,
+	// so a threshold at or below it cannot be met by a reset: nudging
+	// would only repeat in every new session. An unknown start (0)
+	// keeps the nudge. The first request precedes the startup tool
+	// calls and the context they load, so a threshold just above it
+	// can still fire again after a reset.
+	start, startErr := coreSession.StartTokens(sessionID)
+	if startErr != nil {
+		ctxLog.Warn(warn.ReadStartTokens, startErr)
+	}
+	if start >= threshold {
+		log.Message(
+			logFile, sessionID,
+			fmt.Sprintf(
+				desc.Text(text.DescKeyCheckContextSizeSkippedEoCCLog),
+				count, tokens, start, threshold,
+			),
+		)
+		io.TouchFile(nudgedFile)
+		return "", nil
+	}
+
+	tokStr := coreSession.FormatTokenCount(tokens)
+	threshStr := coreSession.FormatTokenCount(threshold)
+	fallback := fmt.Sprintf(
+		desc.Text(text.DescKeyCheckContextSizeEoCCFallback),
+		tokStr, threshStr,
+	)
+	vars := map[string]any{
+		stats.VarTokenCount: tokStr,
+		stats.VarThreshold:  threshStr,
+	}
+	content := message.Load(
+		hook.CheckContextSize, hook.VariantEoCC, vars, fallback,
+	)
+	if content == "" {
+		log.Message(
+			logFile, sessionID,
+			fmt.Sprintf(
+				desc.Text(text.DescKeyCheckContextSizeSilencedEoCCLog),
+				count, tokens, threshold,
+			),
+		)
+		io.TouchFile(nudgedFile)
+		return "", nil
+	}
+
+	box := message.NudgeBox(
+		desc.Text(text.DescKeyCheckContextSizeEoCCRelayPrefix),
+		desc.Text(text.DescKeyCheckContextSizeEoCCBoxTitle),
+		content,
+	)
+	log.Message(
+		logFile, sessionID,
+		fmt.Sprintf(
+			desc.Text(text.DescKeyCheckContextSizeEoCCLogFormat),
+			count, tokens, threshold,
+		),
+	)
+	ref := entity.NewTemplateRef(
+		hook.CheckContextSize, hook.VariantEoCC, vars,
+	)
+	eoccMsg := fmt.Sprintf(
+		desc.Text(text.DescKeyRelayPrefixFormat),
+		hook.CheckContextSize,
+		fmt.Sprintf(
+			desc.Text(text.DescKeyCheckContextSizeEoCCRelayFormat),
+			tokStr, threshStr,
+		),
+	)
+	if err := EmitAndRelay(eoccMsg, sessionID, ref); err != nil {
+		return "", err
+	}
+	io.TouchFile(nudgedFile)
+	return box, nil
+}
+
+// RearmEoCC removes the EoCC guard so the nudge can fire again the
+// next time usage climbs over the threshold. Compaction keeps the
+// session ID, so without this the nudge fires at most once per
+// session. A missing guard is a no-op; other remove failures are
+// logged and otherwise ignored.
+//
+// Parameters:
+//   - sessionID: session identifier
+func RearmEoCC(sessionID string) {
+	stateDir, dirErr := state.Dir()
+	if dirErr != nil {
+		return
+	}
+	nudgedFile := filepath.Join(
+		stateDir, stats.ContextSizeEoCCNudgedPrefix+sessionID,
+	)
+	removeErr := os.Remove(nudgedFile)
+	if removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+		ctxLog.Warn(warn.Remove, nudgedFile, removeErr)
+	}
 }

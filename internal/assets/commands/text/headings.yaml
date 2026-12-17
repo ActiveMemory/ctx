@@ -167,6 +167,8 @@ label.reason-edited:
   short: 'edited outside ctx — left as-is (lock it, or re-import with --regenerate to discard)'
 label.loop-complete:
   short: '=== Loop Complete ==='
+label.loop-brief-warning:
+  short: 'Warning: the AI tool exited non-zero (turn cap or error); this iteration may not have saved its handover. Exit status:'
 
 # Obsidian vault headings and labels.
 heading.obsidian-related:

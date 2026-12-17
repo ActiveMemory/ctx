@@ -88,6 +88,11 @@
       "description": "Absolute token threshold for billing nudge. One-shot warning when session tokens exceed this value. Default: 0 (disabled).",
       "minimum": 0
     },
+    "eocc_threshold_tokens": {
+      "type": "integer",
+      "description": "Token threshold for the End-of-Conversation Compaction (EoCC) nudge, Claude Code only (reads the session transcript). The nudge asks for an execution brief, and the next session resumes from it with /ctx-remember (or agent_include_handover). Skipped, and logged, for a session whose first request already reaches it, since a reset cannot get below that. Re-arms after usage drops back under it (for example after /compact). Default: 0 (disabled).",
+      "minimum": 0
+    },
     "task_nudge_interval": {
       "type": "integer",
       "description": "Edit/Write calls between task completion nudges. Default: 5. 0 disables.",
@@ -319,6 +324,10 @@
       "type": "integer",
       "description": "Minutes to suppress repeated `ctx agent` context packet emissions. Default: 10.",
       "minimum": 0
+    },
+    "agent_include_handover": {
+      "type": "boolean",
+      "description": "Whether `ctx agent` includes the newest handover from .context/handovers/, headed by its source line, when --include-handover is not given. Default: false."
     },
     "task_budget_pct": {
       "type": "number",

@@ -1,0 +1,5 @@
+⚠ Session tokens (~{{.TokenCount}}) reached your eocc_threshold_tokens ({{.Threshold}}).
+Hand the task off: it is not finished, and nothing is dropped. Before any other work,
+persist the execution brief, with the pending request in --next, via
+ctx handover write "<title>" --no-fold --summary ... --facts ... --verified ... --dead-ends ... --next ...,
+then continue in a fresh session and run /ctx-remember there to resume the task from that brief.

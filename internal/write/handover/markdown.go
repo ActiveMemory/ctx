@@ -17,6 +17,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/token"
 	"github.com/ActiveMemory/ctx/internal/entity"
 	errHandover "github.com/ActiveMemory/ctx/internal/err/handover"
+	"github.com/ActiveMemory/ctx/internal/parse"
 )
 
 // composeMarkdown builds the handover's full file content:
@@ -46,6 +47,9 @@ func composeMarkdown(fm Frontmatter, body string) (string, error) {
 }
 
 // renderBody composes the handover's markdown body sections.
+// The facts, verification and dead-ends sections are omitted
+// when the writer left them empty. Each field goes through
+// fieldText, so no code fence runs into the next section.
 //
 // Parameters:
 //   - entry: caller-supplied content fields.
@@ -57,21 +61,33 @@ func renderBody(entry Entry, folded []entity.CloseoutFile) string {
 	var sb strings.Builder
 	sb.WriteString(cfgHandover.SectionSummary)
 	sb.WriteString(token.DoubleNewline)
-	sb.WriteString(strings.TrimSpace(entry.Summary))
+	sb.WriteString(fieldText(entry.Summary))
 	sb.WriteString(token.DoubleNewline)
+	for _, sec := range [][2]string{
+		{cfgHandover.SectionFacts, entry.Facts},
+		{cfgHandover.SectionVerified, entry.Verified},
+		{cfgHandover.SectionDeadEnds, entry.DeadEnds},
+	} {
+		if v := fieldText(sec[1]); v != "" {
+			sb.WriteString(sec[0])
+			sb.WriteString(token.DoubleNewline)
+			sb.WriteString(v)
+			sb.WriteString(token.DoubleNewline)
+		}
+	}
 	sb.WriteString(cfgHandover.SectionNext)
 	sb.WriteString(token.DoubleNewline)
-	sb.WriteString(strings.TrimSpace(entry.Next))
+	sb.WriteString(fieldText(entry.Next))
 	sb.WriteString(token.NewlineLF)
 
-	if h := strings.TrimSpace(entry.Highlights); h != "" {
+	if h := fieldText(entry.Highlights); h != "" {
 		sb.WriteString(token.NewlineLF)
 		sb.WriteString(cfgHandover.SectionHighlights)
 		sb.WriteString(token.DoubleNewline)
 		sb.WriteString(h)
 		sb.WriteString(token.NewlineLF)
 	}
-	if q := strings.TrimSpace(entry.OpenQuestions); q != "" {
+	if q := fieldText(entry.OpenQuestions); q != "" {
 		sb.WriteString(token.NewlineLF)
 		sb.WriteString(cfgHandover.SectionOpenQuestions)
 		sb.WriteString(token.DoubleNewline)
@@ -99,4 +115,28 @@ func renderBody(entry Entry, folded []entity.CloseoutFile) string {
 	}
 
 	return sb.String()
+}
+
+// fieldText trims a field value and closes any code fence it leaves
+// open (read as parse.FenceAfter reads it), so a pasted log the
+// writer never closed ends before the next section heading.
+//
+// Parameters:
+//   - v: Field value as the caller passed it.
+//
+// Returns:
+//   - string: Trimmed value, plus a closing line for an open fence.
+func fieldText(v string) string {
+	v = strings.TrimSpace(v)
+	open := ""
+	for _, line := range strings.Split(
+		strings.ReplaceAll(v, token.NewlineCRLF, token.NewlineLF),
+		token.NewlineLF,
+	) {
+		open = parse.FenceAfter(open, line)
+	}
+	if open == "" {
+		return v
+	}
+	return v + token.NewlineLF + open
 }

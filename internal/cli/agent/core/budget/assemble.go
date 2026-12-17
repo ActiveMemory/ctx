@@ -13,6 +13,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/cli/agent/core/extract"
 	"github.com/ActiveMemory/ctx/internal/cli/agent/core/score"
 	"github.com/ActiveMemory/ctx/internal/cli/agent/core/sort"
+	cfgAgent "github.com/ActiveMemory/ctx/internal/config/agent"
 	cfgCtx "github.com/ActiveMemory/ctx/internal/config/ctx"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	ctxToken "github.com/ActiveMemory/ctx/internal/context/token"
@@ -24,6 +25,7 @@ import (
 //
 // Allocation tiers:
 //   - Tier 1 (always): constitution, read order, instruction
+//   - Latest handover (15%, only when passed): see [FitHandover]
 //   - Tier 2 (40%): active tasks
 //   - Tier 3 (20%): conventions
 //   - Tier 4+5 (remaining): decisions and learnings, scored by relevance
@@ -35,6 +37,8 @@ import (
 //   - budget: Token budget to respect
 //   - steeringBodies: Pre-filtered steering file bodies to include
 //   - skillBody: Skill content to include (empty string if none)
+//   - hubBodies: Shared hub entries to include (may be nil)
+//   - handover: Optional newest handover headed by its source line
 //
 // Returns:
 //   - *AssembledPacket: Assembled packet within budget
@@ -44,6 +48,7 @@ func AssemblePacket(
 	steeringBodies []string,
 	skillBody string,
 	hubBodies []string,
+	handover ...string,
 ) *AssembledPacket {
 	now := time.Now()
 	pkt := &AssembledPacket{
@@ -65,6 +70,24 @@ func AssemblePacket(
 	if remaining <= 0 {
 		pkt.TokensUsed = tier1Tokens
 		return pkt
+	}
+
+	// Latest handover, when included (up to 15% of budget, clamped to
+	// remaining, fitted section by section).
+	var handoverTokens int
+	if len(handover) > 0 && handover[0] != "" {
+		handoverCap := min(
+			int(float64(budget)*cfgAgent.HandoverBudgetPct), remaining,
+		)
+		pkt.Handover = FitHandover(handover[0], handoverCap)
+		if pkt.Handover != "" {
+			handoverTokens = ctxToken.EstimateString(pkt.Handover)
+			remaining -= handoverTokens
+			if remaining <= 0 {
+				pkt.TokensUsed = budget - remaining
+				return pkt
+			}
+		}
 	}
 
 	// Tier 2: Tasks (up to 40% of the original budget, but never more
@@ -115,7 +138,7 @@ func AssemblePacket(
 	pkt.Learnings, learnSummaries = FillSection(scoredLearnings, learnTokens)
 	pkt.Summaries = append(pkt.Summaries, learnSummaries...)
 
-	usedSoFar := tier1Tokens + taskTokens + convTokens +
+	usedSoFar := tier1Tokens + handoverTokens + taskTokens + convTokens +
 		EstimateSliceTokens(pkt.Decisions) +
 		EstimateSliceTokens(pkt.Learnings) +
 		EstimateSliceTokens(pkt.Summaries)

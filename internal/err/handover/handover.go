@@ -47,16 +47,19 @@ const (
 	)
 )
 
-// Latest wraps a failure encountered while reading the
-// latest handover during fold.
+// ParseLatest wraps a read or parse failure of the newest
+// handover, naming its file.
 //
 // Parameters:
+//   - path: newest handover file, from the project root.
 //   - cause: underlying error.
 //
 // Returns:
 //   - error: wrapped for operator-friendly output.
-func Latest(cause error) error {
-	return fmt.Errorf(desc.Text(text.DescKeyErrHandoverLatest), cause)
+func ParseLatest(path string, cause error) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrHandoverParseLatest), path, cause,
+	)
 }
 
 // ListCloseouts wraps a closeout-listing failure encountered

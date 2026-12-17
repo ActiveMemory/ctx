@@ -35,6 +35,9 @@ const (
 	DefaultKeyRotationDays = runtime.DefaultKeyRotationDays
 	// DefaultStaleAgeDays is the default stale entry age.
 	DefaultStaleAgeDays = runtime.DefaultStaleAgeDays
+	// DefaultEoCCThresholdTokens is the default EoCC compaction token
+	// threshold (0 = disabled).
+	DefaultEoCCThresholdTokens = runtime.DefaultEoCCThresholdTokens
 )
 
 // Hooks & Steering defaults.

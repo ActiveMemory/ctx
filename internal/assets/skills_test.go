@@ -58,6 +58,51 @@ func TestSkillContent(t *testing.T) {
 	}
 }
 
+// TestRememberSkillGatesHandoverByBranch checks that /ctx-remember
+// across all six embedded skill trees finds the handover through
+// ctx agent --include-handover, which leaves out one written on
+// another branch, instead of picking the newest file under
+// .context/handovers/ itself.
+func TestRememberSkillGatesHandoverByBranch(t *testing.T) {
+	dirs := []string{
+		asset.DirAgySkills,
+		asset.DirClaudeSkills,
+		asset.DirCodexSkills,
+		asset.DirIntegrationsCopilotSkill,
+		asset.DirIntegrationsOpenCodeSkill,
+		asset.DirIntegrationsPiSkill,
+	}
+	for _, dir := range dirs {
+		t.Run(dir, func(t *testing.T) {
+			content, err := FS.ReadFile(path.Join(
+				dir, "ctx-remember", asset.FileSKILLMd,
+			))
+			if err != nil {
+				t.Fatalf("read ctx-remember: %v", err)
+			}
+			body := string(content)
+			if !strings.Contains(body, "ctx agent --include-handover") {
+				t.Error("ctx-remember does not load the handover with " +
+					"ctx agent --include-handover")
+			}
+			if strings.Contains(body, "sort by filename") {
+				t.Error("ctx-remember still picks the newest handover " +
+					"from a listing of .context/handovers/")
+			}
+			for _, want := range []string{
+				"unknown flag: --include-handover",
+				"`git branch --show-current`",
+			} {
+				if !strings.Contains(body, want) {
+					t.Errorf("ctx-remember has no fallback for a ctx "+
+						"binary older than --include-handover: "+
+						"missing %q", want)
+				}
+			}
+		})
+	}
+}
+
 func TestSkillReference(t *testing.T) {
 	refPath := path.Join(
 		asset.DirClaudeSkills, "ctx-skill-audit",

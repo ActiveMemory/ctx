@@ -43,6 +43,11 @@ const (
 	DoubleQuote = `"`
 	// EscapedDoubleQuote is a backslash-escaped double quote for TOML/JSON.
 	EscapedDoubleQuote = `\"`
+	// SingleQuote is the ASCII single-quote character.
+	SingleQuote = `'`
+	// ShellEscapedSingleQuote writes a single quote inside a
+	// single-quoted POSIX shell word: close, escaped quote, reopen.
+	ShellEscapedSingleQuote = `'\''`
 	// PeriodSpace is a period-space separator for joining sentences.
 	PeriodSpace = ". "
 	// Quotes is the set of quote characters to trim from TOML/JSON values.

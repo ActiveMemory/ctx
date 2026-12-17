@@ -46,9 +46,11 @@ Two artifacts make abort-recovery work without any cleanup:
    is already on disk.
 
 2. **`/ctx-remember` folds unfolded closeouts into the
-   readback.** The skill always reads the latest handover.
-   When `.context/kb/` exists, it additionally reads any
-   closeouts whose `generated-at` postdates the handover.
+   readback.** The skill reads the latest handover through
+   `ctx agent --include-handover`, which leaves it out when
+   another branch wrote it.
+   When `.context/kb/` exists, it additionally reads every
+   closeout still in `.context/ingest/closeouts/`.
    The `## What changed` and `## Source-coverage updates`
    sections from each unfolded closeout are surfaced in
    recall.
@@ -62,8 +64,8 @@ delays the handover fold by one session.
 ls -la .context/ingest/closeouts/
 ```
 
-Files there with `generated-at` postdating your latest
-handover are the unfolded ones. You can read any closeout
+Every file there is unfolded: a handover fold archives what
+it consumes. You can read any closeout
 directly to see what it claims about its pass:
 
 ```bash
@@ -114,14 +116,18 @@ Or via the CLI:
 ```bash
 ctx handover write "recovery: fold orphan closeouts from yesterday" \
   --summary "Folded N orphan closeouts from the aborted session." \
+  --facts "The closeouts' ledger updates match their topic pages." \
+  --verified "Read each closeout; the /ctx-remember readback was consistent." \
+  --dead-ends "No failed approaches; the session aborted before its handover." \
   --next "Resume <topic> per the closeout's Next pass hint."
 ```
 
 The handover:
 
-- Reads the latest handover cursor.
-- Finds all closeouts whose `generated-at` is after the cursor.
-- Folds their summaries into a `## Folded closeouts` section.
+- Lists every closeout still queued in
+  `.context/ingest/closeouts/`.
+- Records each one (file name, mode, `generated-at`) in a
+  `## Folded closeouts` section.
 - **Archives the source closeout files** under
   `.context/archive/closeouts/` (closeouts are
   append-never-rewrite; archival moves bytes but does not
@@ -129,7 +135,7 @@ The handover:
 
 After the handover lands, the orphan closeouts are now durably
 tied to a session boundary; the next `/ctx-remember` reads
-*just* the new handover (and any closeouts postdating *it*),
+*just* the new handover (and any closeouts queued after it),
 without re-folding the recovered ones.
 
 ## Edge Cases
@@ -137,10 +143,10 @@ without re-folding the recovered ones.
 | Case | Behavior |
 |---|---|
 | Closeout has malformed frontmatter | Handover fold **skips it with a warning** to stderr. Hand-edit the malformed file (typically a missing `generated-at`) and re-run `ctx handover write` to fold it next time. |
-| Closeout's `generated-at` is *before* the last handover but was never folded | Treated as already-folded (silently skipped; the cursor is the source of truth). If you genuinely want to re-fold it, hand-edit the closeout's `generated-at` forward. |
+| Closeout predates the last handover but was never folded | Folded by the next handover without `--no-fold`; the queue, not the timestamp, decides. |
 | You aborted *during* an ingest pass, before its closeout was written | No closeout exists; the pass left no recall residue. Treat the source(s) as un-ingested and re-run `/ctx-kb-ingest`. The source-coverage ledger row may show stale residue from a prior pass; the next ingest will advance it correctly. |
-| Multiple sessions piled up unfolded closeouts | One handover run folds them all in a single shot. The fold is cursor-driven, not session-driven. |
-| You want recall without consuming closeouts | `ctx handover write ... --no-fold` writes a handover with frontmatter but leaves the closeouts in place. The next handover (without `--no-fold`) folds everything postdating the latest handover cursor. |
+| Multiple sessions piled up unfolded closeouts | One handover run folds them all in a single shot. The fold is queue-driven, not session-driven. |
+| You want recall without consuming closeouts | `ctx handover write ... --no-fold` writes a handover with frontmatter but leaves the closeouts in place. The next handover (without `--no-fold`) folds everything still queued, including closeouts written before the checkpoint. |
 
 ## When This Matters
 
