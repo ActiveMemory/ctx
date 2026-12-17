@@ -112,3 +112,35 @@ func TestCountNewerFiles_SymlinkedRoot(t *testing.T) {
 		t.Errorf("CountNewerFiles(symlinked root) = %d, want 1", got)
 	}
 }
+
+// TestCountNewerFiles_SkipsCodexSubagents pins that newer Codex sub-agent
+// rollouts (thread_spawn or review) are excluded from the unimported count,
+// while regular Codex rollouts still count.
+func TestCountNewerFiles_SkipsCodexSubagents(t *testing.T) {
+	root := t.TempDir()
+	now := time.Now()
+	ref := now.Add(-time.Hour)
+	day := filepath.Join(root, "2026", "12", "17")
+	if err := os.MkdirAll(day, 0o750); err != nil {
+		t.Fatal(err)
+	}
+
+	files := map[string]string{
+		"rollout-main.jsonl": `{"type":"session_meta","payload":{"id":"m1","source":"cli"}}` + "\n",
+		"rollout-sub.jsonl":  `{"type":"session_meta","payload":{"id":"s1","source":{"subagent":{"thread_spawn":{}}}}}` + "\n",
+		"rollout-rev.jsonl":  `{"type":"session_meta","payload":{"id":"r1","source":{"subagent":"review"}}}` + "\n",
+	}
+	for name, body := range files {
+		p := filepath.Join(day, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, now, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if got := CountNewerFiles(root, file.ExtJSONL, ref.Unix()); got != 1 {
+		t.Errorf("CountNewerFiles = %d, want 1 (only rollout-main.jsonl)", got)
+	}
+}

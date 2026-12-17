@@ -16,18 +16,19 @@
 //
 // # Behavior
 //
-// [Import] renders the import plan summary (new, regenerated,
-// skipped, locked file counts), prompts the user for
-// confirmation on stdin, and returns true only when the
-// response is "y" or "yes".
+// [Import] renders the import plan summary (renamed, new,
+// regenerated, skipped, locked file counts, and stale parts),
+// prompts the user for confirmation on stdin, and returns true
+// only when the response is "y" or "yes".
 //
 // # Data Flow
 //
 // When [Import] is called it:
 //
 //  1. Renders the import plan summary showing counts
-//     for new files, regenerated files, skipped files,
-//     and locked files via writeRecall.ImportSummary.
+//     for renamed files, new files, regenerated files,
+//     skipped files, locked files, and stale parts to
+//     delete via writeRecall.ImportSummary.
 //  2. Prints a confirmation prompt via
 //     writeRecall.ConfirmPrompt.
 //  3. Reads a line from stdin using a buffered reader.

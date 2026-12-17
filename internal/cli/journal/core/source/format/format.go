@@ -172,17 +172,35 @@ func SessionMatchLines(matches []*entity.Session) []string {
 // Returns:
 //   - string: Filename like "2026-01-15-fix-auth-bug-abc12345.md"
 func JournalFilename(s *entity.Session, slugOverride string) string {
-	date := s.StartTime.Local().Format(time.DateFormat)
 	shortID := s.ID
 	if len(shortID) > journal.ShortIDLen {
 		shortID = shortID[:journal.ShortIDLen]
 	}
-	shortID = regex.FilenamePathUnsafe.ReplaceAllString(shortID, token.Dash)
+	return JournalFilenameWithID(s, slugOverride, shortID)
+}
+
+// JournalFilenameWithID is JournalFilename ending in the given ID. The
+// whole session ID names an entry whose short name another session's
+// entry already holds. Characters matched by [regex.FilenamePathUnsafe]
+// in id become hyphens so a full-ID name is always a safe filename too.
+//
+// Parameters:
+//   - s: Session to generate filename for
+//   - slugOverride: If non-empty, used instead of s.Slug
+//   - id: Session ID, or its prefix, that ends the name
+//
+// Returns:
+//   - string: Filename "<date>-<slug>-<id>.md"
+func JournalFilenameWithID(
+	s *entity.Session, slugOverride, id string,
+) string {
+	id = regex.FilenamePathUnsafe.ReplaceAllString(id, token.Dash)
+	date := s.StartTime.Local().Format(time.DateFormat)
 	slug := s.Slug
 	if slugOverride != "" {
 		slug = slugOverride
 	}
-	return fmt.Sprintf(tpl.RecallFilename, date, slug, shortID)
+	return fmt.Sprintf(tpl.RecallFilename, date, slug, id)
 }
 
 // JournalEntryPart generates Markdown content for a part of a journal entry.

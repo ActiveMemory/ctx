@@ -20,9 +20,10 @@
 //   - **[CountNewerFiles](dir, ext, refTime)**: resolves a
 //     symlinked `dir` first and counts files with extension
 //     `ext` beneath it modified strictly after `refTime`,
-//     skipping `subagents/` directories as the journal parser
-//     does. The hook passes the mtime of the newest journal
-//     entry to surface "N new sessions to import".
+//     skipping `subagents/` directories and Codex sub-agent
+//     rollouts ([parser.IsSubagentTranscript]) as the journal
+//     parser does. The hook passes the mtime of the newest
+//     journal entry to surface "N new sessions to import".
 //   - **[CountNewerAgyTranscripts](refTime)**: the
 //     Antigravity counterpart; stats only each
 //     conversation's canonical transcript.jsonl

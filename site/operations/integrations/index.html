@@ -3788,7 +3788,7 @@ to take effect:</p>
 <li><strong>Bump version</strong> in both:</li>
 <li>
 <p><code>internal/assets/claude/.claude-plugin/plugin.json</code> (<em>plugin manifest</em>),
-   <em><code>.claude-plugin/marketplace.json</code> (</em>marketplace listing*);</p>
+   *<code>.claude-plugin/marketplace.json</code> (<em>marketplace listing</em>);</p>
 </li>
 <li>
 <p><strong>Update the marketplace</strong> in Claude Code:</p>
@@ -4518,8 +4518,10 @@ rest moves to <code>references/extended.md</code>, and <code>SKILL.md</code> end
 the session's working directory, and imports them with the tool id
 <code>codex</code>. Codex-injected user items (<code>&lt;environment_context&gt;</code>,
 <code>&lt;user_instructions&gt;</code>, skill and permission preambles) are filtered out;
-a rollout with no real user message is skipped. Filter with
-<code>ctx journal source --tool codex</code>.</p>
+a rollout with no real user message is skipped. A sub-agent rollout (a
+spawned or review thread, for example) is skipped too, as Claude Code's
+<code>subagents/</code> transcripts are; a forked rollout is imported under its own
+session ID. Filter with <code>ctx journal source --tool codex</code>.</p>
 <h3 id="local-plugin-development_1">Local Plugin Development<a class="headerlink" href="#local-plugin-development_1" title="Permanent link">&para;</a></h3>
 <p>Codex caches plugins by version, like Claude Code. Bump <code>VERSION</code> and run
 <code>make sync-version</code>: it updates

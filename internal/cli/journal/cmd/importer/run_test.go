@@ -332,7 +332,7 @@ func writeClaudeSession(t *testing.T, root, id, prompt string, n int) {
 // held by the entry of a session imported earlier: the two IDs share
 // their short ID and the first prompt. The entry keeps its content
 // when the second session arrives and when it grows, and the second
-// session is not recorded as imported.
+// session gets an entry of its own, named with its full ID.
 func TestRun_NameHeldByEarlierImport(t *testing.T) {
 	root, journalDir := sandbox(t)
 	const first = "c0ffee12-0000-4000-8000-000000000001"
@@ -370,12 +370,12 @@ func TestRun_NameHeldByEarlierImport(t *testing.T) {
 			t.Errorf("entry after the other session's %d messages =\n%s\nwant\n%s",
 				n, got, want)
 		}
-		st, loadErr := state.Load(journalDir)
-		if loadErr != nil {
-			t.Fatal(loadErr)
-		}
-		if _, ok := st.SessionSource(second); ok {
-			t.Errorf("the other session (%d messages) is recorded as imported", n)
+		own, ownErr := filepath.Glob(
+			filepath.Join(journalDir, "*-same-name-"+second+".md"),
+		)
+		if ownErr != nil || len(own) != 1 {
+			t.Errorf("the other session (%d messages) has entries %v (%v), "+
+				"want one named with its full ID", n, own, ownErr)
 		}
 	}
 }

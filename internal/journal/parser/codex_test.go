@@ -31,6 +31,22 @@ const (
 	// items, a compacted line, and two malformed lines.
 	codexFixtureMalformed = "rollout-2026-08-23T14-00-00-" +
 		"22222222-0000-4000-8000-000000000002.jsonl"
+	// codexFixtureForked is a forked rollout that is not a sub-agent
+	// (string source, forked_from_id): its own session_meta, then the
+	// parent's session_meta and history copied after it, then the
+	// fork's own turn.
+	codexFixtureForked = "rollout-2026-08-23T15-00-00-" +
+		"33333333-0000-4000-8000-000000000003.jsonl"
+	// codexFixtureSubagent is a spawned sub-agent rollout in the
+	// observed shape (source.subagent.thread_spawn, parent_thread_id):
+	// its own meta, then the parent's meta and a copied turn, then its
+	// own turn.
+	codexFixtureSubagent = "rollout-2026-08-23T23-00-00-" +
+		"55555555-0000-4000-8000-000000000005.jsonl"
+	// codexFixtureReview is a single-meta review sub-agent rollout
+	// (source {"subagent":"review"}).
+	codexFixtureReview = "rollout-2026-08-23T23-30-00-" +
+		"66666666-0000-4000-8000-000000000006.jsonl"
 
 	// claudeFixtureValid is the Claude Code transcript used by the
 	// schema validator tests; a negative case for Codex matching.
@@ -345,6 +361,61 @@ func TestCodexParser_ParseFile_Malformed(t *testing.T) {
 	}
 }
 
+func TestCodexParser_ParseFile_Forked(t *testing.T) {
+	s := parseCodexFixture(t, codexFixtureForked)
+
+	// Identity and context come from the first session_meta, the
+	// one the rollout was created with, not the parent's copy.
+	if s.ID != "33333333-0000-4000-8000-000000000003" {
+		t.Errorf("ID = %q, want the fork's own ID", s.ID)
+	}
+	if s.CWD != "/home/user/projects/probe" || s.Project != "probe" {
+		t.Errorf("CWD/Project = %q/%q", s.CWD, s.Project)
+	}
+	if s.GitBranch != "feat/fork" {
+		t.Errorf("GitBranch = %q", s.GitBranch)
+	}
+	if s.Entrypoint != "codex_cli_rs" {
+		t.Errorf("Entrypoint = %q", s.Entrypoint)
+	}
+	wantStart := time.Date(2026, 8, 23, 22, 0, 0, 0, time.UTC)
+	if !s.StartTime.Equal(wantStart) {
+		t.Errorf("StartTime = %v, want %v", s.StartTime, wantStart)
+	}
+	wantEnd := time.Date(2026, 8, 23, 22, 0, 9, 0, time.UTC)
+	if !s.EndTime.Equal(wantEnd) || s.Duration != wantEnd.Sub(wantStart) {
+		t.Errorf("EndTime/Duration = %v/%v", s.EndTime, s.Duration)
+	}
+
+	// The model still follows the latest turn_context.
+	if s.Model != "gpt-5.6-sol" {
+		t.Errorf("Model = %q", s.Model)
+	}
+
+	// The copied history stays part of the fork's transcript.
+	if len(s.Messages) != 4 {
+		t.Fatalf("expected 4 messages, got %d", len(s.Messages))
+	}
+	if s.FirstUserMsg != "Summarize the README" {
+		t.Errorf("FirstUserMsg = %q", s.FirstUserMsg)
+	}
+}
+
+func TestCodexParser_ParseFile_Subagent(t *testing.T) {
+	// A sub-agent rollout yields no session, like a Claude Code
+	// subagents/ transcript, whether or not it copies the parent's
+	// history.
+	for _, name := range []string{codexFixtureSubagent, codexFixtureReview} {
+		sessions, parseErr := NewCodex().ParseFile(codexFixture(name))
+		if parseErr != nil {
+			t.Fatalf("ParseFile(%s): %v", name, parseErr)
+		}
+		if sessions != nil {
+			t.Errorf("%s: expected no session, got %+v", name, sessions)
+		}
+	}
+}
+
 func TestCodexParser_ParseLine(t *testing.T) {
 	p := NewCodex()
 
@@ -524,5 +595,71 @@ func TestCodexParser_ScanNestedSessionsDir(t *testing.T) {
 	}
 	if len(sessions) != 1 || sessions[0].Tool != session.ToolCodex {
 		t.Errorf("ScanDirectoryWithErrors found %+v", sessions)
+	}
+}
+
+func TestIsSubagentTranscript(t *testing.T) {
+	dir := t.TempDir()
+
+	// Renamed sub-agent rollout is detected via its first non-empty line.
+	renamedSub := filepath.Join(dir, "custom.jsonl")
+	copyCodexFixture(t, codexFixtureSubagent, renamedSub)
+
+	// Non-rollout file whose sub-agent session_meta is past line 1 stops at 1.
+	lateNonRollout := filepath.Join(dir, "other.jsonl")
+	if err := os.WriteFile(lateNonRollout, []byte(
+		"{\"type\":\"user\"}\n"+
+			"{\"type\":\"session_meta\",\"payload\":{\"id\":\"x\","+
+			"\"source\":{\"subagent\":\"review\"}}}\n",
+	), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Rollout file with a leading malformed line still finds session_meta.
+	lateRollout := filepath.Join(dir, cfgCodex.RolloutPrefix+"late.jsonl")
+	if err := os.WriteFile(lateRollout, []byte(
+		"not-json\n"+
+			"{\"type\":\"session_meta\",\"payload\":{\"id\":\"x\","+
+			"\"source\":{\"subagent\":\"review\"}}}\n",
+	), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Forked rollout with a normal first session_meta followed by a sub-agent
+	// session_meta returns false (only the first session_meta owns the file).
+	normalFirst := filepath.Join(dir, cfgCodex.RolloutPrefix+"norm.jsonl")
+	if err := os.WriteFile(normalFirst, []byte(
+		"{\"type\":\"session_meta\",\"payload\":{\"id\":\"parent\","+
+			"\"source\":\"cli\"}}\n"+
+			"{\"type\":\"session_meta\",\"payload\":{\"id\":\"child\","+
+			"\"source\":{\"subagent\":\"review\"}}}\n",
+	), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name string
+		path string
+		want bool
+	}{
+		{"spawned subagent fixture", codexFixture(codexFixtureSubagent), true},
+		{"review subagent fixture", codexFixture(codexFixtureReview), true},
+		{"renamed subagent on line 1", renamedSub, true},
+		{"rollout with leading bad line", lateRollout, true},
+		{"probe root rollout", codexFixture(codexFixtureProbe), false},
+		{"forked non-subagent rollout", codexFixture(codexFixtureForked), false},
+		{"normal first meta before subagent meta", normalFirst, false},
+		{"claude transcript", claudeFixture(claudeFixtureValid), false},
+		{"non-rollout subagent past line 1", lateNonRollout, false},
+		{"missing file", filepath.Join(dir, "absent.jsonl"), false},
+		{"non-jsonl file", filepath.Join(dir, "note.md"), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsSubagentTranscript(tt.path); got != tt.want {
+				t.Errorf("IsSubagentTranscript(%s) = %v, want %v",
+					tt.path, got, tt.want)
+			}
+		})
 	}
 }

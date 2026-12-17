@@ -645,8 +645,10 @@ rest moves to `references/extended.md`, and `SKILL.md` ends with an
 the session's working directory, and imports them with the tool id
 `codex`. Codex-injected user items (`<environment_context>`,
 `<user_instructions>`, skill and permission preambles) are filtered out;
-a rollout with no real user message is skipped. Filter with
-`ctx journal source --tool codex`.
+a rollout with no real user message is skipped. A sub-agent rollout (a
+spawned or review thread, for example) is skipped too, as Claude Code's
+`subagents/` transcripts are; a forked rollout is imported under its own
+session ID. Filter with `ctx journal source --tool codex`.
 
 ### Local Plugin Development
 
