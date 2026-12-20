@@ -1223,6 +1223,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1963,6 +1974,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2321,6 +2343,15 @@ since last sync. The nudge fires once per session. See
 </span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>
 </span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>ctx<span class="w"> </span>memory<span class="w"> </span>import<span class="w">    </span><span class="c1"># Actually write entries to .context/ files</span>
 </span></code></pre></div>
+<h2 id="over-mcp">Over MCP<a class="headerlink" href="#over-mcp" title="Permanent link">&para;</a></h2>
+<p>An MCP client reaches these commands through the <a href="../mcp/">MCP server</a>:
+<a href="../mcp/#ctx_memory_status"><code>ctx_memory_status</code></a>,
+<a href="../mcp/#ctx_memory_diff"><code>ctx_memory_diff</code></a>,
+<a href="../mcp/#ctx_memory_sync"><code>ctx_memory_sync</code></a>,
+<a href="../mcp/#ctx_memory_import"><code>ctx_memory_import</code></a>.</p>
+<p><code>ctx_memory_status</code> reports drift in its text instead of exiting with
+code 2. <code>ctx memory publish</code> and <code>unpublish</code> write the agent's own
+<code>MEMORY.md</code> and are not exposed.</p>
 
 
 

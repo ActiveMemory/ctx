@@ -1363,6 +1363,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#skill-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Skill Names
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2071,6 +2093,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#skill-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Skill Names
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2247,6 +2291,20 @@ body. Skills are loaded by the agent context packet when
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>ctx<span class="w"> </span>skill<span class="w"> </span>remove<span class="w"> </span>code-review
 </span></code></pre></div>
 <p><strong>See also</strong>: <a href="../../recipes/building-skills/">Building Project Skills recipe</a>.</p>
+<h2 id="skill-names">Skill Names<a class="headerlink" href="#skill-names" title="Permanent link">&para;</a></h2>
+<p>A skill name is a single folder name under <code>.context/skills/</code>. <code>ctx
+skill remove</code>, <code>ctx agent --skill</code>, and the name in an installed
+<code>SKILL.md</code> are rejected when they contain a path separator or are <code>.</code>
+or <code>..</code>, and a skill directory that is a symbolic link is refused.
+<code>ctx skill install</code> does not copy symbolic links found in the source,
+and refuses a source that contains the skills directory.</p>
+<h2 id="over-mcp">Over MCP<a class="headerlink" href="#over-mcp" title="Permanent link">&para;</a></h2>
+<p>An MCP client reaches these commands through the <a href="../mcp/">MCP server</a>:
+<a href="../mcp/#ctx_skill_list"><code>ctx_skill_list</code></a>,
+<a href="../mcp/#ctx_skill_get"><code>ctx_skill_get</code></a>,
+<a href="../mcp/#ctx_skill_install"><code>ctx_skill_install</code></a>,
+<a href="../mcp/#ctx_skill_remove"><code>ctx_skill_remove</code></a>.</p>
+<p>Over MCP the install source must be a directory inside the project.</p>
 
 
 

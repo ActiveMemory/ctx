@@ -1241,6 +1241,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1941,6 +1952,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2173,6 +2195,18 @@ for the full workflow.</p>
 <li>Recipe: <a href="../../recipes/typical-kb-session/">Typical KB Session</a></li>
 <li>Editorial constitution: <code>.context/ingest/KB-RULES.md</code></li>
 </ul>
+<h2 id="over-mcp">Over MCP<a class="headerlink" href="#over-mcp" title="Permanent link">&para;</a></h2>
+<p>An MCP client reaches these commands through the <a href="../mcp/">MCP server</a>:
+<a href="../mcp/#ctx_kb_topics"><code>ctx_kb_topics</code></a>,
+<a href="../mcp/#ctx_kb_read"><code>ctx_kb_read</code></a>,
+<a href="../mcp/#ctx_kb_search"><code>ctx_kb_search</code></a>,
+<a href="../mcp/#ctx_kb_note"><code>ctx_kb_note</code></a>,
+<a href="../mcp/#ctx_kb_topic_new"><code>ctx_kb_topic_new</code></a>,
+<a href="../mcp/#ctx_kb_reindex"><code>ctx_kb_reindex</code></a>.</p>
+<p><code>ctx_kb_topics</code>, <code>ctx_kb_read</code>, and <code>ctx_kb_search</code> read the knowledge
+base directly; they have no command-line equivalent. The passes that
+<code>ctx kb ask</code>, <code>ground</code>, <code>ingest</code>, and <code>site-review</code> hand to a skill are
+not exposed.</p>
 
 
 

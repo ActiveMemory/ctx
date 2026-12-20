@@ -1556,6 +1556,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2225,6 +2236,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2457,6 +2479,15 @@ mixed with local context files.</p>
 </span></code></pre></div>
 <p>Shared entries are included as Tier 8 in the budget-aware
 assembly, scored by recency and type relevance.</p>
+<h2 id="over-mcp">Over MCP<a class="headerlink" href="#over-mcp" title="Permanent link">&para;</a></h2>
+<p>An MCP client reaches these commands through the <a href="../mcp/">MCP server</a>:
+<a href="../mcp/#ctx_connection_status"><code>ctx_connection_status</code></a>,
+<a href="../mcp/#ctx_connection_publish"><code>ctx_connection_publish</code></a>,
+<a href="../mcp/#ctx_connection_sync"><code>ctx_connection_sync</code></a>,
+<a href="../mcp/#ctx_connection_subscribe"><code>ctx_connection_subscribe</code></a>.</p>
+<p>Calls to the hub are bounded at 30 seconds. <code>ctx connection register</code>
+takes the admin token and <code>ctx connection listen</code> never returns; neither
+is exposed.</p>
 
 
 

@@ -1302,6 +1302,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2043,6 +2054,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2661,6 +2683,19 @@ and is recorded only after the completion succeeds.</p>
 </span></code></pre></div>
 <p><strong>See also</strong>: <a href="../../recipes/run-the-dream/">Run the Dream</a>,
 <a href="../../reference/dream-executor-contract/">Dream Executor Contract</a>.</p>
+<h2 id="over-mcp">Over MCP<a class="headerlink" href="#over-mcp" title="Permanent link">&para;</a></h2>
+<p>An MCP client reaches these commands through the <a href="../mcp/">MCP server</a>:
+<a href="../mcp/#ctx_dream_run"><code>ctx_dream_run</code></a>,
+<a href="../mcp/#ctx_dream_status"><code>ctx_dream_status</code></a>,
+<a href="../mcp/#ctx_dream_review"><code>ctx_dream_review</code></a>,
+<a href="../mcp/#ctx_dream_preview"><code>ctx_dream_preview</code></a>,
+<a href="../mcp/#ctx_dream_accept"><code>ctx_dream_accept</code></a>,
+<a href="../mcp/#ctx_dream_reject"><code>ctx_dream_reject</code></a>,
+<a href="../mcp/#ctx_dream_amend"><code>ctx_dream_amend</code></a>.</p>
+<p><code>ctx_dream_run</code> starts the pass in the background and returns at once;
+<code>ctx_dream_status</code> shows whether it is still running and what it
+printed. A client that cannot write files passes a promote draft inline
+as <code>draft</code> instead of <code>--json-file</code>.</p>
 
 
 
