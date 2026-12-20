@@ -7,10 +7,9 @@
 package sync
 
 import (
-	"context"
-
 	"github.com/spf13/cobra"
 
+	"github.com/ActiveMemory/ctx/internal/cli/connection/core/callctx"
 	connectCfg "github.com/ActiveMemory/ctx/internal/cli/connection/core/config"
 	"github.com/ActiveMemory/ctx/internal/cli/connection/core/render"
 	cfgWarn "github.com/ActiveMemory/ctx/internal/config/warn"
@@ -54,7 +53,7 @@ func Run(cmd *cobra.Command) error {
 	}()
 
 	entries, syncErr := client.Sync(
-		context.Background(),
+		callctx.From(cmd),
 		cfg.Types,
 		syncState.LastSequence,
 	)

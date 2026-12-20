@@ -7,10 +7,9 @@
 package status
 
 import (
-	"context"
-
 	"github.com/spf13/cobra"
 
+	"github.com/ActiveMemory/ctx/internal/cli/connection/core/callctx"
 	connectCfg "github.com/ActiveMemory/ctx/internal/cli/connection/core/config"
 	cfgWarn "github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/hub"
@@ -45,7 +44,7 @@ func Run(cmd *cobra.Command, _ []string) error {
 	}()
 
 	resp, statusErr := client.Status(
-		context.Background(),
+		callctx.From(cmd),
 	)
 	if statusErr != nil {
 		return statusErr

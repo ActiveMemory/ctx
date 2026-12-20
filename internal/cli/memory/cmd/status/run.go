@@ -8,25 +8,14 @@ package status
 
 import (
 	"os"
-	"path/filepath"
-	"time"
 
 	"github.com/spf13/cobra"
 
-	"github.com/ActiveMemory/ctx/internal/cli/memory/core/count"
-	"github.com/ActiveMemory/ctx/internal/cli/memory/core/resolve"
-	"github.com/ActiveMemory/ctx/internal/config/dir"
-	"github.com/ActiveMemory/ctx/internal/config/memory"
-	cfgTime "github.com/ActiveMemory/ctx/internal/config/time"
-	errMemory "github.com/ActiveMemory/ctx/internal/err/memory"
-	"github.com/ActiveMemory/ctx/internal/format"
-	"github.com/ActiveMemory/ctx/internal/io"
-	mem "github.com/ActiveMemory/ctx/internal/memory"
-	writeMem "github.com/ActiveMemory/ctx/internal/write/memory"
+	coreStatus "github.com/ActiveMemory/ctx/internal/cli/memory/core/status"
 )
 
-// Run prints memory bridge status including source location,
-// last sync time, line counts, drift indicator, and archive count.
+// Run prints the memory bridge status and exits the process with
+// code 2 when the source has drifted from the mirror.
 //
 // Parameters:
 //   - cmd: Cobra command for output routing.
@@ -34,70 +23,15 @@ import (
 // Returns:
 //   - error: on discovery failure.
 func Run(cmd *cobra.Command) error {
-	contextDir, projectRoot, err := resolve.ContextAndRoot(cmd)
-	if err != nil {
-		return err
+	drift, reportErr := coreStatus.Report(cmd)
+	if reportErr != nil {
+		return reportErr
 	}
-
-	sourcePath, discoverErr := mem.DiscoverPath(projectRoot)
-	if discoverErr != nil {
-		writeMem.BridgeHeader(cmd)
-		writeMem.SourceNotActive(cmd)
-		return errMemory.NotFound()
-	}
-
-	writeMem.BridgeHeader(cmd)
-	writeMem.Source(cmd, sourcePath)
-	writeMem.Mirror(cmd, memory.PathMemoryMirror)
-
-	// Last sync time
-	state, _ := mem.LoadState(contextDir)
-	if state.LastSync != nil {
-		ago := time.Since(*state.LastSync).Truncate(time.Minute)
-		writeMem.LastSync(cmd,
-			state.LastSync.Local().Format(cfgTime.DateTimeFmt),
-			format.Duration(ago))
-	} else {
-		writeMem.LastSyncNever(cmd)
-	}
-
-	writeMem.StatusSeparator(cmd)
-
-	// Source line count
-	hasDrift := mem.HasDrift(contextDir, sourcePath)
-	if sourceData, readErr := io.SafeReadFile(
-		filepath.Dir(sourcePath), filepath.Base(sourcePath),
-	); readErr == nil {
-		writeMem.SourceLines(cmd, count.FileLines(sourceData), hasDrift)
-	}
-
-	// Mirror line count
-	memoryDir := filepath.Join(contextDir, dir.Memory)
-	if mirrorData, readErr := io.SafeReadFile(
-		memoryDir, memory.Mirror,
-	); readErr == nil {
-		writeMem.MirrorLines(cmd, count.FileLines(mirrorData))
-	} else {
-		writeMem.MirrorNotSynced(cmd)
-	}
-
-	// Drift
-	if hasDrift {
-		writeMem.DriftDetected(cmd)
-	} else {
-		writeMem.DriftNone(cmd)
-	}
-
-	// Archives
-	archiveCount := mem.ArchiveCount(contextDir)
-	writeMem.Archives(cmd, archiveCount, dir.MemoryArchive)
-
-	if hasDrift {
+	if drift {
 		// Exit code 2 for drift
 		cmd.SilenceUsage = true
 		cmd.SilenceErrors = true
 		os.Exit(2) //nolint:revive // spec-defined exit code
 	}
-
 	return nil
 }
