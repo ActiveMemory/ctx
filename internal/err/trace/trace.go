@@ -76,6 +76,21 @@ func NoteRequired() error {
 	return errors.New(desc.Text(text.DescKeyErrTraceNoteRequired))
 }
 
+// InvalidRef returns an error for a commit reference that git
+// would read as an option.
+//
+// Parameters:
+//   - ref: the rejected commit reference
+//
+// Returns:
+//   - error: "invalid commit reference \"<ref>\": a reference
+//     cannot start with a dash"
+func InvalidRef(ref string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrTraceInvalidRef), ref,
+	)
+}
+
 // ResolveCommit wraps a commit resolution failure.
 //
 // Parameters:

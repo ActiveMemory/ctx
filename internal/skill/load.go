@@ -60,7 +60,13 @@ func LoadAll(skillsDir string) ([]*Skill, error) {
 //   - *Skill: the parsed skill metadata.
 //   - error: non-nil if the manifest cannot be read or parsed.
 func Load(skillsDir, name string) (*Skill, error) {
+	if nameErr := checkName(name); nameErr != nil {
+		return nil, nameErr
+	}
 	dir := filepath.Join(skillsDir, name)
+	if linkErr := checkRealDir(dir, name); linkErr != nil {
+		return nil, linkErr
+	}
 	manifestPath := filepath.Join(dir, cfgSkill.SkillManifest)
 
 	data, readErr := ctxIo.SafeReadUserFile(manifestPath)

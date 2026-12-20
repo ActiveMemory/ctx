@@ -16,6 +16,10 @@ const (
 
 	// Remove is the format for file remove failures.
 	Remove = "remove %s: %v"
+	// SkillSkipSymlink is the stderr format for a symbolic link
+	// left out of a skill install: its target is not part of the
+	// skill directory. Arg: the link's path.
+	SkillSkipSymlink = "skill: skip symbolic link %s"
 
 	// Mkdir is the format for directory creation failures.
 	Mkdir = "mkdir %s: %v"

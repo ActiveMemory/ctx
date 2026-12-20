@@ -614,10 +614,16 @@ err.skill.invalid-manifest:
   short: 'skill: source has invalid %s: %w'
 err.skill.invalid-yaml:
   short: 'skill: %s: invalid YAML frontmatter: %w'
+err.skill.invalid-name:
+  short: 'invalid skill name %q: a skill name is a single folder name'
+err.skill.is-symlink:
+  short: 'skill %q is a symbolic link; a skill must be a real directory under the skills directory'
 err.skill.load:
   short: 'skill: %s: %w'
 err.skill.missing-name:
   short: 'skill: %s is missing required ''name'' field'
+err.skill.source-contains-dest:
+  short: 'skill source %s contains the skills directory; install from a directory that holds only the skill'
 err.skill.not-found:
   short: 'skill %q not found'
 err.skill.not-valid-dir:
@@ -684,6 +690,8 @@ err.trace.hook-exists:
   short: '%s hook already exists at %s (not installed by ctx); remove it manually first'
 err.trace.hook-write:
   short: 'write %s hook: %w'
+err.trace.invalid-ref:
+  short: 'invalid commit reference %q: a reference cannot start with a dash'
 err.trace.note-required:
   short: --note is required
 err.trace.resolve-commit:

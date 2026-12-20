@@ -46,7 +46,19 @@ func Install(source, skillsDir string) (*Skill, error) {
 		return nil, errSkill.MissingName(cfgSkill.SkillManifest)
 	}
 
+	if nameErr := checkName(sk.Name); nameErr != nil {
+		return nil, nameErr
+	}
+
 	destDir := filepath.Join(skillsDir, sk.Name)
+	if linkErr := checkRealDir(destDir, sk.Name); linkErr != nil {
+		return nil, linkErr
+	}
+	// Copying a directory into its own subtree never ends.
+	if rel, relErr := filepath.Rel(source, skillsDir); relErr == nil &&
+		filepath.IsLocal(rel) {
+		return nil, errSkill.SourceContainsDest(source)
+	}
 	if mkdirErr := ctxIo.SafeMkdirAll(
 		destDir, fs.PermRestrictedDir,
 	); mkdirErr != nil {

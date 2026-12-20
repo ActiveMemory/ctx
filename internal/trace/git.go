@@ -13,6 +13,7 @@ import (
 	cfgGit "github.com/ActiveMemory/ctx/internal/config/git"
 	"github.com/ActiveMemory/ctx/internal/config/token"
 	cfgTrace "github.com/ActiveMemory/ctx/internal/config/trace"
+	errTrace "github.com/ActiveMemory/ctx/internal/err/trace"
 	"github.com/ActiveMemory/ctx/internal/exec/git"
 )
 
@@ -38,6 +39,10 @@ func ShortHash(hash string) string {
 // Returns:
 //   - []string: parsed context refs, or empty slice on error
 func ReadTrailerRefs(commitHash string) []string {
+	if optionLike(commitHash) {
+		return []string{}
+	}
+
 	out, err := git.Run(
 		cfgGit.Log, cfgGit.FlagLast,
 		fmt.Sprintf(cfgGit.FormatTrailerValue, cfgTrace.TrailerKey),
@@ -73,7 +78,13 @@ func ReadTrailerRefs(commitHash string) []string {
 //   - string: full commit hash
 //   - error: non-nil if git rev-parse fails
 func ResolveCommitHash(ref string) (string, error) {
-	out, err := git.Run(cfgGit.RevParse, ref)
+	if optionLike(ref) {
+		return "", errTrace.InvalidRef(ref)
+	}
+
+	out, err := git.Run(
+		cfgGit.RevParse, cfgGit.FlagVerify, ref,
+	)
 	if err != nil {
 		return "", err
 	}
@@ -89,6 +100,10 @@ func ResolveCommitHash(ref string) (string, error) {
 //   - string: commit subject line
 //   - error: non-nil if git log fails
 func CommitMessage(hash string) (string, error) {
+	if optionLike(hash) {
+		return "", errTrace.InvalidRef(hash)
+	}
+
 	out, err := git.Run(
 		cfgGit.Log, cfgGit.FlagLast, cfgGit.FormatSubject, hash,
 	)
@@ -106,6 +121,10 @@ func CommitMessage(hash string) (string, error) {
 // Returns:
 //   - string: commit date, or empty string on error
 func CommitDate(hash string) string {
+	if optionLike(hash) {
+		return ""
+	}
+
 	out, err := git.Run(
 		cfgGit.Log, cfgGit.FlagLast, cfgGit.FormatDateISO, hash,
 	)

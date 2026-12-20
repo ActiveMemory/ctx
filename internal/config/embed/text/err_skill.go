@@ -26,6 +26,15 @@ const (
 	// DescKeyErrSkillMissingName is the text key for err skill missing name
 	// messages.
 	DescKeyErrSkillMissingName = "err.skill.missing-name"
+	// DescKeyErrSkillInvalidName is the text key for err skill invalid name
+	// messages.
+	DescKeyErrSkillInvalidName = "err.skill.invalid-name"
+	// DescKeyErrSkillIsSymlink is the text key for err skill is symlink
+	// messages.
+	DescKeyErrSkillIsSymlink = "err.skill.is-symlink"
+	// DescKeyErrSkillSourceContainsDest is the text key for err skill source
+	// contains dest messages.
+	DescKeyErrSkillSourceContainsDest = "err.skill.source-contains-dest"
 	// DescKeyErrSkillNotFound is the text key for err skill not found messages.
 	DescKeyErrSkillNotFound = "err.skill.not-found"
 	// DescKeyErrSkillNotValidDir is the text key for err skill not valid dir
