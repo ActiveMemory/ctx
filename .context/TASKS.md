@@ -1194,17 +1194,21 @@ block template.
   MCP Prompts are the protocol equivalent.' @CoderMungan
   #priority:medium #added:2026-03-15-120519
 
-- [ ] Add drift check: MCP tool coverage vs CLI commands — programmatic check
+- [x] Add drift check: MCP tool coverage vs CLI commands — programmatic check
   that compares registered MCP tool names (config/mcp/tool) against ctx CLI
   subcommands to detect newly added CLI commands without MCP equivalents. Could
   be a drift detector check or a compliance test. @CoderMungan
   #priority:medium #added:2026-03-15-120116
+  Done as `TestMCPCoversEveryCLICommand` in `internal/compliance`, backed by
+  the `internal/config/mcp/parity` ledger. Spec: `specs/mcp-cli-parity.md`.
 
-- [ ] MCP v0.3: expose additional CLI commands as MCP tools — candidates:
+- [x] MCP v0.3: expose additional CLI commands as MCP tools — candidates:
   ctx_load (full context packet), ctx_agent (token-budgeted packet), ctx_reindex
   (rebuild indices), ctx_sync (reconcile docs/code), ctx_doctor (health check).
   Evaluate which provide value over the protocol vs requiring terminal
   interaction. @CoderMungan #priority:medium #added:2026-03-15-120025
+  Done in Phase MCP-P: `ctx_load`, `ctx_agent`, `ctx_sync`, `ctx_doctor`, and
+  `ctx_kb_reindex` (the remaining reindex command) are bridged tools.
 
 - [ ] Make MCP defaults configurable via .ctxrc — add mcp_recall_limit,
   mcp_truncate_len, mcp_truncate_content_len, mcp_min_word_len,
@@ -1225,6 +1229,77 @@ block template.
 ### Phase MCP-COV: MCP Test Coverage
 
 [ ] Assignee: @CoderMungan -- https://github.com/ActiveMemory/ctx/issues/50
+
+### Phase MCP-P: MCP CLI Parity
+
+Spec: `specs/mcp-cli-parity.md`
+
+The MCP server reaches CLI parity by running the real cobra command
+in-process (the command bridge) instead of re-implementing each command as
+a handler. 51 new tools; a compliance test keeps the gap from reopening.
+
+- [x] [MCP-P.1] Read `specs/mcp-cli-parity.md` before starting any MCP-P
+  task. #priority:high #branch:feat/mcp-cli-parity #added:2026-12-20
+
+- [x] [MCP-P.2] Command bridge: `internal/mcp/bridge` (`Tool`, `Param`,
+  `Argv`, `Exec`, `Def`, `Call`) with flag-injection-safe argument vectors,
+  captured stdout/stderr, empty stdin, and detached starts through
+  `MCPDeps.Spawn`. #priority:high #branch:feat/mcp-cli-parity
+  #added:2026-12-20
+
+- [x] [MCP-P.3] Shared pre-run gate: move the root command's
+  PersistentPreRunE body to `internal/cli/gate` so the CLI root and the
+  bridge root apply one check. #priority:high #branch:feat/mcp-cli-parity
+  #added:2026-12-20
+
+- [x] [MCP-P.4] `ctx memory status` report without the process exit:
+  `internal/cli/memory/core/status.Report`; the command keeps exit code 2
+  on drift. #priority:high #branch:feat/mcp-cli-parity #added:2026-12-20
+
+- [x] [MCP-P.5] Bridged tool catalog (44 tools) in
+  `internal/mcp/bridge/catalog`: agent packet and context files, dream,
+  handover, kb, skills, memory bridge, hub connection, journal, trace and
+  change, usage/doctor/sysinfo, reminders, tasks, steering.
+  #priority:high #branch:feat/mcp-cli-parity #added:2026-12-20
+
+- [x] [MCP-P.6] Native read-only tools (7) for operations with no CLI
+  command: `ctx_dream_status`, `ctx_handover_latest`, `ctx_handover_list`,
+  `ctx_kb_topics`, `ctx_kb_read`, `ctx_kb_search`, `ctx_skill_get`.
+  #priority:high #branch:feat/mcp-cli-parity #added:2026-12-20
+
+- [x] [MCP-P.7] Coverage ledger and drift test:
+  `internal/config/mcp/parity` (`Covered`, `Excluded`, `MCPOnly`) and
+  `internal/compliance/mcp_parity_test.go`. #priority:high
+  #branch:feat/mcp-cli-parity #added:2026-12-20
+
+- [x] [MCP-P.8] Docs: `docs/cli/mcp.md` tool reference, `internal/mcp`
+  README and package docs, decision record. #priority:medium
+  #branch:feat/mcp-cli-parity #added:2026-12-20
+
+- [x] [MCP-P.9] Independent review, findings fixed at the source: skill
+  names validated as single folder names in `internal/skill` (remove of
+  `..` deleted `.context/`), symlinked skill directories refused;
+  dash-leading commit references refused in `internal/trace`
+  (`--output=FILE` rewrote FILE). #priority:high
+  #branch:feat/mcp-cli-parity #added:2026-12-20
+
+- [x] [MCP-P.10] Review findings in the bridge: project confinement of
+  path arguments, content escaping, enum / one-of / conflict rules, hub
+  call timeout via `cmd.Context()`, panic recovery, explicit
+  `destructiveHint`, governance text kept out of JSON results, writes
+  recorded only for successful non-dry-run calls, inline dream drafts,
+  background runs logged and reaped, lock-based `ctx_dream_status`,
+  `ctx_trace_tag`, honest exclusion reasons. #priority:high
+  #branch:feat/mcp-cli-parity #added:2026-12-20
+
+- [ ] `ctx connection publish` (and `ctx add --share`) can never succeed:
+  the hub rejects the entry with `entry ID required`
+  (`internal/hub/validate_entry.go`), and neither
+  `internal/cli/connection/cmd/publish/cmd.go` nor
+  `internal/cli/add/core/run/run.go` sets `PublishEntry.ID`. Needs a
+  decision on who mints the ID and how. Found in the MCP-P review;
+  `ctx_connection_publish` inherits the failure. #priority:high
+  #branch:feat/mcp-cli-parity #added:2026-12-20
 
 ### Phase PR: State Pruning (`ctx system prune`)
 

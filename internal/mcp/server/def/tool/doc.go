@@ -20,7 +20,18 @@
 //     advertised in `tools/list`. Each definition
 //     carries a name, description, JSON-schema
 //     parameters, and an "annotations" map for
-//     UI hints.
+//     UI hints. It is the concatenation of the
+//     three sources below.
+//   - **[Core]**: the hand-written definitions of
+//     the tools whose handler implements the
+//     operation itself.
+//   - **[Native]**: the hand-written definitions
+//     of the read-only tools that have no CLI
+//     command.
+//   - The definitions of the tools that run a CLI
+//     command are not written here: [Defs]
+//     generates them from the declarations in
+//     [internal/mcp/bridge/catalog].
 //   - **[MergeProps](base, extra)**: composes two
 //     property maps so a tool can layer its
 //     specific arguments on top of the shared

@@ -35,7 +35,9 @@ func DispatchList(req proto.Request) *proto.Response {
 }
 
 // DispatchCall unmarshals tool call params and dispatches to the
-// appropriate handler function. After dispatch, per-tool governance
+// appropriate handler function. Names the switch does not know
+// are tried as command-bridge tools, then as native read-only
+// tools. After dispatch, per-tool governance
 // state is recorded and advisory warnings are appended to the
 // response text.
 //
@@ -109,16 +111,26 @@ func DispatchCall(
 	case tool.SessionEnd:
 		resp = sessionEnd(d, req.ID, params.Arguments)
 	default:
-		return out.ErrResponse(
-			req.ID, cfgSchema.ErrCodeNotFound,
-			fmt.Sprintf(
-				desc.Text(text.DescKeyMCPErrUnknownTool),
-				sanitize.Reflect(params.Name, cfg.MaxNameLen),
-			),
-		)
+		resp = bridged(d, req.ID, params.Name, params.Arguments)
+		if resp == nil {
+			resp = native(d, req.ID, params.Name, params.Arguments)
+		}
+		if resp == nil {
+			return out.ErrResponse(
+				req.ID, cfgSchema.ErrCodeNotFound,
+				fmt.Sprintf(
+					desc.Text(text.DescKeyMCPErrUnknownTool),
+					sanitize.Reflect(params.Name, cfg.MaxNameLen),
+				),
+			)
+		}
 	}
 
-	appendGovernance(resp, params.Name, d)
+	// Governance nudges are prose. Appended to JSON they would
+	// leave the client with a result it cannot parse.
+	if !structured(params.Name, params.Arguments) {
+		appendGovernance(resp, params.Name, d)
+	}
 
 	return resp
 }

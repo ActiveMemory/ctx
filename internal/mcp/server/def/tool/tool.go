@@ -14,10 +14,15 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/mcp/field"
 	"github.com/ActiveMemory/ctx/internal/config/mcp/schema"
 	cfgMcpTool "github.com/ActiveMemory/ctx/internal/config/mcp/tool"
+	"github.com/ActiveMemory/ctx/internal/mcp/bridge"
+	"github.com/ActiveMemory/ctx/internal/mcp/bridge/catalog"
 	"github.com/ActiveMemory/ctx/internal/mcp/proto"
 )
 
-// Defs returns all available MCP tool definitions.
+// Defs returns all available MCP tool definitions: the
+// hand-written tools, the tools that run a CLI command through
+// the command bridge ([catalog.Tools]), and the read-only tools
+// that have no CLI command ([Native]).
 //
 // This is a function (not a package-level var) because desc.Text()
 // reads from lookup maps that are populated by lookup.Init() in main().
@@ -27,6 +32,20 @@ import (
 // Returns:
 //   - []proto.Tool: Complete set of MCP tool definitions
 func Defs() []proto.Tool {
+	defs := Core()
+	for _, t := range catalog.Tools() {
+		defs = append(defs, bridge.Def(t))
+	}
+	return append(defs, Native()...)
+}
+
+// Core returns the definitions of the hand-written tools: the
+// ones whose handler implements the operation itself rather than
+// running a CLI command.
+//
+// Returns:
+//   - []proto.Tool: the hand-written tool definitions
+func Core() []proto.Tool {
 	return []proto.Tool{
 		{
 			Name: cfgMcpTool.Status,

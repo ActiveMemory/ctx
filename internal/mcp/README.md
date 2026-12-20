@@ -9,6 +9,13 @@ tool, and prompt catalog.
 ```
 mcp/
   doc.go              Package docs (resource/tool/prompt catalog)
+  bridge/             Runs a ctx CLI command as an MCP tool
+    types.go          Tool and Param declarations
+    argv.go           MCP arguments -> validated CLI argument vector
+    exec.go           In-process execution with captured output
+    def.go            tools/list definition generated from a Tool
+    call.go           Argv + Exec, or a detached start
+    catalog/          One declaration per bridged tool, by area
   proto/              JSON-RPC 2.0 message types, error codes
   handler/            Domain logic (testable without JSON-RPC)
     handler.go        Handler type, constructor
@@ -32,7 +39,7 @@ mcp/
       tool/           Tool invocation + governance warning append
       prompt/         Prompt rendering
     def/              Static definitions
-      tool/           11 tool definitions with JSON Schema
+      tool/           Hand-written tool definitions (core, native)
       prompt/         5 prompt definitions with arguments
   session/            Per-session advisory state
     state.go          Tool call tracking, pending updates
@@ -41,6 +48,30 @@ mcp/
 ```
 
 ## How To Add a New Tool
+
+### A tool that runs an existing CLI command
+
+This is the usual case, and it needs no handler:
+
+1. **Name** it in `internal/config/mcp/tool`: `ctx_` plus the
+   command path with underscores.
+
+2. **Declare** it in the matching area file under
+   `bridge/catalog/`: the command constructor and one `Param` per
+   argument, each mapped to a flag or a positional. Add the
+   description texts to `internal/assets/commands/text/mcp.yaml`
+   and their keys to `internal/config/embed/text`.
+
+3. **Record** the command path in `internal/config/mcp/parity`
+   (`Covered`).
+
+The catalog tests check that every declared flag exists on the
+command with a matching type. The compliance test
+`TestMCPCoversEveryCLICommand` fails for any CLI command that is
+in neither `parity.Covered` nor `parity.Excluded`, so a new CLI
+command cannot ship without that decision being made.
+
+### A tool with logic of its own
 
 Three files, always:
 
@@ -86,6 +117,15 @@ Same pattern, three files:
 - **Single-threaded main loop**: one request at a time. Poller
   runs in a background goroutine. Thread safety via mutex on
   stdout writer only.
+
+- **CLI parity by execution, not by reimplementation**: a bridged
+  tool runs the real cobra command in-process on a root that
+  applies the CLI's pre-run gate, with stdout and stderr captured
+  and an empty stdin. Flags are passed as `--name=value` and
+  positionals after `--`, so no client value is parsed as a flag.
+  Work that outlives a tool call (`ctx dream`, a full
+  `ctx journal import`) starts as a detached process instead.
+  Spec: `specs/mcp-cli-parity.md`.
 
 - **Governance is advisory**: session state tracks tool calls and
   nudges (drift check, persist reminder) but never blocks execution.

@@ -29,6 +29,9 @@ const (
 	String = "string"
 	// Number is the JSON Schema type for numbers.
 	Number = "number"
+	// Integer is the JSON Schema integer type: a number without a
+	// fraction. The command bridge uses it for every numeric flag.
+	Integer = "integer"
 	// Boolean is the JSON Schema type for booleans.
 	Boolean = "boolean"
 )

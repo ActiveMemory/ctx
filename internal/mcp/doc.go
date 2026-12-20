@@ -53,6 +53,19 @@
 //	ctx_sessionevent      -> Signal session lifecycle
 //	ctx_remind             -> List active reminders
 //
+// Beyond these, about fifty tools run the ctx command
+// they are named after through the command bridge
+// (package bridge): ctx_agent, ctx_dream_review,
+// ctx_handover_write, ctx_memory_sync, ctx_trace, and
+// so on. A tool named ctx_<command>_<subcommand>
+// behaves exactly like `ctx <command> <subcommand>`.
+// A few read-only tools (ctx_dream_status,
+// ctx_handover_latest, ctx_kb_read, ...) have no
+// command and are implemented in package handler.
+// docs/cli/mcp.md lists every tool; package
+// internal/config/mcp/parity records which command
+// each one covers.
+//
 // # Prompts
 //
 // Prompts provide pre-built templates:

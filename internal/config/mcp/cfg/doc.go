@@ -27,6 +27,13 @@
 //   - [MinWordOverlap] (2): the minimum number of
 //     matching words required to signal that a task
 //     has likely been completed by the recent action.
+//   - [ArgsEnd] ("--"): ends flag parsing in the
+//     argument vector the command bridge builds, so
+//     a client-supplied value is never read as a
+//     flag.
+//   - [MaxListItems] (50), [MaxSearchHits] (100):
+//     caps on what the native listing and search
+//     tools return in one call.
 //
 // # Why These Are Centralized
 //

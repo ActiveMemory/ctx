@@ -19,6 +19,7 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/ctx"
 	cfgSchema "github.com/ActiveMemory/ctx/internal/config/mcp/schema"
 	"github.com/ActiveMemory/ctx/internal/mcp/proto"
+	defTool "github.com/ActiveMemory/ctx/internal/mcp/server/def/tool"
 	mcpIO "github.com/ActiveMemory/ctx/internal/mcp/server/io"
 	"github.com/ActiveMemory/ctx/internal/rc"
 )
@@ -247,8 +248,18 @@ func TestToolsList(t *testing.T) {
 	if err := json.Unmarshal(raw, &result); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
-	if len(result.Tools) != 15 {
-		t.Errorf("tool count = %d, want 15", len(result.Tools))
+	if want := len(defTool.Defs()); len(result.Tools) != want {
+		t.Errorf("tool count = %d, want %d", len(result.Tools), want)
+	}
+	for _, tool := range result.Tools {
+		if tool.Description == "" {
+			t.Errorf("tool %s has no description", tool.Name)
+		}
+		for name, prop := range tool.InputSchema.Properties {
+			if prop.Description == "" {
+				t.Errorf("tool %s.%s has no description", tool.Name, name)
+			}
+		}
 	}
 	names := make(map[string]bool)
 	for _, tool := range result.Tools {

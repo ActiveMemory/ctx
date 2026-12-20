@@ -40,6 +40,7 @@ func New(contextDir, version string) *Server {
 			ContextDir:  contextDir,
 			TokenBudget: rc.TokenBudget(),
 			Session:     entity.NewMCPSession(),
+			Spawn:       spawner(contextDir),
 		},
 		version:      version,
 		out:          mcpIO.NewWriter(os.Stdout),

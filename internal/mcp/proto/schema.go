@@ -201,12 +201,14 @@ type ResourceUpdatedParams struct {
 //
 // Fields:
 //   - ReadOnlyHint: Tool does not modify state
-//   - DestructiveHint: Tool may cause irreversible changes
+//   - DestructiveHint: Tool may cause irreversible changes. A
+//     pointer, because MCP reads an omitted hint as true: a tool
+//     that writes without destroying must be able to say false
 //   - IdempotentHint: Repeated calls produce the same result
 type ToolAnnotations struct {
-	ReadOnlyHint    bool `json:"readOnlyHint,omitempty"`
-	DestructiveHint bool `json:"destructiveHint,omitempty"`
-	IdempotentHint  bool `json:"idempotentHint,omitempty"`
+	ReadOnlyHint    bool  `json:"readOnlyHint,omitempty"`
+	DestructiveHint *bool `json:"destructiveHint,omitempty"`
+	IdempotentHint  bool  `json:"idempotentHint,omitempty"`
 }
 
 // Tool describes a single MCP tool.

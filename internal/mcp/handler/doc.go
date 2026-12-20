@@ -56,6 +56,25 @@
 // keeps the response correct after edits the agent itself
 // just made.
 //
+// # Read-Only Tools Without a CLI Command
+//
+// Most tools added for CLI parity are not in this package:
+// they run a ctx command through [internal/mcp/bridge]. The
+// handful of read-only operations that have no command to
+// run are implemented here, next to the files they read:
+//
+//   - [DreamStatus] ([dream.go]): runs, pending proposals,
+//     and whether a pass is in progress under `dreams/`.
+//   - [HandoverLatest], [HandoverList] ([handover.go]):
+//     the handovers under `.context/handovers/`.
+//   - [KBTopics], [KBRead], [KBSearch] ([kb.go]): the
+//     knowledge base under `.context/kb/`.
+//   - [SkillGet] ([skill.go]): one installed skill's body.
+//
+// [KBRead] takes a topic name from the client and rejects
+// anything that is not a single local path element before
+// it touches the filesystem.
+//
 // # Governance: The Append-on-Every-Reply Layer
 //
 // [governance.go] implements the **governance trailer**:
