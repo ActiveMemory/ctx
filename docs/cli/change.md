@@ -73,3 +73,8 @@ without git). Code changes use `git log --since` (empty when
 not in a git repo).
 
 **See also**: [Reviewing Session Changes](../recipes/session-changes.md).
+
+## Over MCP
+
+An MCP client reaches this command through the [MCP server](mcp.md):
+[`ctx_change`](mcp.md#ctx_change).

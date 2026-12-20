@@ -455,3 +455,19 @@ ctx dream amend a1b2c3 --action archive --note "superseded"
 
 **See also**: [Run the Dream](../recipes/run-the-dream.md),
 [Dream Executor Contract](../reference/dream-executor-contract.md).
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_dream_run`](mcp.md#ctx_dream_run),
+[`ctx_dream_status`](mcp.md#ctx_dream_status),
+[`ctx_dream_review`](mcp.md#ctx_dream_review),
+[`ctx_dream_preview`](mcp.md#ctx_dream_preview),
+[`ctx_dream_accept`](mcp.md#ctx_dream_accept),
+[`ctx_dream_reject`](mcp.md#ctx_dream_reject),
+[`ctx_dream_amend`](mcp.md#ctx_dream_amend).
+
+`ctx_dream_run` starts the pass in the background and returns at once;
+`ctx_dream_status` shows whether it is still running and what it
+printed. A client that cannot write files passes a promote draft inline
+as `draft` instead of `--json-file`.

@@ -63,11 +63,27 @@ validation, session tracking, and boundary checks automatically.
 | `ctx_checktaskcompletion` | Match recent work to open tasks      |
 | `ctx_sessionevent`         | Signal session start or end          |
 | `ctx_remind`                | List pending reminders               |
+| `ctx_search`                | Search across context files          |
+| `ctx_agent`                 | Token-budgeted context packet        |
+| `ctx_handover_write`        | Write the session handover           |
+| `ctx_handover_latest`       | Read the newest handover             |
+| `ctx_journal_get`           | Read one past session, in slices     |
+| `ctx_journal_search`        | Find text in one past session        |
+| `ctx_kb_search`             | Search the knowledge base            |
+| `ctx_dream_review`          | List dream proposals awaiting review |
+| `ctx_memory_status`         | Memory bridge status and drift       |
+| `ctx_trace`                 | Context behind a commit              |
+| `ctx_change`                | What changed since the last session  |
+| `ctx_doctor`                | Structural health check              |
+
+Most `ctx` commands have a tool named after them: `ctx dream review` is
+`ctx_dream_review`, `ctx memory sync` is `ctx_memory_sync`. The tool
+list the server advertises is the full set.
 
 **Rule**: Do NOT run `ctx` in the terminal when the equivalent MCP tool
 exists. MCP tools enforce boundary validation and track session state.
 Terminal fallback is only for commands without an MCP equivalent (e.g.,
-`ctx agent`, `ctx system bootstrap`).
+`ctx setup`, `ctx system bootstrap`).
 
 ## Governance: When to Call Tools
 

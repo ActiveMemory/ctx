@@ -525,3 +525,17 @@ ctx serve                        # Serve journal site (no regeneration)
 ctx serve .context/journal-site  # Same, explicit path
 ctx serve ./site                 # Serve the docs site
 ```
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_journal_source`](mcp.md#ctx_journal_source),
+[`ctx_journal_get`](mcp.md#ctx_journal_get),
+[`ctx_journal_search`](mcp.md#ctx_journal_search),
+[`ctx_journal_import`](mcp.md#ctx_journal_import),
+[`ctx_journal_lock`](mcp.md#ctx_journal_lock),
+[`ctx_journal_unlock`](mcp.md#ctx_journal_unlock).
+
+`ctx_journal_get` and `ctx_journal_search` are `ctx journal source
+--show`, with `--turns` and `--grep`. `ctx_journal_import` with `all`
+runs in the background and returns at once.

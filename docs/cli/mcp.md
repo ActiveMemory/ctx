@@ -116,6 +116,7 @@ has a URI, name, and returns Markdown text.
 | `ctx://context/decisions`    | decisions      | Architectural decisions with rationale       |
 | `ctx://context/learnings`    | learnings      | Gotchas, tips, and lessons learned           |
 | `ctx://context/glossary`     | glossary       | Project-specific terminology                 |
+| `ctx://context/playbook`     | playbook       | How agents should use this system            |
 | `ctx://context/agent`        | agent          | All files assembled in priority read order   |
 
 The `agent` resource assembles all non-empty context files into a

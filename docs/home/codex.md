@@ -229,6 +229,25 @@ tools to the agent:
 | `ctx_watch_update` | Apply structured updates to `.context/` files |
 | `ctx_checktaskcompletion` | After a write, detect silently completed tasks |
 
+Those are the core tools. The server exposes about fifty more, each
+named after the `ctx` command it runs and behaving exactly like it:
+
+| Area | Tools |
+|------|-------|
+| Context packets | `ctx_agent`, `ctx_load`, `ctx_index` |
+| Dream | `ctx_dream_run`, `ctx_dream_status`, `ctx_dream_review`, `ctx_dream_accept` |
+| Handover | `ctx_handover_write`, `ctx_handover_latest`, `ctx_handover_list` |
+| Knowledge base | `ctx_kb_topics`, `ctx_kb_read`, `ctx_kb_search`, `ctx_kb_note` |
+| Skills | `ctx_skill_list`, `ctx_skill_get`, `ctx_skill_install` |
+| Memory bridge | `ctx_memory_status`, `ctx_memory_diff`, `ctx_memory_sync`, `ctx_memory_import` |
+| Hub connection | `ctx_connection_status`, `ctx_connection_sync`, `ctx_connection_publish` |
+| Journal | `ctx_journal_get`, `ctx_journal_search`, `ctx_journal_import` |
+| Provenance | `ctx_trace`, `ctx_trace_file`, `ctx_change` |
+| Diagnostics | `ctx_usage`, `ctx_doctor`, `ctx_sysinfo` |
+
+The [MCP server reference](../cli/mcp.md#tools) lists every tool with
+its arguments, and says which are read-only.
+
 You don't invoke these yourself. The agent uses them as needed.
 
 ## Session History

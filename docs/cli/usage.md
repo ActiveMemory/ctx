@@ -39,3 +39,10 @@ ctx usage --follow            # Live stream (like tail -f)
 ctx usage --session abc123    # Filter to one session
 ctx usage --last 100 --json   # Last 100 as raw JSONL
 ```
+
+## Over MCP
+
+An MCP client reaches this command through the [MCP server](mcp.md):
+[`ctx_usage`](mcp.md#ctx_usage).
+
+`--follow` streams until interrupted and is not available.

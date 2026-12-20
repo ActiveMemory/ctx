@@ -90,3 +90,18 @@ for the full workflow.
 - Recipe: [Build a Knowledge Base](../recipes/build-a-knowledge-base.md)
 - Recipe: [Typical KB Session](../recipes/typical-kb-session.md)
 - Editorial constitution: `.context/ingest/KB-RULES.md`
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_kb_topics`](mcp.md#ctx_kb_topics),
+[`ctx_kb_read`](mcp.md#ctx_kb_read),
+[`ctx_kb_search`](mcp.md#ctx_kb_search),
+[`ctx_kb_note`](mcp.md#ctx_kb_note),
+[`ctx_kb_topic_new`](mcp.md#ctx_kb_topic_new),
+[`ctx_kb_reindex`](mcp.md#ctx_kb_reindex).
+
+`ctx_kb_topics`, `ctx_kb_read`, and `ctx_kb_search` read the knowledge
+base directly; they have no command-line equivalent. The passes that
+`ctx kb ask`, `ground`, `ingest`, and `site-review` hand to a skill are
+not exposed.

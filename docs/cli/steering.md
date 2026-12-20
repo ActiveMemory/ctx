@@ -297,3 +297,13 @@ order until the tier budget is exhausted.
   hooking concept, see below)
 - [Building steering files recipe](../recipes/steering.md):
   walkthrough from first file to synced output
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_steering_get`](mcp.md#ctx_steering_get),
+[`ctx_steering_list`](mcp.md#ctx_steering_list),
+[`ctx_steering_preview`](mcp.md#ctx_steering_preview).
+
+`ctx steering add`, `init`, and `sync` configure the machine's AI tools
+and are not exposed.

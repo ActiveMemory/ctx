@@ -44,3 +44,8 @@ ctx sysinfo [flags]
 ctx sysinfo                  # Human-readable table
 ctx sysinfo --json           # Structured output
 ```
+
+## Over MCP
+
+An MCP client reaches this command through the [MCP server](mcp.md):
+[`ctx_sysinfo`](mcp.md#ctx_sysinfo).

@@ -208,3 +208,15 @@ ctx memory import --dry-run
 
 ctx memory import    # Actually write entries to .context/ files
 ```
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_memory_status`](mcp.md#ctx_memory_status),
+[`ctx_memory_diff`](mcp.md#ctx_memory_diff),
+[`ctx_memory_sync`](mcp.md#ctx_memory_sync),
+[`ctx_memory_import`](mcp.md#ctx_memory_import).
+
+`ctx_memory_status` reports drift in its text instead of exiting with
+code 2. `ctx memory publish` and `unpublish` write the agent's own
+`MEMORY.md` and are not exposed.

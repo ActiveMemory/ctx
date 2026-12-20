@@ -103,3 +103,13 @@ See [`/ctx-wrap-up`](../reference/skills.md#ctx-wrap-up) and
 - Skill: [`/ctx-wrap-up`](../reference/skills.md#ctx-wrap-up)
 - Skill: [`/ctx-handover`](../reference/skills.md#ctx-handover)
 - Skill: [`/ctx-remember`](../reference/skills.md#ctx-remember)
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_handover_write`](mcp.md#ctx_handover_write),
+[`ctx_handover_latest`](mcp.md#ctx_handover_latest),
+[`ctx_handover_list`](mcp.md#ctx_handover_list).
+
+`ctx_handover_latest` and `ctx_handover_list` read the handovers; they
+have no command-line equivalent.

@@ -187,3 +187,8 @@ ctx doctor --json | jq '[.results[] | select(.status == "error")]'
 [`ctx hook event`](event.md) |
 [`/ctx-doctor` skill](../reference/skills.md#ctx-doctor) |
 [Detecting and Fixing Drift](../recipes/context-health.md)
+
+## Over MCP
+
+An MCP client reaches this command through the [MCP server](mcp.md):
+[`ctx_doctor`](mcp.md#ctx_doctor).

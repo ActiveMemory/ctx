@@ -254,3 +254,12 @@ ctx load
 ctx load --budget 16000
 ctx load --raw
 ```
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_status`](mcp.md#ctx_status), [`ctx_agent`](mcp.md#ctx_agent),
+[`ctx_load`](mcp.md#ctx_load).
+
+`ctx_agent` always returns the packet: the hook cooldown does not apply
+to a tool call.
