@@ -15,7 +15,8 @@ import (
 
 // SpawnLogPath returns the file that receives the output of a
 // ctx command a tool started in the background:
-// .context/state/mcp-<command>.log. Each start replaces it.
+// .context/state/mcp-<command>.log. A start empties it unless an
+// earlier run of the command is still writing to it.
 //
 // Parameters:
 //   - contextDir: absolute path to the .context/ directory

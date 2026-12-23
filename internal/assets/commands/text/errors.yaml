@@ -624,6 +624,8 @@ err.skill.missing-name:
   short: 'skill: %s is missing required ''name'' field'
 err.skill.source-contains-dest:
   short: 'skill source %s contains the skills directory; install from a directory that holds only the skill'
+err.skill.source-inside-dest:
+  short: 'skill source %s is the installed copy of %q; install from a directory outside the skills directory'
 err.skill.not-found:
   short: 'skill %q not found'
 err.skill.not-valid-dir:

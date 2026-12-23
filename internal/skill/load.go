@@ -10,6 +10,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	cfgSkill "github.com/ActiveMemory/ctx/internal/config/skill"
 	errSkill "github.com/ActiveMemory/ctx/internal/err/skill"
@@ -38,6 +39,10 @@ func LoadAll(skillsDir string) ([]*Skill, error) {
 	var skills []*Skill
 	for _, entry := range entries {
 		if !entry.IsDir() {
+			continue
+		}
+		// What an interrupted install left behind is not a skill.
+		if strings.HasPrefix(entry.Name(), cfgSkill.StagePrefix) {
 			continue
 		}
 		sk, loadErr := Load(skillsDir, entry.Name())

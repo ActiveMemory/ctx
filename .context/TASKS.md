@@ -1292,6 +1292,16 @@ a handler. 51 new tools; a compliance test keeps the gap from reopening.
   `ctx_trace_tag`, honest exclusion reasons. #priority:high
   #branch:feat/mcp-cli-parity #added:2026-12-20
 
+- [x] [MCP-P.11] PR #250 review findings: skill name `/` no longer
+  resolves to the skills directory (`IsLocal` + single element; same
+  for the inline dream draft id, which now reports "invalid id");
+  `skill.Install` compares real absolute paths, refuses the installed
+  copy as source, and stages the copy before renaming it into place;
+  `ctx_kb_topics` / `ctx_kb_read` handle grouped topics through
+  `reindex.ListTopics`; a background command's log is appended to and
+  emptied only when no earlier run is still going. #priority:high
+  #branch:feat/mcp-cli-parity #pr:250 #added:2026-12-23
+
 - [ ] `ctx connection publish` (and `ctx add --share`) can never succeed:
   the hub rejects the entry with `entry ID required`
   (`internal/hub/validate_entry.go`), and neither

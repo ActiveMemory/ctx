@@ -418,7 +418,7 @@ mcp.tool-handover-latest-desc:
 mcp.tool-handover-list-desc:
   short: "List the handover files under .context/handovers/, newest first."
 mcp.tool-kb-topics-desc:
-  short: "List the topic pages of the knowledge base under .context/kb/topics/."
+  short: "List the topic pages of the knowledge base under .context/kb/topics/, grouped topics as group/topic."
 mcp.tool-kb-read-desc:
   short: "Read one knowledge-base page: the named topic's page, or the kb index when no topic is given."
 mcp.tool-kb-search-desc:
@@ -534,7 +534,7 @@ mcp.tool-prop-handover-questions:
 mcp.tool-prop-handover-no-fold:
   short: "Skip closeout consumption: a mid-session checkpoint, not a session end"
 mcp.tool-prop-kb-topic:
-  short: "Topic folder name, as listed by ctx_kb_topics. Omit for the kb index"
+  short: "Topic as listed by ctx_kb_topics: a folder name, or group/topic for a grouped topic. Omit for the kb index"
 mcp.tool-prop-kb-query:
   short: "Text to find in the knowledge base"
 mcp.tool-prop-kb-note-text:
@@ -681,6 +681,8 @@ mcp.tool-prop-dream-draft:
   short: "The draft itself, as JSON in the 'ctx <noun> add --json-file' shape, for a client that cannot write files. Staged under dreams/drafts/ and used like json_file"
 mcp.err-draft-invalid:
   short: "%s must be valid JSON"
+mcp.err-arg-invalid:
+  short: "invalid %s: %s"
 mcp.dream-status-log:
   short: "\nLast pass started with ctx_dream_run (output as of %s):\n%s\n"
 mcp.err-arg-negative:

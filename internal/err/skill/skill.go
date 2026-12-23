@@ -154,6 +154,23 @@ func SourceContainsDest(source string) error {
 	)
 }
 
+// SourceInsideDest returns an error when the directory a skill is
+// installed from is the installed skill itself or lies inside it:
+// the install would read the files it is replacing.
+//
+// Parameters:
+//   - source: the source directory
+//   - name: the skill name
+//
+// Returns:
+//   - error: "skill source <source> is the installed copy of
+//     <name>; ..."
+func SourceInsideDest(source, name string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSkillSourceInsideDest), source, name,
+	)
+}
+
 // NotFound returns an error when a skill cannot be found by name.
 //
 // Parameters:

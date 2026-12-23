@@ -35,6 +35,9 @@ const (
 	// DescKeyErrSkillSourceContainsDest is the text key for err skill source
 	// contains dest messages.
 	DescKeyErrSkillSourceContainsDest = "err.skill.source-contains-dest"
+	// DescKeyErrSkillSourceInsideDest is the text key for err skill source
+	// inside dest messages.
+	DescKeyErrSkillSourceInsideDest = "err.skill.source-inside-dest"
 	// DescKeyErrSkillNotFound is the text key for err skill not found messages.
 	DescKeyErrSkillNotFound = "err.skill.not-found"
 	// DescKeyErrSkillNotValidDir is the text key for err skill not valid dir

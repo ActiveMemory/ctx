@@ -7,6 +7,7 @@
 package skill
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 
@@ -21,6 +22,11 @@ import (
 // Install copies a skill from the source directory into skillsDir/<name>/.
 // The source must contain a valid SKILL.md with parseable YAML frontmatter.
 // The skill name is derived from the parsed frontmatter.
+//
+// A skill already installed under that name is replaced by the new
+// copy, and only once the copy is complete. The source may be given
+// in any spelling (relative, through a symbolic link); it is refused
+// when it contains the skills directory or is the installed skill.
 //
 // Parameters:
 //   - source: path to the directory containing the skill.
@@ -54,21 +60,59 @@ func Install(source, skillsDir string) (*Skill, error) {
 	if linkErr := checkRealDir(destDir, sk.Name); linkErr != nil {
 		return nil, linkErr
 	}
+	info, statErr := ctxIo.SafeStat(destDir)
+	if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+		return nil, errSkill.CreateDest(statErr)
+	}
+	if statErr == nil && !info.IsDir() {
+		return nil, errSkill.NotValidDir(sk.Name)
+	}
+
+	// The source is compared with where the copy lands as real
+	// absolute paths, directory by directory: ".", a link to the
+	// project root, and its name in another case are the same
+	// directory as its absolute path.
+	realSource, sourceErr := realPath(source)
+	if sourceErr != nil {
+		return nil, errSkill.NotValidSource(sourceErr)
+	}
+	realSkills, skillsErr := realPath(skillsDir)
+	if skillsErr != nil {
+		return nil, errSkill.CreateDest(skillsErr)
+	}
 	// Copying a directory into its own subtree never ends.
-	if rel, relErr := filepath.Rel(source, skillsDir); relErr == nil &&
-		filepath.IsLocal(rel) {
+	if within(realSource, realSkills) {
 		return nil, errSkill.SourceContainsDest(source)
 	}
+	// Installing a skill from its installed copy reads the files
+	// it is replacing.
+	if within(filepath.Join(realSkills, sk.Name), realSource) {
+		return nil, errSkill.SourceInsideDest(source, sk.Name)
+	}
+
+	// The copy is made next to the skill and moved into place
+	// when it is complete, so a failed install leaves a skill
+	// that is already installed as it was.
+	stage := stagePath(skillsDir)
 	if mkdirErr := ctxIo.SafeMkdirAll(
-		destDir, fs.PermRestrictedDir,
+		stage, fs.PermRestrictedDir,
 	); mkdirErr != nil {
 		return nil, errSkill.CreateDest(mkdirErr)
 	}
-
-	if copyErr := copyDir(source, destDir); copyErr != nil {
-		// Clean up partial copy on failure.
-		if rmErr := os.RemoveAll(destDir); rmErr != nil {
-			logWarn.Warn(cfgWarn.Remove, destDir, rmErr)
+	copyErr := copyDir(source, stage)
+	if copyErr == nil {
+		// A manifest that is a symbolic link was read above and
+		// skipped by the copy; the staged copy is not a skill.
+		_, copyErr = ctxIo.SafeStat(
+			filepath.Join(stage, cfgSkill.SkillManifest),
+		)
+	}
+	if copyErr == nil {
+		copyErr = replaceDir(stage, destDir)
+	}
+	if copyErr != nil {
+		if rmErr := os.RemoveAll(stage); rmErr != nil {
+			logWarn.Warn(cfgWarn.Remove, stage, rmErr)
 		}
 		return nil, errSkill.Install(sk.Name, copyErr)
 	}

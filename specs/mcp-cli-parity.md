@@ -249,7 +249,12 @@ Listed in `parity.Excluded`, each with one of these reasons:
 | Hub accepts the connection and stalls | The call fails after 30 seconds |
 | Command reads stdin | Reads EOF; bridged commands that prompt get their `--yes` flag as a fixed argument |
 | `.context/` missing, uninitialized, or no `.git` | The gate's CLI error, as a tool error |
-| `ctx_dream_run` while a pass holds the lock | The detached process prints "locked" and exits; `ctx_dream_status` shows the lock and that output |
+| `ctx_dream_run` while a pass holds the lock | The detached process prints "locked" and exits; `ctx_dream_status` shows the lock and that output, added below the running pass's own |
+| A background command started while an earlier run of it is still going | Both append to the one log; neither cuts the other's output. The log is emptied by the next start that finds no run of that command this server started still going. It is emptied through its own descriptor, before the appending one is opened: a file opened for appending cannot be truncated on Windows |
+| `ctx_kb_read` with a grouped topic (`group/topic`) | The page, as for a top-level topic; `ctx_kb_topics` lists it under that path, using the CLI's own enumeration (`reindex.ListTopics`) |
+| `ctx_kb_read` with a path that is not in plain form (`..`, absolute, `a//b`, trailing slash, `.`) | Tool error "invalid topic name"; no file read |
+| Inline dream draft with an `id` that cannot name a file (`../x`, `/`, `.`) | Tool error "invalid id"; nothing staged |
+| `ctx_skill_install` of a name that is already installed | The new copy replaces the skill once it is complete; a failed copy leaves the skill as it was |
 | `ctx_memory_status` with drift | Normal result containing the drift line; not an error |
 | Control characters in output | Returned as the CLI printed them; the write packages already sanitize untrusted content |
 
@@ -271,6 +276,39 @@ the CLI had the same holes:
   directory that is a symbolic link is refused, links inside an
   install source are skipped, and a source that contains the skills
   directory (which copied the destination into itself) is refused.
+  The first form of these checks was incomplete (PR #250 review):
+  - The name check rooted the name and compared its last element,
+    which `/` passes; joined to the skills directory, `/` is the
+    skills directory, so `ctx skill remove /` deleted every skill. The
+    check is now `filepath.IsLocal`, a single element, and not `.`.
+    A name ending in a dot or a space is refused as well: Windows
+    drops both, so `...` could open the skills directory.
+    The inline dream draft's `id` used the same pattern and is checked
+    the same way.
+  - The "source contains the skills directory" test compared the
+    source as given with an absolute skills directory, so a relative
+    source (`.`), the usual input, was never refused: the copy ran
+    into itself until the path was too long, and the cleanup then
+    deleted the skill that was already installed. Both paths are now
+    made absolute and link-free, and each directory from one upwards
+    is compared with the other as a file (`os.SameFile`), so a
+    spelling in another case on a case-insensitive filesystem is the
+    same directory. `filepath.Rel` is not used: between absolute
+    paths it fails only across Windows volumes, where neither path
+    can contain the other and the install should go ahead.
+  - A source that is the installed skill, or lies inside it, is
+    refused: each file was truncated before it was read.
+  - An install copies into a staging directory beside the skill
+    (`.install-<random>`) and renames it into place, moving an
+    existing skill aside first and deleting it only afterwards. A
+    failed install therefore cannot damage an installed skill. The
+    consequence is that a reinstall replaces the skill instead of
+    writing over it: files the new source lacks are gone.
+    A staged copy without a `SKILL.md` (the source's manifest was a
+    symbolic link, which is read but never copied) is not moved into
+    place. `LoadAll` skips `.install-*` folders, so what a killed
+    install leaves behind does not break `ctx skill list`. Two
+    installs of one name at the same time are not coordinated.
 - **Commit references.** `ctx trace <commit>` passed the reference to
   `git rev-parse` and `git log` as a bare argument, so
   `--output=FILE` rewrote FILE. The trace package now refuses a
@@ -336,6 +374,12 @@ write that did not happen. `ctx_agent` and `ctx_load` record
   section for every listed tool that names every argument.
 - `internal/skill`, `internal/trace`, `internal/exec/daemon`,
   `internal/cli/gate`: the source-level fixes and helpers.
+  For skills: separator-only names, the project root as source in
+  every spelling (`.`, `./`, absolute, through a link), the installed
+  copy as source, and a failed reinstall leaving the skill intact.
+- `internal/mcp/server` (`spawn_test.go`): two overlapping runs of one
+  command share a log without loss or NUL bytes, and the log starts
+  afresh once neither is running.
 - `internal/compliance`: the coverage tests.
 - `make lint` and `make test` green.
 

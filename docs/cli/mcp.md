@@ -442,6 +442,11 @@ has anything to do. `ctx_dream_status` shows whether a pass is running
 and what the last one printed; once it has finished, `ctx_dream_review`
 lists its proposals.
 
+Starting a pass while one is running does not disturb it: the second
+process reports the lock and exits, and its output is added below the
+running pass's in the log `ctx_dream_status` shows. The log starts
+afresh with the next pass started after both have ended.
+
 ### `ctx_dream_status`
 
 Show the dream notebook status: published runs, the newest run,
@@ -560,7 +565,8 @@ List the handover files under .context/handovers/, newest first.
 
 ### `ctx_kb_topics`
 
-List the topic pages of the knowledge base under .context/kb/topics/.
+List the topic pages of the knowledge base under .context/kb/topics/,
+grouped topics as group/topic.
 
 **Arguments:** None. No CLI equivalent. **Read-only.**
 
@@ -569,14 +575,18 @@ List the topic pages of the knowledge base under .context/kb/topics/.
 Read one knowledge-base page: the named topic's page, or the kb index
 when no topic is given.
 
-| Argument | Type   | Required | Description                                                          |
-|----------|--------|----------|----------------------------------------------------------------------|
-| `topic`  | string | No       | Topic folder name, as listed by ctx_kb_topics. Omit for the kb index |
+| Argument | Type   | Required | Description                                                                                                |
+|----------|--------|----------|------------------------------------------------------------------------------------------------------------|
+| `topic`  | string | No       | Topic as listed by ctx_kb_topics: a folder name, or group/topic for a grouped topic. Omit for the kb index |
 
 No CLI equivalent. **Read-only.**
 
-`topic` is a single folder name. Anything else (a path separator, `..`,
-an absolute path) is rejected.
+`topic` is a path under the topics folder in the form `ctx_kb_topics`
+lists it: `cursor-hooks`, or `networking/dns-basics` for a topic in a
+group. Anything else (`..`, an absolute path, a doubled or trailing
+slash) is rejected. `ctx_kb_topics` lists the folders that hold a topic
+page; a group folder is not a topic unless it has a page of its own and
+no topic below it.
 
 ### `ctx_kb_search`
 
@@ -650,6 +660,10 @@ Over MCP the source directory must be inside the project. Install a
 skill from elsewhere with `ctx skill install` on the command line.
 Marked destructive because installing over a skill of the same name
 replaces its files.
+
+A skill already installed under the same name is replaced once the new
+copy is complete. The project root, or the installed skill itself, is
+refused as a source; see [Skill Names](skill.md#skill-names).
 
 ### `ctx_skill_remove`
 

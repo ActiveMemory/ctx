@@ -277,6 +277,21 @@ func DraftInvalid(name string) error {
 	)
 }
 
+// ArgInvalid returns an error indicating that a tool argument
+// was given a value it cannot take.
+//
+// Parameters:
+//   - name: the argument name
+//   - value: the rejected value
+//
+// Returns:
+//   - error: "invalid <name>: <value>"
+func ArgInvalid(name, value string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyMCPErrArgInvalid), name, value,
+	)
+}
+
 // ArgNegative returns an error indicating that an integer
 // argument is negative.
 //

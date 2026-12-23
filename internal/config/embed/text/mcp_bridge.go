@@ -450,6 +450,9 @@ const (
 	// DescKeyMCPErrDraftInvalid is the text key for
 	// err draft invalid messages.
 	DescKeyMCPErrDraftInvalid = "mcp.err-draft-invalid"
+	// DescKeyMCPErrArgInvalid is the text key for
+	// err arg invalid messages.
+	DescKeyMCPErrArgInvalid = "mcp.err-arg-invalid"
 	// DescKeyMCPDreamStatusLog is the text key for
 	// dream status log messages.
 	DescKeyMCPDreamStatusLog = "mcp.dream-status-log"

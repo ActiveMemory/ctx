@@ -170,7 +170,39 @@ func TestBridgeKnowledgeBase(t *testing.T) {
 		map[string]interface{}{"query": "no-such-text"})
 	wantContains(t, "search miss", text, "No matches")
 
-	for _, bad := range []string{"../../TASKS.md", "a/b", "..", "/etc"} {
+	// A grouped topic is listed and read by its path; the group
+	// folder holds no page of its own and is not listed.
+	grouped := filepath.Join(
+		contextDir, "kb", "topics", "networking", "dns-basics",
+	)
+	if err := os.MkdirAll(grouped, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(
+		filepath.Join(grouped, "index.md"), []byte("# DNS basics\n"), 0o644,
+	); err != nil {
+		t.Fatal(err)
+	}
+	text = ok(t, srv, "ctx_kb_topics", nil)
+	wantContains(t, "grouped topics", text,
+		"Topics (2):", "- cursor-hooks", "- networking/dns-basics")
+	if strings.Contains(text, "- networking\n") {
+		t.Errorf("a group folder is listed as a topic:\n%s", text)
+	}
+	text = ok(t, srv, "ctx_kb_read",
+		map[string]interface{}{"topic": "networking/dns-basics"})
+	wantContains(t, "grouped read", text, "# DNS basics")
+	text, groupErr := call(t, srv, "ctx_kb_read",
+		map[string]interface{}{"topic": "networking"})
+	if !groupErr || !strings.Contains(text, "topic not found: networking") {
+		t.Errorf("group folder read: got (%v) %s", groupErr, text)
+	}
+
+	for _, bad := range []string{
+		"../../TASKS.md", "..", "/etc", ".", "a/../../b",
+		"networking/../cursor-hooks", "networking//dns-basics",
+		"networking/dns-basics/", "/",
+	} {
 		got, isErr := call(t, srv, "ctx_kb_read",
 			map[string]interface{}{"topic": bad})
 		if !isErr || !strings.Contains(got, "invalid topic name") {
@@ -811,6 +843,18 @@ func TestBridgeDreamDraftIsStagedAndRemoved(t *testing.T) {
 		},
 		{
 			map[string]interface{}{"id": "../../x", "draft": "{}"},
+			"invalid id: ../../x",
+		},
+		{
+			map[string]interface{}{"id": "/", "draft": "{}"},
+			"invalid id: /",
+		},
+		{
+			map[string]interface{}{"id": ".", "draft": "{}"},
+			"invalid id: .",
+		},
+		{
+			map[string]interface{}{"draft": "{}"},
 			"id is required",
 		},
 		{

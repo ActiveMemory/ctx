@@ -11,23 +11,27 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	stdpath "path"
 	"path/filepath"
-	"sort"
 	"strings"
 
 	"github.com/ActiveMemory/ctx/internal/assets/read/desc"
 	kbPath "github.com/ActiveMemory/ctx/internal/cli/kb/core/path"
+	"github.com/ActiveMemory/ctx/internal/cli/kb/core/reindex"
 	"github.com/ActiveMemory/ctx/internal/config/embed/text"
 	cfgFile "github.com/ActiveMemory/ctx/internal/config/file"
 	"github.com/ActiveMemory/ctx/internal/config/mcp/cfg"
+	"github.com/ActiveMemory/ctx/internal/config/token"
 	"github.com/ActiveMemory/ctx/internal/entity"
 	errMcp "github.com/ActiveMemory/ctx/internal/err/mcp"
 	"github.com/ActiveMemory/ctx/internal/i18n"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
 )
 
-// KBTopics lists the topic pages of the knowledge base: the
-// folders under .context/kb/topics/.
+// KBTopics lists the topic pages of the knowledge base: every
+// folder under .context/kb/topics/ that holds a topic page, at
+// any depth, so a grouped topic is listed as "<group>/<topic>".
+// The names are the ones [KBRead] takes.
 //
 // Parameters:
 //   - d: runtime dependencies (unused, kept for signature uniformity)
@@ -41,8 +45,11 @@ func KBTopics(_ *entity.MCPDeps) (string, error) {
 	if dirErr != nil {
 		return "", dirErr
 	}
-	entries, readErr := os.ReadDir(topicsDir)
-	if errors.Is(readErr, os.ErrNotExist) {
+	names, listErr := reindex.ListTopics(topicsDir)
+	if listErr != nil {
+		return "", listErr
+	}
+	if len(names) == 0 {
 		present, presentErr := kbPresent()
 		if presentErr != nil {
 			return "", presentErr
@@ -52,19 +59,6 @@ func KBTopics(_ *entity.MCPDeps) (string, error) {
 		}
 		return desc.Text(text.DescKeyMCPKBTopicsEmpty), nil
 	}
-	if readErr != nil {
-		return "", readErr
-	}
-	var names []string
-	for _, e := range entries {
-		if e.IsDir() {
-			names = append(names, e.Name())
-		}
-	}
-	if len(names) == 0 {
-		return desc.Text(text.DescKeyMCPKBTopicsEmpty), nil
-	}
-	sort.Strings(names)
 
 	var sb strings.Builder
 	ctxIo.SafeFprintf(
@@ -77,13 +71,15 @@ func KBTopics(_ *entity.MCPDeps) (string, error) {
 // KBRead returns one page of the knowledge base: the index page
 // of the named topic, or the kb's own index when topic is empty.
 //
-// A topic is a single folder name. A name that is not a plain
-// local path element (a separator, "..", an absolute path) is
+// A topic is a slash-separated path under the topics folder, as
+// [KBTopics] lists it: "<topic>", or "<group>/<topic>" for a
+// grouped one. A name that is not such a path in its plain form
+// (".", "..", an absolute path, a doubled or trailing slash) is
 // rejected before any file is touched.
 //
 // Parameters:
 //   - d: runtime dependencies (unused, kept for signature uniformity)
-//   - topic: topic folder name; empty for the kb index
+//   - topic: topic path; empty for the kb index
 //
 // Returns:
 //   - string: the page content
@@ -97,10 +93,12 @@ func KBRead(_ *entity.MCPDeps, topic string) (string, error) {
 	if topic == "" {
 		path, pathErr = kbPath.KBIndexFile()
 	} else {
-		if filepath.Base(topic) != topic || !filepath.IsLocal(topic) {
+		local := filepath.FromSlash(topic)
+		if topic == token.Dot || stdpath.Clean(topic) != topic ||
+			!filepath.IsLocal(local) {
 			return "", errMcp.TopicInvalid(topic)
 		}
-		path, pathErr = kbPath.KBTopicIndexFile(topic)
+		path, pathErr = kbPath.KBTopicIndexFile(local)
 	}
 	if pathErr != nil {
 		return "", pathErr

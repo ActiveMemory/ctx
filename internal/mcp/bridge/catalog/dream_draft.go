@@ -16,6 +16,7 @@ import (
 	cfgFs "github.com/ActiveMemory/ctx/internal/config/fs"
 	"github.com/ActiveMemory/ctx/internal/config/mcp/cfg"
 	"github.com/ActiveMemory/ctx/internal/config/mcp/field"
+	"github.com/ActiveMemory/ctx/internal/config/token"
 	cfgWarn "github.com/ActiveMemory/ctx/internal/config/warn"
 	errMcp "github.com/ActiveMemory/ctx/internal/err/mcp"
 	ctxIo "github.com/ActiveMemory/ctx/internal/io"
@@ -29,8 +30,8 @@ import (
 // the file afterwards, so a preview leaves nothing behind.
 //
 // The proposal id is part of the file name, so an id that is not
-// a single plain path element is refused before anything is
-// written.
+// a single plain path element ("/" and "." included) is refused
+// before anything is written.
 //
 // Parameters:
 //   - value: the draft, a JSON document
@@ -39,8 +40,8 @@ import (
 // Returns:
 //   - string: path of the staged draft
 //   - func(): removes the staged draft
-//   - error: the draft is not valid JSON, the id cannot name a
-//     file, or the write failed
+//   - error: the draft is not valid JSON, the id is missing or
+//     cannot name a file, or the write failed
 func stageDraft(
 	value string, args map[string]interface{},
 ) (string, func(), error) {
@@ -48,9 +49,12 @@ func stageDraft(
 		return "", nil, errMcp.DraftInvalid(field.Draft)
 	}
 	id, _ := args[field.ID].(string)
-	rooted := filepath.Join(string(filepath.Separator), id)
-	if id == "" || filepath.Base(rooted) != id {
+	if id == "" {
 		return "", nil, errMcp.ArgRequired(field.ID)
+	}
+	if id == token.Dot || !filepath.IsLocal(id) ||
+		filepath.Base(id) != id {
+		return "", nil, errMcp.ArgInvalid(field.ID, id)
 	}
 	stateDir, dirErr := state.Dir()
 	if dirErr != nil {
