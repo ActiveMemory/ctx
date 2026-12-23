@@ -10,6 +10,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	cfgSkill "github.com/ActiveMemory/ctx/internal/config/skill"
 	errSkill "github.com/ActiveMemory/ctx/internal/err/skill"
@@ -40,6 +41,10 @@ func LoadAll(skillsDir string) ([]*Skill, error) {
 		if !entry.IsDir() {
 			continue
 		}
+		// What an interrupted install left behind is not a skill.
+		if strings.HasPrefix(entry.Name(), cfgSkill.StagePrefix) {
+			continue
+		}
 		sk, loadErr := Load(skillsDir, entry.Name())
 		if loadErr != nil {
 			return nil, loadErr
@@ -60,7 +65,13 @@ func LoadAll(skillsDir string) ([]*Skill, error) {
 //   - *Skill: the parsed skill metadata.
 //   - error: non-nil if the manifest cannot be read or parsed.
 func Load(skillsDir, name string) (*Skill, error) {
+	if nameErr := checkName(name); nameErr != nil {
+		return nil, nameErr
+	}
 	dir := filepath.Join(skillsDir, name)
+	if linkErr := checkRealDir(dir, name); linkErr != nil {
+		return nil, linkErr
+	}
 	manifestPath := filepath.Join(dir, cfgSkill.SkillManifest)
 
 	data, readErr := ctxIo.SafeReadUserFile(manifestPath)

@@ -423,3 +423,12 @@ ctx learning <subcommand>
 
 Use `ctx learning add` to append entries; see [`ctx index`](#ctx-index) to
 project a table of contents on demand.
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_add`](mcp.md#ctx_add), [`ctx_complete`](mcp.md#ctx_complete),
+[`ctx_compact`](mcp.md#ctx_compact), [`ctx_drift`](mcp.md#ctx_drift),
+[`ctx_sync`](mcp.md#ctx_sync), [`ctx_index`](mcp.md#ctx_index),
+[`ctx_task_archive`](mcp.md#ctx_task_archive),
+[`ctx_task_snapshot`](mcp.md#ctx_task_snapshot).

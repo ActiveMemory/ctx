@@ -394,3 +394,298 @@ mcp.tool-prop-search-query:
   short: Text to search for across context files
 mcp.tool-prop-summary:
   short: Optional session summary passed to session-end hooks
+
+mcp.tool-agent-desc:
+  short: "Print the AI-ready context packet: constitution rules, current tasks, conventions, and the decisions and learnings scored most relevant, fitted to a token budget. Use it to load project memory sized to your context window."
+mcp.tool-dream-run-desc:
+  short: "Start a dream pass in the background: a gated memory-consolidation run that reads ideas/ (and, when source says so, local session transcripts) and writes proposals into the gitignored dreams/ notebook. It never changes canonical memory. Returns at once, before the pass has decided whether it has anything to do; ctx_dream_status shows what the pass printed, then ctx_dream_review lists its proposals."
+mcp.tool-dream-status-desc:
+  short: "Show the dream notebook status: published runs, the newest run, proposals awaiting review, whether a pass holds the lock right now, whether the last pass failed, and the output of the last pass started with ctx_dream_run."
+mcp.tool-dream-review-desc:
+  short: "List the dream proposals awaiting review, each with its id, targets, recommended action, evidence, and rationale."
+mcp.tool-dream-preview-desc:
+  short: "Print the entry a dream draft would add if the proposal were accepted. Give the draft as json_file or inline as draft. Records nothing and changes no context file."
+mcp.tool-dream-accept-desc:
+  short: "Accept a dream proposal's recommended action. Mechanical actions apply at once; a promote action needs the finished draft (json_file, or draft inline), and a promote, promote-skill, or merge action needs the finished artifact (file)."
+mcp.tool-dream-reject-desc:
+  short: "Reject a dream proposal. The rejection is recorded so the proposal is not surfaced again."
+mcp.tool-dream-amend-desc:
+  short: "Accept a dream proposal with a different action than the one it recommends."
+mcp.tool-handover-write-desc:
+  short: "Write the session handover: the note the next agent reads first. Give what happened (summary) and what to do first (next); facts, verified, and dead_ends make it an execution brief."
+mcp.tool-handover-latest-desc:
+  short: "Return the newest handover in full, with its frontmatter (branch, commit, time). Read it at session start to resume the previous agent's work."
+mcp.tool-handover-list-desc:
+  short: "List the handover files under .context/handovers/, newest first."
+mcp.tool-kb-topics-desc:
+  short: "List the topic pages of the knowledge base under .context/kb/topics/, grouped topics as group/topic."
+mcp.tool-kb-read-desc:
+  short: "Read one knowledge-base page: the named topic's page, or the kb index when no topic is given."
+mcp.tool-kb-search-desc:
+  short: "Search the knowledge base for a literal, case-insensitive query. Returns matching lines with their kb-relative path and line number."
+mcp.tool-kb-note-desc:
+  short: "Park a finding for the knowledge base: appends a timestamped note to the kb findings file for a later ingest pass."
+mcp.tool-kb-reindex-desc:
+  short: "Rebuild the managed topic index in the knowledge-base index page from the topic folders on disk."
+mcp.tool-skill-list-desc:
+  short: "List the skills installed under .context/skills/, with their descriptions."
+mcp.tool-skill-get-desc:
+  short: "Return the full body of one installed skill."
+mcp.tool-skill-install-desc:
+  short: "Install a skill from a local directory that contains a SKILL.md into .context/skills/."
+mcp.tool-skill-remove-desc:
+  short: "Remove an installed skill from .context/skills/. The skill directory is deleted."
+mcp.tool-memory-status-desc:
+  short: "Show the memory bridge status: the agent's native MEMORY.md, its mirror under .context/memory/, the last sync, line counts, and whether the source has drifted."
+mcp.tool-memory-diff-desc:
+  short: "Show the diff between the agent's native MEMORY.md and its mirror in .context/memory/."
+mcp.tool-memory-sync-desc:
+  short: "Copy the agent's native MEMORY.md into the .context/memory/ mirror, archiving the previous mirror."
+mcp.tool-memory-import-desc:
+  short: "Classify the entries of the agent's native MEMORY.md and import them into the matching context files (decisions, learnings, conventions, tasks)."
+mcp.tool-connection-status-desc:
+  short: "Show the ctx Hub connection: the hub address, subscribed entry types, and sync state."
+mcp.tool-connection-publish-desc:
+  short: "Publish one entry (a decision, learning, convention, or task) to the connected ctx Hub so other projects can receive it."
+mcp.tool-connection-sync-desc:
+  short: "Pull the entries of the subscribed types from the connected ctx Hub into .context/hub/."
+mcp.tool-connection-subscribe-desc:
+  short: "Choose which entry types this project receives from the connected ctx Hub."
+mcp.tool-journal-get-desc:
+  short: "Read one past session by slug or ID. Returns a bounded slice with a footer naming the next slice; use turns to page and full for complete message content."
+mcp.tool-journal-search-desc:
+  short: "Find literal, case-insensitive text in one past session's messages and tool outputs. Lists the matching turns, each with a turn window to pass to ctx_journal_get."
+mcp.tool-journal-import-desc:
+  short: "Import AI session transcripts into .context/journal/ as Markdown. Give either session, to import one, or all. all imports every new session in the background and returns at once; with dry_run it prints the plan and returns it."
+mcp.tool-journal-lock-desc:
+  short: "Lock journal entries so a later import or regeneration does not overwrite them."
+mcp.tool-journal-unlock-desc:
+  short: "Unlock journal entries so import and regeneration may overwrite them again."
+mcp.tool-trace-desc:
+  short: "Show the context behind git commits: the decisions, tasks, learnings, and sessions linked to a commit, or to the last N commits."
+mcp.tool-trace-file-desc:
+  short: "Show the context trail of a file: the commits that touched it (optionally a line range) and the context linked to each."
+mcp.tool-change-desc:
+  short: "Show what changed since the last session: context files modified and code committed since a time reference."
+mcp.tool-usage-desc:
+  short: "Show per-turn token usage of recent sessions."
+mcp.tool-doctor-desc:
+  short: "Run the structural health check of the ctx setup: context files, hooks, configuration, and integration wiring."
+mcp.tool-remind-add-desc:
+  short: "Add a session-scoped reminder, optionally hidden until a date."
+mcp.tool-remind-dismiss-desc:
+  short: "Dismiss one reminder by ID, or all reminders."
+mcp.tool-task-archive-desc:
+  short: "Move completed tasks from TASKS.md to .context/archive/, keeping their phase headers."
+mcp.tool-task-snapshot-desc:
+  short: "Save a point-in-time copy of TASKS.md to .context/archive/."
+mcp.tool-steering-list-desc:
+  short: "List the steering files with their inclusion mode and tool scope."
+mcp.tool-steering-preview-desc:
+  short: "Show which steering files a prompt would include."
+mcp.tool-prop-agent-budget:
+  short: "Token budget for the packet (default: token_budget from .ctxrc, else 8000)"
+mcp.tool-prop-agent-format:
+  short: "Output format: md (default) or json"
+mcp.tool-prop-include-hub:
+  short: "Include ctx Hub entries in the packet"
+mcp.tool-prop-include-handover:
+  short: "Include the newest handover (default: agent_include_handover from .ctxrc)"
+mcp.tool-prop-agent-skill:
+  short: "Name of an installed skill whose body is added to the packet"
+mcp.tool-prop-dream-source:
+  short: "Source scope: ideas (default), sessions, or all. sessions and all opt in to reading local AI session transcripts"
+mcp.tool-prop-dream-lookback:
+  short: "Maximum historical episode digests given to the pass for clustering (positive integer)"
+mcp.tool-prop-dream-max:
+  short: "Maximum new or changed sources processed in the pass (positive integer)"
+mcp.tool-prop-dream-budget:
+  short: "Step/token budget for the pass (positive integer)"
+mcp.tool-prop-dream-force:
+  short: "Bypass the dream.enabled and cadence gate for a manual pass"
+mcp.tool-prop-dream-id:
+  short: "Proposal id, as listed by ctx_dream_review"
+mcp.tool-prop-dream-note:
+  short: "Optional human note recorded with the disposition"
+mcp.tool-prop-dream-json-file:
+  short: "Path, inside the project, of a draft in the 'ctx <noun> add --json-file' shape that completes a promote-learning, promote-decision, promote-convention, or promote-task action. Use draft instead when you cannot write files"
+mcp.tool-prop-dream-file:
+  short: "Path, inside the project, of a finished artifact that completes a promote (a spec under specs/), promote-skill (a SKILL.md), or merge action"
+mcp.tool-prop-dream-action:
+  short: "Action to apply instead of the recommended one: archive, merge, promote, promote-learning, promote-convention, promote-decision, promote-skill, promote-task, mark-blog, or keep"
+mcp.tool-prop-dream-dry-run:
+  short: "Print the entry the draft would add; write and record nothing"
+mcp.tool-prop-handover-title:
+  short: "Handover title; becomes the file slug"
+mcp.tool-prop-handover-summary:
+  short: "What happened this session, in the past tense"
+mcp.tool-prop-handover-next:
+  short: "What the next agent should do first"
+mcp.tool-prop-handover-facts:
+  short: "Established facts, separated from assumptions (recommended)"
+mcp.tool-prop-handover-verified:
+  short: "File changes applied and the verification checks run (recommended)"
+mcp.tool-prop-handover-dead-ends:
+  short: "Failed approaches and obstacles not to repeat (recommended)"
+mcp.tool-prop-handover-highlights:
+  short: "Notable artifacts produced this session"
+mcp.tool-prop-handover-questions:
+  short: "Things that remain undecided"
+mcp.tool-prop-handover-no-fold:
+  short: "Skip closeout consumption: a mid-session checkpoint, not a session end"
+mcp.tool-prop-kb-topic:
+  short: "Topic as listed by ctx_kb_topics: a folder name, or group/topic for a grouped topic. Omit for the kb index"
+mcp.tool-prop-kb-query:
+  short: "Text to find in the knowledge base"
+mcp.tool-prop-kb-note-text:
+  short: "The finding to park"
+mcp.tool-prop-skill-name:
+  short: "Skill name, as listed by ctx_skill_list"
+mcp.tool-prop-skill-source:
+  short: "Path of a directory inside the project that contains a SKILL.md"
+mcp.tool-prop-dry-run:
+  short: "Show what would happen without writing"
+mcp.tool-prop-connection-type:
+  short: "Entry type: decision, learning, convention, or task"
+mcp.tool-prop-connection-content:
+  short: "The entry text to publish"
+mcp.tool-prop-connection-types:
+  short: "Entry types to receive, comma-separated (e.g. decision,learning)"
+mcp.tool-prop-journal-session:
+  short: "Session slug or ID, as listed by ctx_journal_source"
+mcp.tool-prop-journal-turns:
+  short: "1-based inclusive turn range START:END, or a single turn"
+mcp.tool-prop-journal-max-chars:
+  short: "Maximum characters to return (default 6000; 0 for unlimited)"
+mcp.tool-prop-journal-full:
+  short: "Return complete message content instead of the bounded view"
+mcp.tool-prop-journal-query:
+  short: "Text to find in the session's messages and tool outputs (literal, not a regex)"
+mcp.tool-prop-journal-import-session:
+  short: "Session slug or ID to import. Omit when all is true"
+mcp.tool-prop-journal-import-all:
+  short: "Import every new session and complete any whose transcript has grown. Runs in the background unless dry_run is true"
+mcp.tool-prop-journal-regenerate:
+  short: "Re-import entries that already exist (enriched frontmatter is preserved)"
+mcp.tool-prop-journal-pattern:
+  short: "Entry to select: a slug, a date, or a session ID prefix. Omit when all is true"
+mcp.tool-prop-journal-all:
+  short: "Select every journal entry"
+mcp.tool-prop-trace-commit:
+  short: "Commit to show (hash or ref). Omit to use last"
+mcp.tool-prop-trace-last:
+  short: "Show the context of the last N commits"
+mcp.tool-prop-trace-path:
+  short: "File path inside the project, optionally with a line range (path:START-END)"
+mcp.tool-prop-trace-file-last:
+  short: "Maximum commits to show (default 20)"
+mcp.tool-prop-json:
+  short: "Return machine-readable JSON instead of text"
+mcp.tool-prop-change-since:
+  short: "Time reference: a duration (24h) or a date (2026-03-01). Default: the last session"
+mcp.tool-prop-usage-session:
+  short: "Session ID prefix to filter by"
+mcp.tool-prop-usage-last:
+  short: "Show the last N entries (default 20)"
+mcp.tool-prop-remind-text:
+  short: "The reminder text"
+mcp.tool-prop-remind-after:
+  short: "Do not surface the reminder until this date (YYYY-MM-DD)"
+mcp.tool-prop-remind-id:
+  short: "ID of the reminder to dismiss, as listed by ctx_remind"
+mcp.tool-prop-remind-all:
+  short: "Dismiss every reminder"
+mcp.tool-prop-snapshot-name:
+  short: "Optional snapshot name used in the archive file name"
+mcp.tool-prop-steering-prompt:
+  short: "Prompt text to match against steering inclusion rules"
+mcp.bridge-detached:
+  short: "Started `ctx %s` in the background (pid %d). It keeps running after this call returns."
+mcp.err-arg-required:
+  short: "%s is required"
+mcp.err-arg-type:
+  short: "%s must be of type %s"
+mcp.err-command-failed:
+  short: "%s\nError: %w"
+mcp.err-detach:
+  short: "start ctx %s: %w"
+mcp.err-topic-invalid:
+  short: "invalid topic name: %s"
+mcp.err-topic-not-found:
+  short: "topic not found: %s"
+mcp.dream-status-none:
+  short: "No dream runs yet. Start a pass with ctx_dream_run."
+mcp.dream-status-no-run:
+  short: "none"
+mcp.dream-status-format:
+  short: "Published runs: %d\nLatest run: %s\nPending proposals: %d\nPass running: %t\nLast pass failed: %t\n"
+mcp.handover-none:
+  short: "No handovers found."
+mcp.handover-latest-format:
+  short: "Handover: %s\n\n%s"
+mcp.handover-list-header:
+  short: "Handovers (%d, newest first):\n"
+mcp.kb-none:
+  short: "No knowledge base found: .context/kb/ does not exist."
+mcp.kb-topics-empty:
+  short: "The knowledge base has no topic pages yet."
+mcp.kb-topics-header:
+  short: "Topics (%d):\n"
+mcp.list-item:
+  short: "- %s\n"
+mcp.list-omitted:
+  short: "... and %d more\n"
+mcp.search-capped:
+  short: "... stopped at %d matches; narrow the query\n"
+mcp.tool-load-desc:
+  short: "Output the assembled context: every context file in read order, fitted to a token budget. Use ctx_agent for the scored, compact packet; use this for the full text."
+mcp.tool-sync-desc:
+  short: "Report where the context files are out of step with the codebase: new directories, dependencies, and configuration that the context does not mention yet, each with a suggestion. Read-only."
+mcp.tool-index-desc:
+  short: "Project the Markdown headings of a knowledge file as a table of contents. Read it before opening a long file to find the entry you need."
+mcp.tool-disclosure-inspect-desc:
+  short: "Report a knowledge file's staged entries and current themes under progressive disclosure. Read-only."
+mcp.tool-sysinfo-desc:
+  short: "Show system resource usage: memory, swap, disk, and load."
+mcp.tool-prop-load-budget:
+  short: "Token budget for assembly (default: token_budget from .ctxrc, else 8000)"
+mcp.tool-prop-load-raw:
+  short: "Return raw file contents without assembly"
+mcp.tool-prop-index-file:
+  short: "Path, inside the project, of the Markdown file, e.g. .context/DECISIONS.md"
+mcp.tool-prop-index-depth:
+  short: "Deepest heading level to include: 2 (default) shows ## only, 3 adds ###"
+mcp.tool-prop-disclosure-file:
+  short: "Path of the knowledge file: .context/LEARNINGS.md, DECISIONS.md, or CONVENTIONS.md"
+mcp.tool-kb-topic-new-desc:
+  short: "Scaffold a new knowledge-base topic page from the template under .context/kb/topics/."
+mcp.tool-prop-kb-topic-name:
+  short: "Topic name; it is slugged into the folder name"
+mcp.err-arg-enum:
+  short: "%s must be one of: %s"
+mcp.err-arg-outside-project:
+  short: "%s must be a path inside the project"
+mcp.err-arg-one-of:
+  short: "one of these is required: %s"
+mcp.err-arg-conflict:
+  short: "give only one of: %s"
+mcp.err-command-panic:
+  short: "ctx %s failed unexpectedly: %v"
+mcp.tool-trace-tag-desc:
+  short: "Attach a context note to a commit, for a commit made without the trace hook. Appends one entry under .context/trace/; git history is not touched."
+mcp.tool-prop-trace-tag-commit:
+  short: "Commit to tag (hash or ref, e.g. HEAD)"
+mcp.tool-prop-trace-tag-note:
+  short: "The context note to attach"
+mcp.tool-prop-dream-draft:
+  short: "The draft itself, as JSON in the 'ctx <noun> add --json-file' shape, for a client that cannot write files. Staged under dreams/drafts/ and used like json_file"
+mcp.err-draft-invalid:
+  short: "%s must be valid JSON"
+mcp.err-arg-invalid:
+  short: "invalid %s: %s"
+mcp.dream-status-log:
+  short: "\nLast pass started with ctx_dream_run (output as of %s):\n%s\n"
+mcp.err-arg-negative:
+  short: "%s must not be negative"
+mcp.tool-prop-usage-json:
+  short: "Return the raw entries as JSON Lines: one JSON object per line"

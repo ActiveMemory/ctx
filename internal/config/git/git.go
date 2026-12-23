@@ -111,6 +111,10 @@ const (
 	FormatTrailerValue = "--format=%%(trailers:key=%s,valueonly)"
 	// FlagPathSep is the separator between flags and paths.
 	FlagPathSep = "--"
+	// OptionPrefix starts every git option. A caller-supplied
+	// revision that begins with it (for example "--output=FILE")
+	// is refused before git runs, so it can never be read as one.
+	OptionPrefix = "-"
 	// FlagLastN is the format string for limiting git log
 	// output to the last N commits (e.g. "-5").
 	FlagLastN = "-%d"

@@ -8,6 +8,7 @@ package daemon
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -102,5 +103,56 @@ func TestStartInDir_MissingDir(t *testing.T) {
 	}
 	if pid != 0 {
 		t.Errorf("StartInDir(missing dir) pid = %d; want 0", pid)
+	}
+}
+
+// StartLogged sends the child's output to the log and its wait
+// function reaps the child without reporting a non-zero exit.
+func TestStartLogged(t *testing.T) {
+	sh, lookErr := exec.LookPath("sh")
+	if lookErr != nil {
+		t.Skipf("no sh on PATH: %v", lookErr)
+	}
+	logPath := filepath.Join(t.TempDir(), "child.log")
+	logFile, createErr := os.Create(logPath)
+	if createErr != nil {
+		t.Fatal(createErr)
+	}
+	pid, wait, startErr := StartLogged(
+		sh, []string{"-c", "echo out; echo err 1>&2; exit 3"}, logFile,
+	)
+	if closeErr := logFile.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if startErr != nil {
+		t.Fatalf("StartLogged: %v", startErr)
+	}
+	if pid <= 0 {
+		t.Errorf("pid = %d", pid)
+	}
+	if waitErr := wait(); waitErr != nil {
+		t.Errorf("wait reported the child's exit status: %v", waitErr)
+	}
+	data, readErr := os.ReadFile(logPath)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	for _, want := range []string{"out", "err"} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("log missing %q: %q", want, data)
+		}
+	}
+}
+
+func TestStartLogged_InvalidBinary(t *testing.T) {
+	logFile, createErr := os.Create(filepath.Join(t.TempDir(), "l"))
+	if createErr != nil {
+		t.Fatal(createErr)
+	}
+	defer func() { _ = logFile.Close() }()
+	if _, _, err := StartLogged(
+		filepath.Join(t.TempDir(), "nope"), nil, logFile,
+	); err == nil {
+		t.Error("StartLogged started a missing binary")
 	}
 }

@@ -20,6 +20,9 @@ const (
 	// DescKeyErrTraceNoteRequired is the text key for err trace note required
 	// messages.
 	DescKeyErrTraceNoteRequired = "err.trace.note-required"
+	// DescKeyErrTraceInvalidRef is the text key for err trace invalid ref
+	// messages.
+	DescKeyErrTraceInvalidRef = "err.trace.invalid-ref"
 	// DescKeyErrTraceResolveCommit is the text key for err trace resolve commit
 	// messages.
 	DescKeyErrTraceResolveCommit = "err.trace.resolve-commit"

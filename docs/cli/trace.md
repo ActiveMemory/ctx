@@ -186,3 +186,19 @@ Context trace data is stored in the `.context/` directory:
 | `state/pending-context.jsonl`   | Accumulates refs during work     | Truncated after each commit  |
 | `trace/history.jsonl`           | Permanent commit-to-context map  | Append-only, never truncated |
 | `trace/overrides.jsonl`         | Manual tags for existing commits | Append-only                  |
+
+## Commit References
+
+`ctx trace <commit>` and `ctx trace tag <commit>` accept any revision
+git can resolve (`HEAD`, `HEAD~2`, a short hash). A reference that
+does not resolve is an error, and one that starts with a dash is
+refused without being passed to git.
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_trace`](mcp.md#ctx_trace),
+[`ctx_trace_file`](mcp.md#ctx_trace_file),
+[`ctx_trace_tag`](mcp.md#ctx_trace_tag).
+
+`ctx trace hook` changes the repository's git hooks and is not exposed.

@@ -2694,6 +2694,60 @@ tools to the agent:</p>
 </tr>
 </tbody>
 </table>
+<p>Those are the core tools. The server exposes about fifty more, each
+named after the <code>ctx</code> command it runs and behaving exactly like it:</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Context packets</td>
+<td><code>ctx_agent</code>, <code>ctx_load</code>, <code>ctx_index</code></td>
+</tr>
+<tr>
+<td>Dream</td>
+<td><code>ctx_dream_run</code>, <code>ctx_dream_status</code>, <code>ctx_dream_review</code>, <code>ctx_dream_accept</code></td>
+</tr>
+<tr>
+<td>Handover</td>
+<td><code>ctx_handover_write</code>, <code>ctx_handover_latest</code>, <code>ctx_handover_list</code></td>
+</tr>
+<tr>
+<td>Knowledge base</td>
+<td><code>ctx_kb_topics</code>, <code>ctx_kb_read</code>, <code>ctx_kb_search</code>, <code>ctx_kb_note</code></td>
+</tr>
+<tr>
+<td>Skills</td>
+<td><code>ctx_skill_list</code>, <code>ctx_skill_get</code>, <code>ctx_skill_install</code></td>
+</tr>
+<tr>
+<td>Memory bridge</td>
+<td><code>ctx_memory_status</code>, <code>ctx_memory_diff</code>, <code>ctx_memory_sync</code>, <code>ctx_memory_import</code></td>
+</tr>
+<tr>
+<td>Hub connection</td>
+<td><code>ctx_connection_status</code>, <code>ctx_connection_sync</code>, <code>ctx_connection_publish</code></td>
+</tr>
+<tr>
+<td>Journal</td>
+<td><code>ctx_journal_get</code>, <code>ctx_journal_search</code>, <code>ctx_journal_import</code></td>
+</tr>
+<tr>
+<td>Provenance</td>
+<td><code>ctx_trace</code>, <code>ctx_trace_file</code>, <code>ctx_change</code></td>
+</tr>
+<tr>
+<td>Diagnostics</td>
+<td><code>ctx_usage</code>, <code>ctx_doctor</code>, <code>ctx_sysinfo</code></td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="../../cli/mcp/#tools">MCP server reference</a> lists every tool with
+its arguments, and says which are read-only.</p>
 <p>You don't invoke these yourself. The agent uses them as needed.</p>
 <h2 id="session-history">Session History<a class="headerlink" href="#session-history" title="Permanent link">&para;</a></h2>
 <p>Codex writes a rollout transcript per session under

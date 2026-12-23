@@ -12,12 +12,20 @@ import (
 	"github.com/ActiveMemory/ctx/internal/config/cli"
 	"github.com/ActiveMemory/ctx/internal/config/mcp/field"
 	cfgMcpTool "github.com/ActiveMemory/ctx/internal/config/mcp/tool"
+	"github.com/ActiveMemory/ctx/internal/mcp/bridge/catalog"
 	"github.com/ActiveMemory/ctx/internal/mcp/proto"
 )
 
 func TestDefsCount(t *testing.T) {
-	if len(Defs()) != 15 {
-		t.Errorf("tool count = %d, want 15", len(Defs()))
+	if len(Core()) != 15 {
+		t.Errorf("hand-written tool count = %d, want 15", len(Core()))
+	}
+	if len(Native()) != 7 {
+		t.Errorf("native tool count = %d, want 7", len(Native()))
+	}
+	want := len(Core()) + len(catalog.Tools()) + len(Native())
+	if len(Defs()) != want {
+		t.Errorf("tool count = %d, want %d", len(Defs()), want)
 	}
 }
 

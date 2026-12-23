@@ -7,7 +7,6 @@
 package handler
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"os"
@@ -114,18 +113,7 @@ func Search(d *entity.MCPDeps, query string) (string, error) {
 			continue
 		}
 
-		scanner := bufio.NewScanner(strings.NewReader(string(data)))
-		lineNum := 0
-		for scanner.Scan() {
-			lineNum++
-			line := scanner.Text()
-			if strings.Contains(i18n.Fold(line), queryLower) {
-				ctxIo.SafeFprintf(&sb,
-					desc.Text(text.DescKeyMCPSearchHitLine),
-					e.Name(), lineNum, line)
-				matches++
-			}
-		}
+		matches += scanMatches(&sb, e.Name(), data, queryLower, -1)
 	}
 
 	if matches == 0 {

@@ -51,6 +51,9 @@
 //     identifiers.
 //   - [notify]:     notification method strings sent
 //     to clients on resource changes.
+//   - [parity]:     the ledger of which MCP tools
+//     cover each CLI command and why the rest are
+//     excluded; checked by a compliance test.
 //   - [prompt]:     prompt registration names that
 //     mirror ctx CLI skills.
 //   - [resource]:   resource name constants used as

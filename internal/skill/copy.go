@@ -36,6 +36,13 @@ func copyDir(src, dst string) error {
 		srcPath := filepath.Join(src, entry.Name())
 		dstPath := filepath.Join(dst, entry.Name())
 
+		// A link in the source can point anywhere on the machine;
+		// its target is not part of the skill.
+		if entry.Type()&os.ModeSymlink != 0 {
+			logWarn.Warn(cfgWarn.SkillSkipSymlink, srcPath)
+			continue
+		}
+
 		if entry.IsDir() {
 			if mkdirErr := ctxIo.SafeMkdirAll(
 				dstPath, fs.PermRestrictedDir,

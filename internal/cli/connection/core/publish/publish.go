@@ -7,10 +7,9 @@
 package publish
 
 import (
-	"context"
-
 	"github.com/spf13/cobra"
 
+	"github.com/ActiveMemory/ctx/internal/cli/connection/core/callctx"
 	connectCfg "github.com/ActiveMemory/ctx/internal/cli/connection/core/config"
 	cfgWarn "github.com/ActiveMemory/ctx/internal/config/warn"
 	"github.com/ActiveMemory/ctx/internal/hub"
@@ -50,7 +49,7 @@ func Run(
 	}()
 
 	_, pubErr := client.Publish(
-		context.Background(), entries,
+		callctx.From(cmd), entries,
 	)
 	if pubErr != nil {
 		return pubErr

@@ -153,3 +153,15 @@ ctx agent --include-hub
 
 Shared entries are included as Tier 8 in the budget-aware
 assembly, scored by recency and type relevance.
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_connection_status`](mcp.md#ctx_connection_status),
+[`ctx_connection_publish`](mcp.md#ctx_connection_publish),
+[`ctx_connection_sync`](mcp.md#ctx_connection_sync),
+[`ctx_connection_subscribe`](mcp.md#ctx_connection_subscribe).
+
+Calls to the hub are bounded at 30 seconds. `ctx connection register`
+takes the admin token and `ctx connection listen` never returns; neither
+is exposed.

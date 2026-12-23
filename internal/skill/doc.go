@@ -41,9 +41,10 @@
 // # Public Surface
 //
 //   - **[Install]**: copies a source skill directory into
-//     the target `skillsDir/<name>/`. Refuses to overwrite
-//     an existing skill (the user must `Remove` first); use
-//     `--force` at the CLI for replacement.
+//     the target `skillsDir/<name>/`. The copy is staged
+//     beside the skill and moved into place when complete,
+//     so it replaces an installed skill of the same name
+//     and a failed install leaves that skill untouched.
 //   - **[Load]**: reads one skill by name, returns its
 //     full [Skill] with manifest + body + path.
 //   - **[LoadAll]**: walks the skills directory, returns

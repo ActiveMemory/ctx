@@ -107,6 +107,70 @@ func MissingName(manifest string) error {
 	)
 }
 
+// InvalidName returns an error when a skill name is not a single
+// folder name. A name with a path separator, "." or ".." would
+// resolve outside the skills directory.
+//
+// Parameters:
+//   - name: the rejected skill name
+//
+// Returns:
+//   - error: "invalid skill name <name>: a skill name is a single
+//     folder name"
+func InvalidName(name string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSkillInvalidName), name,
+	)
+}
+
+// IsSymlink returns an error when a skill's directory is a
+// symbolic link. Following it would let load, install, or remove
+// act on a directory outside the skills directory.
+//
+// Parameters:
+//   - name: the skill name
+//
+// Returns:
+//   - error: "skill <name> is a symbolic link; ..."
+func IsSymlink(name string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSkillIsSymlink), name,
+	)
+}
+
+// SourceContainsDest returns an error when the directory a skill
+// is installed from contains the skills directory it would be
+// copied into, which would copy the destination into itself.
+//
+// Parameters:
+//   - source: the source directory
+//
+// Returns:
+//   - error: "skill source <source> contains the skills
+//     directory; ..."
+func SourceContainsDest(source string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSkillSourceContainsDest), source,
+	)
+}
+
+// SourceInsideDest returns an error when the directory a skill is
+// installed from is the installed skill itself or lies inside it:
+// the install would read the files it is replacing.
+//
+// Parameters:
+//   - source: the source directory
+//   - name: the skill name
+//
+// Returns:
+//   - error: "skill source <source> is the installed copy of
+//     <name>; ..."
+func SourceInsideDest(source, name string) error {
+	return fmt.Errorf(
+		desc.Text(text.DescKeyErrSkillSourceInsideDest), source, name,
+	)
+}
+
 // NotFound returns an error when a skill cannot be found by name.
 //
 // Parameters:

@@ -37,6 +37,13 @@
 //   - [Prompt], [Summary]: optional fields for
 //     steering file matching and session-end hooks.
 //
+// The second constant block holds the argument names
+// of the tools that run a CLI command. Each mirrors a
+// CLI flag or positional argument in snake_case
+// ([DryRun] for --dry-run, [JSONFile] for
+// --json-file), so the tool's arguments read like the
+// command's options.
+//
 // # Why These Are Centralized
 //
 // Tool input schemas are declared in one place and

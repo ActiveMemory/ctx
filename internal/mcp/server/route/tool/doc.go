@@ -24,6 +24,23 @@
 //     [handler.CheckGovernance] to append any
 //     overdue-work nudges.
 //
+// # Three Kinds of Tool
+//
+// [DispatchCall] resolves a name in three steps:
+//
+//  1. The switch, for the hand-written tools.
+//  2. The command bridge, for tools declared in
+//     [internal/mcp/bridge/catalog]: the tool's
+//     CLI command runs in-process and its output
+//     is the result. A tool that writes or loads
+//     context records that on the session, so the
+//     governance nudges count it.
+//  3. The native read-only tools that have no
+//     CLI command.
+//
+// A name none of the three knows is a JSON-RPC
+// "not found" error.
+//
 // # Argument Extraction
 //
 // MCP tool arguments arrive as `map[string]any`

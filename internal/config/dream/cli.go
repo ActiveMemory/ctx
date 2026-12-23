@@ -61,6 +61,10 @@ const (
 	DefaultRetentionDays = 30
 )
 
+// ArgDream is the dream subcommand token when re-execing ctx to
+// run a pass as a detached process.
+const ArgDream = "dream"
+
 // Notebook artifacts and layout names within the gitignored
 // dreams/ directory.
 const (

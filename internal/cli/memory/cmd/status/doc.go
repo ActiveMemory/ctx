@@ -22,9 +22,12 @@
 // # Behavior
 //
 // [Cmd] builds a simple cobra.Command with no flags.
-// [Run] resolves the project root, discovers the source
-// MEMORY.md, loads the sync state, and prints each
-// status section:
+// [Run] calls the core status report and exits with code
+// 2 on drift. The report resolves the project root,
+// discovers the source MEMORY.md, loads the sync state,
+// prints each status section, and returns whether the
+// source has drifted, so the MCP server can call it
+// without the process exit:
 //
 //  1. Bridge header with source and mirror paths.
 //  2. Last sync timestamp with relative duration.

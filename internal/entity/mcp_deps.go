@@ -19,8 +19,12 @@ package entity
 //   - TokenBudget: Maximum token budget for context assembly
 //   - Session: Per-run advisory state (governance counters, pending
 //     updates, etc.)
+//   - Spawn: Starts `ctx <args>` as a detached process and returns
+//     its PID, for tools whose work outlives a tool call. The
+//     server sets it; tests replace it
 type MCPDeps struct {
 	ContextDir  string
 	TokenBudget int
 	Session     *MCPSession
+	Spawn       func(args []string) (int, error)
 }

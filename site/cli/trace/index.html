@@ -1383,6 +1383,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#commit-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Commit References
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1900,6 +1922,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#commit-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Commit References
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#over-mcp" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Over MCP
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2226,6 +2270,17 @@ your shell's <code>$PATH</code>.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="commit-references">Commit References<a class="headerlink" href="#commit-references" title="Permanent link">&para;</a></h2>
+<p><code>ctx trace &lt;commit&gt;</code> and <code>ctx trace tag &lt;commit&gt;</code> accept any revision
+git can resolve (<code>HEAD</code>, <code>HEAD~2</code>, a short hash). A reference that
+does not resolve is an error, and one that starts with a dash is
+refused without being passed to git.</p>
+<h2 id="over-mcp">Over MCP<a class="headerlink" href="#over-mcp" title="Permanent link">&para;</a></h2>
+<p>An MCP client reaches these commands through the <a href="../mcp/">MCP server</a>:
+<a href="../mcp/#ctx_trace"><code>ctx_trace</code></a>,
+<a href="../mcp/#ctx_trace_file"><code>ctx_trace_file</code></a>,
+<a href="../mcp/#ctx_trace_tag"><code>ctx_trace_tag</code></a>.</p>
+<p><code>ctx trace hook</code> changes the repository's git hooks and is not exposed.</p>
 
 
 

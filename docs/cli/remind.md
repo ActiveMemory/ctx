@@ -108,3 +108,10 @@ ctx remind normalize
 ```
 
 **See also**: [Session Reminders recipe](../recipes/session-reminders.md).
+
+## Over MCP
+
+An MCP client reaches these commands through the [MCP server](mcp.md):
+[`ctx_remind`](mcp.md#ctx_remind),
+[`ctx_remind_add`](mcp.md#ctx_remind_add),
+[`ctx_remind_dismiss`](mcp.md#ctx_remind_dismiss).

@@ -46,6 +46,28 @@
 //   - [SessionStart] / [SessionEnd]: hooks that run
 //     at session boundaries.
 //
+// # Tools That Run a CLI Command
+//
+// The second constant block names the tools that run a
+// ctx command through the command bridge. The name is
+// "ctx_" plus the command path with underscores:
+// [DreamReview] ("ctx_dream_review") runs
+// `ctx dream review`, [MemorySync] ("ctx_memory_sync")
+// runs `ctx memory sync`. The areas are the agent
+// packet and context files ([Agent], [Load], [Index]),
+// dream, handover, the knowledge base, skills, the
+// memory bridge, the hub connection, the journal,
+// provenance ([Trace], [Change]), and diagnostics
+// ([Usage], [Doctor]).
+//
+// # Tools Without a CLI Command
+//
+// The third block names read-only tools the handler
+// package implements itself because no command exists
+// to run: [DreamStatus], [HandoverLatest],
+// [HandoverList], [KBTopics], [KBRead], [KBSearch],
+// and [SkillGet].
+//
 // # Why These Are Centralized
 //
 // Tool registration, the dispatch switch, integration

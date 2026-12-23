@@ -25,7 +25,13 @@ import (
 // Returns:
 //   - error: non-nil if the skill is missing or removal fails.
 func Remove(skillsDir, name string) error {
+	if nameErr := checkName(name); nameErr != nil {
+		return nameErr
+	}
 	dir := filepath.Join(skillsDir, name)
+	if linkErr := checkRealDir(dir, name); linkErr != nil {
+		return linkErr
+	}
 
 	info, statErr := ctxIo.SafeStat(dir)
 	if statErr != nil {

@@ -65,6 +65,20 @@ For significant decisions:
 
 -->
 
+## [2026-12-20-175454] MCP tools reach CLI parity by running the real cobra command in-process (command bridge)
+
+**Status**: Accepted
+
+**Context**: The MCP server had 15 hand-written tools covering 11 of 42 top-level commands, and nothing detected a CLI command shipping without an MCP equivalent. The CLI's logic (about 18k lines for the missing areas) prints through a *cobra.Command and reads options from flags, so a handler cannot call it without one; re-rendering it per tool duplicates internal/write and drifts on the next CLI change.
+
+**Decision**: MCP tools reach CLI parity by running the real cobra command in-process (command bridge)
+
+**Rationale**: A bridged tool is a declaration (bridge.Tool) mapping MCP arguments onto one command's flags and positionals; bridge.Exec runs a freshly built command on a root that carries --tool and the CLI's pre-run gate, with stdout and stderr captured and an empty stdin. Flag defaults, validation, .ctxrc handling and output are the CLI's own, so parity holds by construction. Flags are passed as --name=value and positionals after --, so no client value is parsed as a flag. Rejected: a hand-written handler per tool (duplication); spawning the ctx binary per call (tests need a built binary, every call pays process start), kept only for work that outlives a call; one tool per area with an action argument (cannot be readOnlyHint, per-action required arguments are inexpressible in the schema, breaks the ctx_<subcommand> convention).
+
+**Consequence**: 51 new tools: 44 bridged declarations in internal/mcp/bridge/catalog and 7 native read-only handlers for operations with no CLI command. A declaration also carries what a command cannot enforce for an MCP client: project confinement of path arguments, content escaping, enum and one-of rules, a timeout for hub calls, and inline staging of dream drafts. The root command's pre-run gate moves to internal/cli/gate so both roots call one function. ctx dream and a full ctx journal import start as detached processes through MCPDeps.Spawn. The memory status report moves to internal/cli/memory/core/status so it can run without the CLI's os.Exit(2). internal/config/mcp/parity is the ledger of covered and excluded commands, and a compliance test fails for any CLI command in neither, so the gap cannot reopen silently. The tool list grows from 15 to 66. Two holes the review found were CLI holes too and are fixed at the source: skill names are validated as single folder names (ctx skill remove .. deleted .context/), and the trace package refuses a commit reference that starts with a dash before git runs (a commit of --output=FILE rewrote FILE). Spec: specs/mcp-cli-parity.md.
+
+---
+
 ## [2026-12-15-114500] Claude Code and Codex SessionEnd hooks detach journal import via ctx system session-event and StartImport
 
 **Status**: Accepted

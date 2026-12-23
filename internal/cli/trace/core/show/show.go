@@ -39,7 +39,7 @@ func Commit(
 ) error {
 	fullHash, err := trace.ResolveCommitHash(hash)
 	if err != nil {
-		fullHash = hash
+		return errTrace.ResolveCommit(hash, err)
 	}
 
 	refs := trace.CollectRefsForCommit(fullHash, traceDir, true)
