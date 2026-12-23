@@ -2276,6 +2276,14 @@ body. Skills are loaded by the agent context packet when
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>ctx<span class="w"> </span>skill<span class="w"> </span>install<span class="w"> </span>./my-skills/code-review
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c1"># Installed code-review → .context/skills/code-review</span>
 </span></code></pre></div>
+<p>The copy is made beside the skill and moved into place when it is
+complete. Installing a name that is already installed replaces that
+skill, files the new source no longer has included; an install that
+fails leaves the installed skill as it was.</p>
+<p>The copy in progress is a folder named <code>.install-&lt;random&gt;</code> under
+<code>.context/skills/</code>, and a skill being replaced is briefly
+<code>.install-&lt;random&gt;.old</code>. An install that is killed can leave one
+behind; <code>ctx skill list</code> ignores them and they are safe to delete.</p>
 <h3 id="ctx-skill-list"><code>ctx skill list</code><a class="headerlink" href="#ctx-skill-list" title="Permanent link">&para;</a></h3>
 <p>List all installed skills.</p>
 <p><strong>Examples</strong>:</p>
@@ -2294,10 +2302,18 @@ body. Skills are loaded by the agent context packet when
 <h2 id="skill-names">Skill Names<a class="headerlink" href="#skill-names" title="Permanent link">&para;</a></h2>
 <p>A skill name is a single folder name under <code>.context/skills/</code>. <code>ctx
 skill remove</code>, <code>ctx agent --skill</code>, and the name in an installed
-<code>SKILL.md</code> are rejected when they contain a path separator or are <code>.</code>
-or <code>..</code>, and a skill directory that is a symbolic link is refused.
-<code>ctx skill install</code> does not copy symbolic links found in the source,
-and refuses a source that contains the skills directory.</p>
+<code>SKILL.md</code> are rejected when they contain a path separator (<code>/</code> on its
+own included), are <code>.</code> or <code>..</code>, or end in a dot or a space (Windows
+drops those, so the name would open another folder). A skill directory
+that is a symbolic link is refused.</p>
+<p><code>ctx skill install</code> does not copy symbolic links found in the source.
+It refuses a source that contains the skills directory, such as the
+project root, and a source that is the installed skill itself. The
+source is compared as a real path, so <code>.</code>, an absolute path, a
+symbolic link to the same directory, and its name in another case on a
+filesystem that ignores case are treated alike. A source whose
+<code>SKILL.md</code> is itself a symbolic link is refused, since the link would
+not be copied.</p>
 <h2 id="over-mcp">Over MCP<a class="headerlink" href="#over-mcp" title="Permanent link">&para;</a></h2>
 <p>An MCP client reaches these commands through the <a href="../mcp/">MCP server</a>:
 <a href="../mcp/#ctx_skill_list"><code>ctx_skill_list</code></a>,

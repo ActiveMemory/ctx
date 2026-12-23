@@ -4781,6 +4781,10 @@ soon as it has started, before the pass has decided whether it is due or
 has anything to do. <code>ctx_dream_status</code> shows whether a pass is running
 and what the last one printed; once it has finished, <code>ctx_dream_review</code>
 lists its proposals.</p>
+<p>Starting a pass while one is running does not disturb it: the second
+process reports the lock and exits, and its output is added below the
+running pass's in the log <code>ctx_dream_status</code> shows. The log starts
+afresh with the next pass started after both have ended.</p>
 <h3 id="ctx_dream_status"><code>ctx_dream_status</code><a class="headerlink" href="#ctx_dream_status" title="Permanent link">&para;</a></h3>
 <p>Show the dream notebook status: published runs, the newest run,
 proposals awaiting review, whether a pass holds the lock right now,
@@ -5044,7 +5048,8 @@ work.</p>
 <p>List the handover files under .context/handovers/, newest first.</p>
 <p><strong>Arguments:</strong> None. No CLI equivalent. <strong>Read-only.</strong></p>
 <h3 id="ctx_kb_topics"><code>ctx_kb_topics</code><a class="headerlink" href="#ctx_kb_topics" title="Permanent link">&para;</a></h3>
-<p>List the topic pages of the knowledge base under .context/kb/topics/.</p>
+<p>List the topic pages of the knowledge base under .context/kb/topics/,
+grouped topics as group/topic.</p>
 <p><strong>Arguments:</strong> None. No CLI equivalent. <strong>Read-only.</strong></p>
 <h3 id="ctx_kb_read"><code>ctx_kb_read</code><a class="headerlink" href="#ctx_kb_read" title="Permanent link">&para;</a></h3>
 <p>Read one knowledge-base page: the named topic's page, or the kb index
@@ -5063,13 +5068,17 @@ when no topic is given.</p>
 <td><code>topic</code></td>
 <td>string</td>
 <td>No</td>
-<td>Topic folder name, as listed by ctx_kb_topics. Omit for the kb index</td>
+<td>Topic as listed by ctx_kb_topics: a folder name, or group/topic for a grouped topic. Omit for the kb index</td>
 </tr>
 </tbody>
 </table>
 <p>No CLI equivalent. <strong>Read-only.</strong></p>
-<p><code>topic</code> is a single folder name. Anything else (a path separator, <code>..</code>,
-an absolute path) is rejected.</p>
+<p><code>topic</code> is a path under the topics folder in the form <code>ctx_kb_topics</code>
+lists it: <code>cursor-hooks</code>, or <code>networking/dns-basics</code> for a topic in a
+group. Anything else (<code>..</code>, an absolute path, a doubled or trailing
+slash) is rejected. <code>ctx_kb_topics</code> lists the folders that hold a topic
+page; a group folder is not a topic unless it has a page of its own and
+no topic below it.</p>
 <h3 id="ctx_kb_search"><code>ctx_kb_search</code><a class="headerlink" href="#ctx_kb_search" title="Permanent link">&para;</a></h3>
 <p>Search the knowledge base for a literal, case-insensitive query. Returns
 matching lines with their kb-relative path and line number.</p>
@@ -5191,6 +5200,9 @@ descriptions.</p>
 skill from elsewhere with <code>ctx skill install</code> on the command line.
 Marked destructive because installing over a skill of the same name
 replaces its files.</p>
+<p>A skill already installed under the same name is replaced once the new
+copy is complete. The project root, or the installed skill itself, is
+refused as a source; see <a href="../skill/#skill-names">Skill Names</a>.</p>
 <h3 id="ctx_skill_remove"><code>ctx_skill_remove</code><a class="headerlink" href="#ctx_skill_remove" title="Permanent link">&para;</a></h3>
 <p>Remove an installed skill from .context/skills/. The skill directory is
 deleted.</p>
